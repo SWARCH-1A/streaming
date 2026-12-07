@@ -26,7 +26,7 @@ class NetworkPolicy(unittest.TestCase):
         self.assertEqual(set(network), {'name', 'ipam'})
         self.assertEqual(network['ipam']['config'], [
             {'subnet': '192.168.254.0/24', 'ip_range': '192.168.254.128/25'}])
-        for name, address in (('proxy', '192.168.254.2'), ('gateway', '192.168.254.3')):
+        for name, address in (('gateway', '192.168.254.3'), ('gateway-2', '192.168.254.4')):
             self.assertEqual(self.model['services'][name]['networks']['default']['ipv4_address'], address)
 
     def test_cannot_attach_a_datastore_to_application_network(self):
@@ -44,7 +44,7 @@ class NetworkPolicy(unittest.TestCase):
                 policy.validate(altered)
 
     def test_gateway_and_auditor_cannot_join_shared_broker_plane(self):
-        for service in ('gateway', 'web', 'audit'):
+        for service in ('gateway', 'gateway-2', 'web', 'audit'):
             altered = copy.deepcopy(self.model)
             altered['services'][service]['networks']['messaging'] = {}
             with self.subTest(service=service), self.assertRaises(AssertionError):

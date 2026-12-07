@@ -45,16 +45,22 @@ def run(args, **kwargs):
     return result.stdout
 
 
-def render_proxy():
-    source = (ROOT / "infra/reverse-proxy/Caddyfile").read_text()
-    if source.count(":3000 {") != 1 or source.count("      import proxy_headers") != 11:
-        raise RuntimeError("Review P1 TLS renderer after reverse-proxy structure changes")
+def render_proxy(gateway_replicas=2, *, legacy_local=False):
     # Secure Channel (P3): the public origin is HTTPS-only and HSTS tells browsers never to fall back to HTTP.
     # Short default max-age because the local origin is localhost; a real domain would use 31536000.
     # The value is written into the generated Caddyfile, so the Caddy containers need no extra environment.
     hsts_max_age = os.environ.get("HSTS_MAX_AGE", "300")
     if not hsts_max_age.isdigit():
         raise RuntimeError("HSTS_MAX_AGE must be a whole number of seconds")
+    if PROFILE == "local" and not legacy_local:
+        upstreams = ["https://gateway:8097"]
+        if gateway_replicas == 2:
+            upstreams.append("https://gateway-2:8097")
+        template = (ROOT / "infra/local/Caddyfile").read_text()
+        return template.replace("@GATEWAY_UPSTREAMS@", " ".join(upstreams)).replace("@HSTS_MAX_AGE@", str(int(hsts_max_age)))
+    source = (ROOT / "infra/reverse-proxy/Caddyfile").read_text()
+    if source.count(":3000 {") != 1 or source.count("      import proxy_headers") != 11:
+        raise RuntimeError("Review P1 TLS renderer after reverse-proxy structure changes")
     source = source.replace(":3000 {", "https://localhost:3443 {\n  tls /run/secrets/web.crt /run/secrets/web.key\n"
                             f"  header Strict-Transport-Security \"max-age={int(hsts_max_age)}\"")
     source = source.replace("      transport http {\n        response_header_timeout 10s\n      }\n", "")
@@ -117,8 +123,10 @@ def local_network():
     dynamic_range = list(subnet.subnets(prefixlen_diff=1))[1]
     if proxy_ip not in subnet or proxy_ip in dynamic_range or proxy_ip in (subnet.network_address, subnet.broadcast_address, subnet.network_address + 1):
         raise RuntimeError("LOCAL_PROXY_IP must be a usable address in the private IPv4 LOCAL_SUBNET")
+    edge = edge_network(subnet, occupied)
     return {"LOCAL_SUBNET": str(subnet), "LOCAL_PROXY_IP": str(proxy_ip), "LOCAL_DYNAMIC_RANGE": str(dynamic_range),
-            "LOCAL_GATEWAY_IP": gateway_ip(subnet, proxy_ip), **edge_network(subnet, occupied)}
+            "LOCAL_GATEWAY_IP": gateway_ip(subnet, proxy_ip), **edge,
+            **gateway_network(subnet, proxy_ip, edge["LOCAL_EDGE_SUBNET"], occupied)}
 
 
 def edge_candidates(occupied):
@@ -167,18 +175,38 @@ def gateway_ip(subnet, proxy_ip):
     return static_ip(subnet, (proxy_ip,), "Gateway")
 
 
+def gateway_network(subnet, proxy_ip, edge, occupied, configured=None, primary=None):
+    """The API bridge and the WAF bridge each reach a different side of the Gateway entry."""
+    configured = configured or os.environ.get("LOCAL_INGRESS_SUBNET")
+    ingress = ipaddress.ip_network(configured) if configured else free_subnet(
+        occupied if occupied is not None else occupied_subnets(), exclude=(subnet, edge))
+    if ingress is None or ingress.version != 4 or not ingress.is_private or ingress.prefixlen > 28 or any(
+            ingress.overlaps(ipaddress.ip_network(zone)) for zone in (subnet, edge)):
+        raise RuntimeError("Choose a private LOCAL_INGRESS_SUBNET separate from the API and edge networks")
+    gateway = primary or gateway_ip(subnet, proxy_ip)
+    return {"LOCAL_INGRESS_SUBNET": str(ingress), "LOCAL_INGRESS_PROXY_IP": str(ingress.network_address + 2),
+            "LOCAL_INGRESS_DYNAMIC_RANGE": str(list(ingress.subnets(prefixlen_diff=1))[1]),
+            "LOCAL_GATEWAY_2_IP": static_ip(subnet, (proxy_ip, gateway), "second Gateway")}
+
+
 def initialize():
     if STATE.exists():
         env = environment()
         path = STATE / "environment.env"
         stored = path.read_text()
         lines = [line for line in stored.splitlines() if line]
+        occupied = None
         if PROFILE == "local" and "LOCAL_SUBNET" in env and "LOCAL_EDGE_SUBNET" not in env:
             # States initialized before ADR-031 get the edge zone (WAF and Caddy) in a new free subnet;
             # a WAF address from the API subnet is replaced.
-            env.update(edge_network(env["LOCAL_SUBNET"], occupied_subnets()))
+            occupied = occupied_subnets()
+            env.update(edge_network(env["LOCAL_SUBNET"], occupied))
             lines = [line for line in lines if not line.startswith("LOCAL_WAF_IP=")]
-        keys = ("LOCAL_GATEWAY_IP", "LOCAL_EDGE_SUBNET", "LOCAL_WAF_IP", "LOCAL_EDGE_PROXY_IP")
+        if PROFILE == "local" and "LOCAL_SUBNET" in env and "LOCAL_INGRESS_SUBNET" not in env:
+            env.update(gateway_network(env["LOCAL_SUBNET"], env["LOCAL_PROXY_IP"], env["LOCAL_EDGE_SUBNET"],
+                                       occupied, primary=env["LOCAL_GATEWAY_IP"]))
+        keys = ("LOCAL_GATEWAY_IP", "LOCAL_EDGE_SUBNET", "LOCAL_WAF_IP", "LOCAL_EDGE_PROXY_IP",
+                "LOCAL_INGRESS_SUBNET", "LOCAL_INGRESS_PROXY_IP", "LOCAL_INGRESS_DYNAMIC_RANGE", "LOCAL_GATEWAY_2_IP")
         missing = [key for key in keys if PROFILE == "local" and key in env
                    and not any(line.startswith(key + "=") for line in lines)]
         if missing:
@@ -288,6 +316,8 @@ def command(env, *args, s3=False, broker=None, timeout=180):
         broker = PROFILE == "local"
     compose = ROOT / "compose.yaml" if PROFILE == "local" else HERE / ("compose.s3.yaml" if s3 else "compose.yaml")
     certificate = STATE / "web.crt"
+    if PROFILE == "local" and (STATE / "Caddyfile").exists():
+        env = {**env, "GATEWAY_EDGE_CONFIG_SHA256": hashlib.sha256((STATE / "Caddyfile").read_bytes()).hexdigest()}
     if PROFILE == "local" and certificate.exists():
         # Containers keep a replaced web.crt through their bind mount; its fingerprint (a label in
         # compose.yaml) makes Compose recreate web, proxy and waf after lan reissues it.
@@ -350,8 +380,12 @@ def main():
     parser.add_argument("--broker", action="store_true", default=PROFILE == "local",
                         help="RabbitMQ transport (already included in the local profile)")
     parser.add_argument("--replicas", type=int, choices=(1,2), default=1)
+    parser.add_argument("--gateway-replicas", type=int, choices=(1, 2),
+                        help="Number of private Gateways for the local up action (default: 2)")
     parser.add_argument("--confirm-disposable", action="store_true", help="Required to remove only this project's volumes")
     args = parser.parse_args()
+    if args.gateway_replicas is not None and (PROFILE != "local" or args.action != "up"):
+        parser.error("--gateway-replicas requires infra/local/dev.py up")
     if args.action == "lan" and PROFILE != "local":
         parser.error("LAN access is only available in infra/local/dev.py")
     if args.action != "lan" and (args.host or args.address or args.loopback):
@@ -396,8 +430,10 @@ def main():
             command(env,*build_args,s3=args.s3,broker=args.broker,timeout=1800)
             print("Current runtime images built")
         elif args.action=="up":
-            (STATE / "Caddyfile").write_text(render_proxy())
+            (STATE / "Caddyfile").write_text(render_proxy(args.gateway_replicas or 2))
             up_args = ("up", "-d", "--remove-orphans", "--wait", "--wait-timeout", "180") if PROFILE == "local" else ("up", "-d")
+            if PROFILE == "local":
+                up_args += ("--scale", f"gateway-2={(args.gateway_replicas or 2) - 1}")
             command(env,*up_args,"--scale",f"core={args.replicas}","--scale",f"chat={args.replicas}",
                     s3=args.s3,broker=args.broker,timeout=360 if PROFILE == "local" else 180)
             if PROFILE == "local":

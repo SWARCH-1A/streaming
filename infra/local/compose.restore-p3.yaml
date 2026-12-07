@@ -1,0 +1,23 @@
+# Only used to start backed-up P3 images with their original Caddyfile and certificate.
+services:
+  proxy:
+    networks: !override
+      default:
+        ipv4_address: ${LOCAL_PROXY_IP:?}
+      edge:
+        ipv4_address: ${LOCAL_EDGE_PROXY_IP:?}
+  gateway:
+    environment:
+      GATEWAY_TRUSTED_PROXIES: ${LOCAL_PROXY_IP:?}
+    volumes:
+      - ${P1_STATE}/gateway.crt:/run/secrets/gateway.crt:ro
+      - ${P1_STATE}/gateway.key:/run/secrets/gateway.key:ro
+  core:
+    environment:
+      CORE_TRUSTED_PROXIES: ${LOCAL_PROXY_IP:?},${LOCAL_GATEWAY_IP:?}
+  web:
+    environment:
+      WEB_API_UPSTREAM: https://core:8081
+      WEB_STREAMING_UPSTREAM: https://live:8080
+      WEB_VOD_UPSTREAM: https://vod:8098
+      WEB_GATEWAY_UPSTREAM: https://gateway:8097

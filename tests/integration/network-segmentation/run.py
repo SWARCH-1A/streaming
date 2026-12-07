@@ -20,7 +20,7 @@ PORTS = {
     **{name: [6379 if name == 'chat-db' else 5432] for name in policy.STORES if name != 'minio'},
     'minio': [9000], 'core': [8081, 8082], 'chat': [8085, 8086],
     'live': [8080, 8091, 8090, 8888], 'vod': [8098, 8099],
-    'notifications': [8095], 'audit': [8096], 'gateway': [8097], 'web': [3443],
+    'notifications': [8095], 'audit': [8096], 'gateway': [8097], 'gateway-2': [8097], 'web': [3443],
     'proxy': [3443], 'waf': [8443], 'media-server': [1936, 9997, 8888],
     'media-recorder': [8890], 'mailpit': [1025, 8025], 'broker': [5671, 15671], 'waf-relay': [],
     'minio-init': [], 'broker-ops': [],
@@ -69,12 +69,11 @@ def unused_subnet(exclude=()):
 
 def dependencies():
     edges = []
-    for target, port in [('core', 8081), ('chat', 8085), ('live', 8080), ('live', 8888),
-                         ('vod', 8098), ('notifications', 8095), ('gateway', 8097), ('web', 3443)]:
-        edges.append(('proxy', target, port))
-    for source in ('gateway', 'web'):
-        edges += [(source, target, port) for target, port in [('core', 8081), ('live', 8080), ('vod', 8098)]]
-    edges.append(('web', 'gateway', 8097))
+    for service in ('gateway', 'gateway-2'):
+        edges += [('proxy', service, 8097), ('web', service, 8097)]
+        for target, port in [('core', 8081), ('chat', 8085), ('live', 8080), ('live', 8888),
+                             ('vod', 8098), ('vod', 8099), ('notifications', 8095), ('web', 3443)]:
+            edges.append((service, target, port))
     edges.append(('waf', 'proxy', 3443))
     edges.append(('waf-relay', 'broker', 5671))
     edges += [(source, 'core', 8082) for source in ('chat', 'live', 'vod', 'notifications')]
@@ -112,18 +111,18 @@ def exercise(model, ids):
         for name in shared:
             ip = target_info['NetworkSettings']['Networks'][model['networks'][name]['name']]['IPAddress']
             cases[source].append([ip, port, True, f'{source}->{target}:{port} ({name})'])
-    for source in ('gateway', 'web', 'proxy'):
+    for source in ('gateway', 'gateway-2', 'web', 'proxy'):
         add(source, 'broker', 5671, False)
-    for source in ('gateway', 'web', 'proxy', 'chat', 'live', 'vod', 'notifications', 'media-recorder', 'waf', 'waf-relay'):
+    for source in ('gateway', 'gateway-2', 'web', 'proxy', 'chat', 'live', 'vod', 'notifications', 'media-recorder', 'waf', 'waf-relay'):
         add(source, 'audit', 8096, False)
     # ADR-031: the public entry reaches only Caddy, never a service or the broker directly.
     # Published ports (RTMPS 1936) are public by design and stay reachable by IP from any bridge.
-    for target in ('core', 'chat', 'live', 'vod', 'notifications', 'gateway', 'web', 'media-server', 'broker'):
+    for target in ('core', 'chat', 'live', 'vod', 'notifications', 'gateway', 'gateway-2', 'web', 'media-server', 'broker'):
         port = next(p for p in PORTS[target] if p not in policy.PUBLIC.get(target, ()))
         add('waf', target, port, False)
     # ADR-032: the relay publishes to the broker and reaches no service, store, Caddy or Auditor.
     # (The WAF only listens on its published port, public by design like RTMPS.)
-    for target in ('core', 'chat', 'live', 'vod', 'notifications', 'gateway', 'web', 'proxy', 'core-db', 'minio'):
+    for target in ('core', 'chat', 'live', 'vod', 'notifications', 'gateway', 'gateway-2', 'web', 'proxy', 'core-db', 'minio'):
         port = next(p for p in PORTS[target] if p not in policy.PUBLIC.get(target, ()))
         add('waf-relay', target, port, False)
 
@@ -149,8 +148,9 @@ def main():
     project = 'segmentation-test-' + uuid.uuid4().hex[:10]
     with tempfile.TemporaryDirectory(prefix=project) as folder:
         subnet = '192.168.254.0/24' if args.static_only else unused_subnet()
-        model = policy.configuration(folder, project=project, subnet=subnet,
-                                     edge='192.168.253.0/24' if args.static_only else unused_subnet((subnet,)))
+        edge = '192.168.253.0/24' if args.static_only else unused_subnet((subnet,))
+        ingress = '192.168.252.0/24' if args.static_only else unused_subnet((subnet, edge))
+        model = policy.configuration(folder, project=project, subnet=subnet, edge=edge, ingress=ingress)
         policy.validate(model)
         if args.static_only:
             print('PASS: merged Compose network policy')
