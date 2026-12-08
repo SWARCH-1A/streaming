@@ -1,5 +1,5 @@
 import http from 'k6/http';
-import { check } from 'k6';
+import { check, sleep } from 'k6';
 import { Counter } from 'k6/metrics';
 
 const valid = new Counter('explore_valid');
@@ -42,6 +42,7 @@ export default function () {
   httpErrors.add(response.status === 200 ? 0 : 1);
   contentErrors.add(response.status === 200 && !ok ? 1 : 0);
   limited.add(response.status === 429 ? 1 : 0);
+  sleep(Number(__ENV.A1_PAUSE_MS || 0) / 1000);
 }
 
 export function handleSummary(data) {

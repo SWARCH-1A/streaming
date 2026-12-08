@@ -87,6 +87,8 @@ def verify(origin, ca):
         raise RuntimeError("Explorar devolvió una pantalla parcial en la comprobación de disponibilidad.")
     # Exclude the per-request correlation ID. Keep only a digest of the public result.
     snapshot = {section: body[section] for section in ("discovery", "vods")}
+    streams = snapshot["discovery"].get("data", {}).get("streams", {})
+    streams.pop("generatedAtUtc", None)  # Projection response time changes on an identical read.
     return hashlib.sha256(json.dumps(snapshot, sort_keys=True).encode()).hexdigest()
 
 
@@ -115,7 +117,7 @@ def sample(args, parent, replicas, level, repeat, meta, containers=()):
         token = case_id + ("-warm" if phase == "warmup" else "-measure")
         env = {k: v for k, v in os.environ.items()
                if not k.startswith("K6_") and k.lower() not in ("http_proxy", "https_proxy", "all_proxy")}
-        env.update(A1_ORIGIN=args.origin, A1_TOKEN=token, A1_VUS=str(level), A1_SECONDS=str(seconds),
+        env.update(A1_ORIGIN=args.origin, A1_TOKEN=token, A1_VUS=str(level), A1_SECONDS=str(seconds), A1_PAUSE_MS=str(args.pause_ms),
                    SSL_CERT_FILE=str(args.ca.resolve()))
         # Ignore overrides in the user's k6 config, including TLS bypass, output endpoints and thresholds.
         save(folder / "config.json", {})
@@ -205,7 +207,7 @@ def report(folder):
         if not (case / "measure/k6.json").is_file():
             continue
         meta = read(meta_path)
-        current = tuple(meta[k] for k in ("origin", "sha", "dirty", "dataset", "duration_s", "warmup_s", "k6_version", "generator", "dataset_sha256"))
+        current = tuple(meta[k] for k in ("origin", "sha", "dirty", "dataset", "duration_s", "warmup_s", "k6_version", "generator", "dataset_sha256", "pause_ms"))
         if fingerprint is not None and fingerprint != current:
             raise ValueError("Las corridas difieren en origen, código, generador, tiempos o datos. Separar las series.")
         fingerprint = current
@@ -266,8 +268,9 @@ def main():
         p.add_argument("--k6", default="k6")
         p.add_argument("--warmup", type=int, default=30)
         p.add_argument("--duration", type=int, default=60)
+        p.add_argument("--pause-ms", type=int, default=500, help="Pausa del usuario tras cada lectura")
         if action == "series":
-            p.add_argument("--levels", type=parse_levels, default=[1, 5, 15, 30])
+            p.add_argument("--levels", type=parse_levels, default=[1, 3, 5, 10])
             p.add_argument("--repeats", type=int, default=3)
         else:
             p.add_argument("--vus", type=int, required=True)
@@ -286,8 +289,10 @@ def main():
     if min(args.warmup, args.duration, getattr(args, "repeats", 1), getattr(args, "vus", 1),
            getattr(args, "repeat", 1)) < 1:
         parser.error("Los tiempos, VU y repeticiones deben ser positivos.")
+    if args.pause_ms < 0:
+        parser.error("La pausa debe ser cero o positiva.")
     args.origin = args.origin.rstrip("/")
-    meta = dict(origin=args.origin, dataset=args.dataset, duration_s=args.duration, warmup_s=args.warmup,
+    meta = dict(origin=args.origin, dataset=args.dataset, duration_s=args.duration, warmup_s=args.warmup, pause_ms=args.pause_ms,
                 sha=getattr(args, "server_sha", None) or output(["git", "rev-parse", "HEAD"]),
                 dirty=bool(output(["git", "status", "--porcelain"])), generator=platform.node(),
                 k6_version=output([args.k6, "version"]))
