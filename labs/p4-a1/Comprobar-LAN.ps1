@@ -26,7 +26,7 @@ $runId = [guid]::NewGuid().ToString('N')
 $calls = @()
 foreach ($path in @('/api/taxonomy','/api/screens/explore','/internal/vod/content-removals','/actuator/health','/metrics','/api/unknown')) {
     $requestId = 'a1-lan-' + $runId + '-' + $calls.Count
-    $response = & curl.exe --silent --show-error --noproxy '*' --cacert $cert --max-time 8 --header "X-Request-ID: $requestId" --write-out '\n%{http_code}' ($base + $path)
+    $response = & curl.exe --silent --show-error --ssl-revoke-best-effort --noproxy '*' --cacert $cert --max-time 8 --header "X-Request-ID: $requestId" --write-out '\n%{http_code}' ($base + $path)
     if ($LASTEXITCODE -ne 0) { throw "Fallo TLS o de conectividad en $path. Confirme la IP, la CA y el acceso LAN." }
     $lines = @($response)
     $code = [int]$lines[-1]

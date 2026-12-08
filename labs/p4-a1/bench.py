@@ -172,6 +172,8 @@ def collect(case):
     token = metadata["token"] + "-measure-"
     since = (datetime.fromisoformat(measurement["start_utc"]) - timedelta(seconds=10)).isoformat()
     counts = Counter()
+    seen = set()
+    duplicates = 0
     for service in GATEWAYS[:metadata["replicas"]]:
         ids = running(service)
         if len(ids) != 1:
@@ -189,13 +191,18 @@ def collect(case):
                 if (event.get("event") == "gateway_request" and event.get("origin") == "edge"
                         and event.get("method") == "GET" and event.get("route") == "explore"
                         and event.get("instance") == service and event.get("requestId", "").startswith(token)):
-                    counts[service] += 1
+                    request_id = event["requestId"]
+                    if request_id in seen:
+                        duplicates += 1
+                    else:
+                        seen.add(request_id)
+                        counts[service] += 1
             if logs.wait():
                 raise RuntimeError("No se pudieron leer los registros de " + service)
     total = sum(counts.values())
     share = counts[GATEWAYS[0]] / total if total else None
-    consistent = measurement["valid"] <= total <= measurement["requests"]
-    save(case / "distribution.json", dict(counts=counts, ingress=total, consistent=consistent,
+    consistent = duplicates == 0 and measurement["valid"] <= total <= measurement["requests"]
+    save(case / "distribution.json", dict(counts=counts, ingress=total, duplicates=duplicates, consistent=consistent,
                                            share_first=share))
 
 
@@ -217,7 +224,8 @@ def report(folder):
         distribution = read(case / "distribution.json") if (case / "distribution.json").exists() else {}
         counts = distribution.get("counts", {})
         share = distribution.get("share_first")
-        rows.append(dict(case=case.name, replicas=meta["replicas"], vus=meta["vus"], repeat=meta["repeat"],
+        rows.append(dict(case=case.name, sha=meta["sha"], dataset=meta["dataset"], dataset_sha256=meta["dataset_sha256"],
+                         warmup_s=meta["warmup_s"], sample_s=meta["duration_s"], pause_ms=meta["pause_ms"], replicas=meta["replicas"], vus=meta["vus"], repeat=meta["repeat"],
                          requests=m["requests"], valid=m["valid"], valid_rps=m["valid_rps"],
                          p95_ms=m["p95_ms"], mean_ms=m["mean_ms"], error_rate=m["error_rate"],
                          http_errors=m["http_errors"], content_errors=m["content_errors"], http_429=m["http_429"],
@@ -241,7 +249,8 @@ def report(folder):
         points.append(dict(replicas=replicas, vus=vus, repeats=len(group), protocol=protocol,
                            qos=healthy, topology=bool(topology), median_valid_rps=statistics.median(rps),
                            min_valid_rps=min(rps), max_valid_rps=max(rps),
-                           median_p95_ms=statistics.median(row["p95_ms"] for row in group)))
+                           median_p95_ms=statistics.median(row["p95_ms"] for row in group),
+                           min_p95_ms=min(row["p95_ms"] for row in group), max_p95_ms=max(row["p95_ms"] for row in group)))
     table(folder / "levels.csv", points)
     eligible = defaultdict(list)
     for p in points:
@@ -254,6 +263,33 @@ def report(folder):
     save(folder / "comparison.json", {"max_observed_valid_rps": capacities, "gain_percent": gain,
                                        "target_15_percent": gain >= 15 if gain is not None else None})
     print(folder / "runs.csv", flush=True)
+
+
+def plot(folder):
+    """Render the three-repeat p95 range at each VU level. Plotting is optional for the generator."""
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    with (folder / "levels.csv").open(encoding="utf-8", newline="") as source:
+        levels = list(csv.DictReader(source))
+    fig, ax = plt.subplots(figsize=(8.4, 4.6), layout="constrained")
+    for replicas, color, marker in ((1, "#23466f", "o"), (2, "#b24a1a", "s")):
+        group = sorted((r for r in levels if int(r["replicas"]) == replicas), key=lambda r: int(r["vus"]))
+        if not group:
+            continue
+        x = [int(r["vus"]) for r in group]
+        y = [float(r["median_p95_ms"]) for r in group]
+        ax.plot(x, y, marker=marker, color=color, label=f"{replicas} Gateway" + ("s" if replicas == 2 else ""))
+        ax.fill_between(x, [float(r["min_p95_ms"]) for r in group], [float(r["max_p95_ms"]) for r in group],
+                        color=color, alpha=0.12)
+    ax.set(xticks=sorted({int(r["vus"]) for r in levels}), xlabel="Usuarios virtuales", ylabel="p95 HTTP (ms)",
+           title="Explorar · mediana y rango por nivel de carga")
+    ax.set_ylim(bottom=0)
+    ax.grid(axis="y", alpha=.2)
+    ax.legend(frameon=False)
+    fig.savefig(folder / "latencia.png", dpi=200)
+    plt.close(fig)
 
 
 def main():
@@ -279,7 +315,11 @@ def main():
             p.add_argument("--server-sha", required=True, help="SHA desplegado por A1")
     sub.add_parser("collect").add_argument("case", type=Path)
     sub.add_parser("report").add_argument("folder", type=Path)
+    sub.add_parser("plot").add_argument("folder", type=Path)
     args = parser.parse_args()
+    if args.action == "plot":
+        plot(args.folder)
+        return
     if args.action == "collect":
         collect(args.case)
         return

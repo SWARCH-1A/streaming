@@ -51,10 +51,29 @@ La recogida automática selecciona por identificador de la corrida, `origin=edge
 | --- | --- |
 | `case.json` y `measure/k6.json` | SHA, huella del dataset, generador, ventana, respuestas completas, errores HTTP y de contenido, 429, media y p95. |
 | `measure/resources.csv` y `distribution.json` | Muestras de recursos y solicitudes observadas en cada réplica. Comparar el total con los envíos de k6. |
-| `runs.csv` y `levels.csv` | Una fila por corrida y resumen por nivel con mediana y rango de RPS válidas. Graficar VU en X y mediana de p95 en Y, una serie por variante. |
+| `runs.csv` y `levels.csv` | Una fila por corrida y resumen por nivel con mediana y rango de RPS válidas. El subcomando `plot DIRECTORIO` genera `latencia.png` con VU en X, p95 en Y y el rango entre repeticiones. Requiere Matplotlib únicamente en el equipo que prepara la figura. |
 | `comparison.json` | Mayor RPS válida observada entre los niveles que cumplen p95 ≤500 ms y errores <1 % en las tres repeticiones. La meta provisional es una mejora ≥15 %. |
 
 El reparto orientativo es 40–60 % por réplica. Una distribución uniforme acredita el balanceo, aunque la capacidad quede limitada por Core, VOD, el WAF o el generador. Un 429 en el borde y un 200 parcial por una dependencia se contabilizan por separado. El resultado describe los niveles medidos y el equipo utilizado.
+
+### Retirar y reincorporar una réplica
+
+En una ventana distinta de la serie k6, iniciar dos réplicas, enviar doce lecturas válidas con identificadores únicos y contar cuántas atendió cada una. En el anfitrión de la práctica, `docker stop streaming-local-gateway-2-1` retira la réplica secundaria. Seguir consultando Explorar, anotar fallos y tiempos relativos a la retirada y comprobar en el log de `gateway` que atendió las respuestas completas. Ejecutar `docker start streaming-local-gateway-2-1` aun si falló la prueba, esperar dos intervalos de salud y repetir diez lecturas. Antes de iniciar otra serie, comprobar la atribución a ambas instancias.
+
+## Resultados de A1
+
+Se ejecutaron 24 corridas con k6 2.4.0 sobre `a17b4fd`. WSL generó la carga desde el anfitrión Docker (8 CPU y 7,70 GiB compartidos). Se usó el origen HTTPS de la LAN con el WAF activo y el conjunto público vacío de emisiones y grabaciones. La guía conserva los [datos por corrida](resultados/runs.csv), el [resumen por nivel](resultados/levels.csv) y la [curva de latencia](resultados/latencia.png).
+
+| Operación | Observación |
+| --- | --- |
+| Paridad nominal P3/P4 | Con el Gateway compilado desde `c2d9de6`, sus reglas de Caddy y el WAF en contenedores temporales frente a los mismos proveedores, ambas versiones devolvieron siete categorías, Discovery disponible y ninguna grabación en Explorar, con `partial=false`. |
+| Capacidad dentro de p95 ≤500 ms y errores <1 % | A 5 VU, la mediana fue 9,40 respuestas válidas/s con una réplica y 9,42 con dos. La diferencia observada fue +0,17 %. La serie queda por debajo de la meta de +15 %. |
+| Reparto y deterioro | En las doce corridas de dos réplicas, la primera atendió entre el 49,57 % y el 50,43 %. A 10 VU las seis corridas superaron el 45 % de errores de contenido, aunque el servidor mantuvo HTTP 200. Es compatible con la cuota por cliente de Discovery (600 lecturas por minuto). El generador y el despliegue compartieron máquina. |
+| Retirada controlada | En `71b0bac`, antes del último ajuste de acceso de Caddy, se contaron 6/6 lecturas por réplica. Al detener la secundaria, la primaria atendió las 14 solicitudes de la ventana de 4,56 s. Tras reincorporarla, cada réplica atendió cinco lecturas. |
+| Reverse Proxy y TLS | En `a17b4fd`, desde el anfitrión, Catálogo y Explorar dieron 200 con los datos esperados. Las cuatro rutas históricas devolvieron 404 con el marcador de Caddy. La página y las consultas válidas anunciaron HSTS. El cliente rechazó una conexión sin la CA confiable. Docker mostró los seis puertos de proveedores sin publicar. |
+| WAF | Un método HTTP fuera de la lista permitida devolvió 403 con `REQUEST_BLOCKED`. El relay registró una publicación del mismo requestId. Falta cotejar ese ID desde una sesión ADMIN y completar con C5 el conjunto de aceptación del WAF en la integración final. |
+
+La validación desde otro PC físico requiere el JSON de ese cliente. Para la entrega global, los responsables deben repetir sus casos sobre el SHA que integre A2, B3, B4, C5 y C6.
 
 ## Volver a acreditar seguridad en P4
 
@@ -69,6 +88,6 @@ Repetir las pruebas en el SHA que integre el grupo y registrar fecha, cliente, o
 | C5 y C6 · Logger y Auditor | Correlacionar cinco operaciones VOD denegadas con cinco eventos y medir el plazo de la guía. |
 | A1 y C5 · WAF | Una solicitud legítima llega al Gateway. Un bloqueo del WAF se relaciona por requestId con una sola entrada en Auditoría desde una sesión ADMIN autorizada. |
 
-La carpeta incluye `Comprobar-LAN.ps1`. Desde un segundo Windows, copiar el comprobador y la CA pública al mismo directorio y ejecutar `.\Comprobar-LAN.ps1 -Servidor IP_DEL_SERVIDOR -Version SHA`. El JSON registra HTTP y contenido, el marcador de las reglas de Caddy y las seis conexiones TCP contra ese único servidor. Un fallo de TLS o de acceso al origen interrumpe la prueba antes de interpretar los puertos.
+La carpeta incluye `Comprobar-LAN.ps1`. Desde un segundo Windows, copiar el comprobador y la CA pública al mismo directorio y ejecutar `.\Comprobar-LAN.ps1 -Servidor IP_DEL_SERVIDOR -Version SHA`. El JSON registra HTTP y contenido, el marcador de las reglas de Caddy y las seis conexiones TCP contra ese único servidor. Schannel verifica la cadena y el nombre con la CA entregada. La comprobación de revocación es de mejor esfuerzo porque la CA local carece de un servicio de revocación. Un fallo de TLS o de acceso al origen interrumpe la prueba antes de interpretar los puertos.
 
 Para interoperabilidad, el profesor admite tanto exponer como consumir un servicio externo. En la opción acordada, OBS consume la ingesta RTMPS de Vault TV. C6 acredita apertura, audio y video HLS, y cierre de sesión. A1 aporta la comprobación del recorrido de reproducción. Al finalizar el ensayo local, `python3 infra/local/dev.py down` conserva los volúmenes.
