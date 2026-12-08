@@ -59,12 +59,13 @@ IP observada y se propaga requestId. La sesión recibida se conserva solo durant
 
 La entrada pública es el WAF ([ADR-031](../adr/ADR-031-waf-modsecurity-crs.md)): termina el TLS
 público, rechaza ataques genéricos con ModSecurity y el OWASP CRS y fija `X-Forwarded-For` con la
-dirección de la conexión. Detrás, Caddy es la única entrada a los servicios: enrutamiento, WS/HLS y
-supresión de headers privados; toma la dirección del cliente solo del WAF (`trusted_proxies`). El
-Gateway recibe `/api/screens/*` y la retirada administrativa; copia solo `stream_session`,
-Authorization (hacia Core/VOD), requestId válido y la dirección del cliente. Esa dirección se toma
-de X-Forwarded-For solo si el par es un proxy de `GATEWAY_TRUSTED_PROXIES`; Core confía únicamente
-en las IP fijas de Caddy y del Gateway. En `watch`, emisión y sesión son esenciales y coherentes; las
+dirección de la conexión. En el perfil P4, Caddy admite el origen, bloquea rutas internas, limpia las
+cabeceras privadas y distribuye todas las peticiones admitidas entre los Gateways saludables.
+El Gateway selecciona Web SSR o la API de dominio por ruta, retransmite WS/HLS y compone los
+cuatro agregados. La retirada conserva un único envío al listener privado de VOD. Cada instancia
+solo acepta la IP reenviada por Caddy en su red de ingreso. Core confía en las dos direcciones
+privadas del Gateway. Las reglas por ruta están en [ADR-033](../adr/ADR-033-balanceo-gateway.md).
+En `watch`, emisión y sesión son esenciales y coherentes; las
 rendiciones se piden solo si ambas están PLAYABLE; un canal confirmado inexistente o suspendido
 oculta la pantalla con 404. Como todas sus secciones son públicas y Core solo introspecta Bearer en
 rutas públicas, una credencial presentada se comprueba en paralelo con `GET /api/profile/me`; si

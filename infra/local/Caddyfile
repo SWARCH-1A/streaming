@@ -39,7 +39,15 @@ https://:3443 {
     @aliasHost not host {$LOCAL_PUBLIC_HOST:localhost}
     redir @aliasHost {$WEB_ORIGIN:https://localhost:3445}{uri} 307
     @private path /internal /internal/* /actuator /actuator/* /health /health/* /healthz /healthz/* /readyz /livez /metrics
-    respond @private 404
+    header @private Content-Type application/json
+    respond @private `{"code":"NOT_FOUND","message":"Ruta no encontrada.","requestId":"proxy"}` 404
+    # Admit only the published API families. The Gateway chooses the provider and operation.
+    @unpublishedApi {
+      path /api /api/*
+      not path /api/admin/* /api/identity/* /api/profile/* /api/channels/* /api/me/* /api/taxonomy /api/discovery/graphql /api/watch-parties /api/watch-parties/* /api/streams/* /api/chat/* /api/notifications /api/notifications/* /api/vods /api/vods/* /api/screens/*
+    }
+    header @unpublishedApi Content-Type application/json
+    respond @unpublishedApi `{"code":"NOT_FOUND","message":"Ruta no encontrada.","requestId":"proxy"}` 404
     reverse_proxy @GATEWAY_UPSTREAMS@ {
       lb_policy round_robin
       health_uri /healthz
