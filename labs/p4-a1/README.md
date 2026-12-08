@@ -73,7 +73,17 @@ Se ejecutaron 24 corridas con k6 2.4.0 sobre `a17b4fd`. WSL generó la carga des
 | Reverse Proxy y TLS | En `a17b4fd`, desde el anfitrión, Catálogo y Explorar dieron 200 con los datos esperados. Las cuatro rutas históricas devolvieron 404 con el marcador de Caddy. La página y las consultas válidas anunciaron HSTS. El cliente rechazó una conexión sin la CA confiable. Docker mostró los seis puertos de proveedores sin publicar. |
 | WAF | Un método HTTP fuera de la lista permitida devolvió 403 con `REQUEST_BLOCKED`. El relay registró una publicación del mismo requestId. Falta cotejar ese ID desde una sesión ADMIN y completar con C5 el conjunto de aceptación del WAF en la integración final. |
 
-La validación desde otro PC físico requiere el JSON de ese cliente. Para la entrega global, los responsables deben repetir sus casos sobre el SHA que integre A2, B3, B4, C5 y C6.
+### Resultado desde otro Windows
+
+El 8 de diciembre de 2026 a las 17:58 (UTC−5), el comprobador de la LAN ensayó el despliegue `a17b4fd` con la CA pública del perfil. El registro del WAF corroboró las seis solicitudes y sus códigos.
+
+| Control | Resultado |
+| --- | --- |
+| Consultas públicas | 2/2 con HTTP 200. Catálogo incluyó `categories`. Explorar devolvió Discovery disponible, VOD disponible o vacío, el ID enviado y `meta.partial=false`. |
+| Rutas reservadas o desconocidas | 4/4 con HTTP 404 y el marcador `requestId=proxy` que comprueba el script. |
+| Acceso TCP directo al anfitrión | 1/6 conexiones establecidas. El 8080 correspondió a NI Application Web Server en Windows. Docker confirmó que el puerto 8080 de Streaming carecía de publicación al anfitrión. El criterio LAN de 0/6 queda pendiente de una repetición en un entorno sin ese listener accesible. |
+
+Conservar esta corrida y la siguiente con sus respectivos SHA y hora. Para la entrega global, los responsables deben repetir sus casos sobre el SHA que integre A2, B3, B4, C5 y C6.
 
 ## Volver a acreditar seguridad en P4
 

@@ -2,7 +2,7 @@
 param(
     [Parameter(Mandatory)][ipaddress]$Servidor,
     [ValidateRange(1024,65535)][int]$Puerto = 3445,
-    [string]$CA = (Join-Path $PSScriptRoot 'ca.crt'),
+    [string]$CA,
     [string]$Version
 )
 $ErrorActionPreference = 'Stop'
@@ -20,6 +20,7 @@ if (-not $Version) {
     if (Test-Path -LiteralPath $versionFile) { $Version = (Get-Content -Raw -LiteralPath $versionFile).Trim() }
 }
 if ($Version -notmatch '^[a-f0-9]{7,40}$') { throw 'Indique el SHA desplegado con -Version.' }
+if (-not $CA) { $CA = Join-Path $PSScriptRoot 'ca.crt' }
 $cert = (Resolve-Path -LiteralPath $CA).Path
 $base = 'https://' + $Servidor.IPAddressToString + ':' + $Puerto
 $runId = [guid]::NewGuid().ToString('N')
