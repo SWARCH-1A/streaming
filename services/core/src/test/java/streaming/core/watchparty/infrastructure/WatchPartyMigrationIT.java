@@ -31,7 +31,7 @@ class WatchPartyMigrationIT {
             Map<String,Integer> checksums=checksums(sql);
             assertThat(checksums).containsOnlyKeys("1","2","3","4","5","6","7","8","9","10","11");
 
-            Flyway upgrade=flyway(null);
+            Flyway upgrade=flyway("12");
             assertThat(upgrade.migrate().migrationsExecuted).isEqualTo(1);
             upgrade.validate();
 
