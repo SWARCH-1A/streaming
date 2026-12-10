@@ -180,6 +180,17 @@ def ensure_waf_trust(state):
             os.environ['P1_PROFILE'] = previous
 
 
+def ensure_catalog_cache(state, env):
+    """Provision missing cache credentials only in the restored copy."""
+    def openssl(args, **kwargs):
+        result = subprocess.run(args, capture_output=True, **kwargs)
+        if result.returncode:
+            raise RuntimeError('Cannot provision the catalog cache certificate in the restored copy')
+
+    cache = runpy.run_path(str(ROOT / 'infra/local/catalog_cache_config.py'))
+    cache['initialize'](env, state, openssl)
+
+
 def start_restored(source, prefix, manifest):
     """Launch only fresh restored volumes on a separate network and unused loopback ports."""
     if not (source / 'config/Caddyfile').is_file() or not manifest.get('images'):
@@ -194,6 +205,7 @@ def start_restored(source, prefix, manifest):
         target.chmod(0o644 if target.suffix in MOUNTED and target.name != 'ca.key' else 0o600)
     env = dict(line.split('=', 1) for line in (state / 'environment.env').read_text().splitlines() if '=' in line)
     ensure_chat_redis_credential(state, env)
+    ensure_catalog_cache(state, env)
     ensure_waf_trust(state)
     networks = docker('network', 'ls', '-q').split()
     occupied = [ipaddress.ip_network(config['Subnet']) for network in json.loads(docker('network', 'inspect', *networks))
@@ -224,6 +236,11 @@ def start_restored(source, prefix, manifest):
     (state / 'environment.env').chmod(0o600)
     override = json.loads((source / (prefix + '.compose.json')).read_text())
     override['services'] = {name: {'image': image, 'pull_policy': 'never'} for name, image in manifest['images'].items()}
+    # A restore is a durable-data check. The disposable cache starts empty and use is opt-in.
+    override['services'].setdefault('core', {})['environment'] = {
+        'CATALOG_CACHE_ENABLED': 'false',
+        'CATALOG_METRICS_ENABLED': 'false',
+    }
     runtime = source / (prefix + '.runtime.json')
     private_json(runtime, override)
     overlays = ['-f', str(ROOT / 'compose.yaml'), '-f', str(ROOT / 'infra/broker/compose.yaml')]

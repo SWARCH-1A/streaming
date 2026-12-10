@@ -266,14 +266,15 @@ class Profiles(unittest.TestCase):
                     patch.object(local, "render_proxy", return_value="fixture proxy"), \
                     patch.object(local, "wait_local") as ready, \
                     patch.object(local, "command", return_value="") as command, \
-                    patch("runpy.run_path", return_value={"initialize": bootstrap}), \
+                    patch("runpy.run_path", return_value={"initialize": bootstrap}) as load_initializer, \
                     patch("builtins.print"):
                 for action in ("init", "build", "up", "status", "down"):
                     with patch("sys.argv", ["dev.py", action]):
                         local.main()
                 initialize.assert_called_once_with()
-                # Broker, Cuentas recovery, Notifications, VOD, Chat and Audit preserve existing state.
-                self.assertEqual(bootstrap.call_count, 6)
+                # Existing state is preserved, and provisioning also installs dedicated Catalog Redis trust.
+                self.assertEqual(bootstrap.call_count, 7)
+                load_initializer.assert_any_call(str(local.ROOT / "infra/local/catalog_cache_config.py"))
                 bootstrap.assert_called_with(env, local.STATE, local.run)
                 ready.assert_called_once_with(env)
                 command.assert_any_call(env, "--profile", "tools", "build", s3=False, broker=True, timeout=1800)

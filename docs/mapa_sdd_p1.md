@@ -8,7 +8,7 @@ locales; Gateway, Streaming, Chat, VOD y Notificaciones tienen sus fronteras des
 | --- | --- | --- | --- |
 | Core / Cuentas | Identidad, sesiones, perfil, recuperación, cifrado y outbox de entrega; rol administrativo | [SPEC-01 P2](spec-p2/spec_01_auth.md); RF-001…007 y RF-076/079 | services/core, módulo accounts; Web en apps/web/src/modules/accounts |
 | Core / Canales y seguimiento | Canal, propiedad, follow/unfollow | [SPEC-03 P2](spec-p2/spec_03_channel.md); RF-008…016; RF-077 | services/core, módulo channels |
-| Core / Catálogo | Categorías, etiquetas, valores activos y tombstones | SPEC-06 base; RF-066…069 | services/core, módulo taxonomy |
+| Core / Catálogo | Categorías, etiquetas, valores activos, tombstones y caché de la lectura pública en P4 | SPEC-06; RF-066…069; ADR-034 | services/core, módulo taxonomy; Redis privado descartable |
 | Core / Discovery | Proyección pública y consultas live/canal | [SPEC-07 P2](spec-p2/spec_07_disc.md); RF-070…073 | services/core, módulo discovery |
 | Streaming / Media | Fuente, cupo, reloj, generaciones, leases, rendiciones Enhanced RTMPS recibidas, HLS/captura por rendición (ADR-026); publicación de referencias durables de segmentos; cercado por versión Cuentas, inbox y reconciliación de suspensión | [SPEC-04 P2](spec-p2/spec_04_stream.md); RF-017…030 | services/streaming; infra/media |
 | Chat | Mensajes, cuota, orden, dedupe, moderación y replay durable | [SPEC-05 P2](spec-p2/spec_05_chat.md); RF-031…037, RF-082…083 | services/chat |
