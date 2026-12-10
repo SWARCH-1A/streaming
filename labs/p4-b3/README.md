@@ -5,6 +5,8 @@ entrega las páginas al Gateway. Ambos Gateways seleccionan el destino SSR y Web
 conserva sus consultas privadas por `gateway-api`. La sesión reside en Core y cada
 instancia SSR valida la misma cookie cuando atiende la página.
 
+[Sección de Reliability y resultados medidos](resultados/README.md)
+
 ## Preparar y ejecutar
 
 Desde el checkout de B3 en Linux o Ubuntu WSL, con Docker Compose, Python 3.12 y
