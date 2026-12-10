@@ -81,7 +81,9 @@ class Profiles(unittest.TestCase):
                 upgraded = path.read_text()
                 kept = original.replace("LOCAL_WAF_IP=192.168.241.4\n", "")
                 self.assertEqual(upgraded, kept + "LOCAL_GATEWAY_IP=192.168.241.3\nLOCAL_EDGE_SUBNET=192.168.242.0/24\n"
-                                 "LOCAL_WAF_IP=192.168.242.2\nLOCAL_EDGE_PROXY_IP=192.168.242.3\n")
+                                 "LOCAL_WAF_IP=192.168.242.2\nLOCAL_EDGE_PROXY_IP=192.168.242.3\n"
+                                 "LOCAL_INGRESS_SUBNET=192.168.243.0/24\nLOCAL_INGRESS_PROXY_IP=192.168.243.2\n"
+                                 "LOCAL_INGRESS_DYNAMIC_RANGE=192.168.243.128/25\nLOCAL_GATEWAY_2_IP=192.168.241.4\n")
                 self.assertEqual(path.stat().st_mode & 0o777, 0o600)
                 local.initialize()
                 self.assertEqual(path.read_text(), upgraded)
@@ -100,7 +102,7 @@ class Profiles(unittest.TestCase):
                 self.assertEqual(args.count("-f"), 3 if profile == "local" else 1)
                 # Only the state fingerprints may be added (covered by their own test).
                 passed = {k: v for k, v in run.call_args.kwargs["env"].items()
-                          if k not in ("WEB_CERT_SHA256", "BROKER_DEFINITIONS_SHA256")}
+                          if k not in ("WEB_CERT_SHA256", "BROKER_DEFINITIONS_SHA256", "GATEWAY_EDGE_CONFIG_SHA256")}
                 self.assertEqual(passed, env)
                 with self.assertRaisesRegex(RuntimeError, "Command state"):
                     selected.command({"P1_STATE": "/foreign/state"}, "down", "--volumes")
@@ -111,18 +113,15 @@ class Profiles(unittest.TestCase):
         self.assertEqual((local.STATE.name, local.PROJECT, local.HTTPS_PORT, local.RTMPS_PORT, local.LOCK_NAME),
                          (".state-local", "streaming-local", "3445", "11938", ".manage-local.lock"))
         proxy = local.render_proxy()
-        self.assertIn("https://live:8080", proxy)
-        self.assertIn("https://web:3443", proxy)
-        self.assertNotIn("file_server", proxy)
-        self.assertNotIn("https://streaming:", proxy)
+        self.assertIn("reverse_proxy https://gateway:8097 https://gateway-2:8097", proxy)
+        self.assertNotIn("https://gateway-2:", local.render_proxy(1))
+        self.assertNotIn("https://web:", proxy)
         self.assertNotIn("tls_insecure_skip_verify", proxy)
-        self.assertIn("@core path /api/admin/*", proxy)
-        self.assertIn("@web method GET HEAD POST", proxy)
-        for profile in ("default", "load", "local"):
+        self.assertIn("tls_trust_pool file /run/secrets/ca.crt", proxy)
+        for profile in ("default", "load"):
             web_proxy = module(profile).render_proxy().split("    reverse_proxy @web ", 1)[1]
             self.assertIn("tls_server_name web", web_proxy)
             self.assertIn("tls_trust_pool file /run/secrets/ca.crt", web_proxy)
-        self.assertIn("/api/me/*", proxy)
         routes = (local.ROOT / "apps/web/src/app/routes.ts").read_text()
         self.assertIn("route('admin', 'routes/admin.tsx')", routes)
         with self.assertRaisesRegex(RuntimeError, "filesystem"):
@@ -162,7 +161,9 @@ class Profiles(unittest.TestCase):
         with patch.dict(os.environ, {}, clear=True), patch.object(local, "run", side_effect=["network-id", '[{"IPAM":{"Config":null}},{"IPAM":{"Config":[{"Subnet":"192.168.240.0/24"}]}}]']):
             self.assertEqual(local.local_network(), {"LOCAL_SUBNET": "192.168.241.0/24", "LOCAL_PROXY_IP": "192.168.241.2", "LOCAL_DYNAMIC_RANGE": "192.168.241.128/25",
                                                      "LOCAL_GATEWAY_IP": "192.168.241.3", "LOCAL_EDGE_SUBNET": "192.168.242.0/24",
-                                                     "LOCAL_WAF_IP": "192.168.242.2", "LOCAL_EDGE_PROXY_IP": "192.168.242.3"})
+                                                     "LOCAL_WAF_IP": "192.168.242.2", "LOCAL_EDGE_PROXY_IP": "192.168.242.3",
+                                                     "LOCAL_INGRESS_SUBNET": "192.168.243.0/24", "LOCAL_INGRESS_PROXY_IP": "192.168.243.2",
+                                                     "LOCAL_INGRESS_DYNAMIC_RANGE": "192.168.243.128/25", "LOCAL_GATEWAY_2_IP": "192.168.241.4"})
         # SPEC-16: the Gateway gets a static address distinct from the proxy and outside the dynamic range.
         self.assertEqual(local.gateway_ip("192.168.240.0/24", "192.168.240.3"), "192.168.240.4")
         # ADR-031: the edge zone is a separate subnet; an explicit one is validated, never overlapped.
@@ -277,7 +278,7 @@ class Profiles(unittest.TestCase):
                 ready.assert_called_once_with(env)
                 command.assert_any_call(env, "--profile", "tools", "build", s3=False, broker=True, timeout=1800)
                 command.assert_any_call(env, "up", "-d", "--remove-orphans", "--wait", "--wait-timeout", "180",
-                                        "--scale", "core=1", "--scale", "chat=1",
+                                        "--scale", "gateway-2=1", "--scale", "core=1", "--scale", "chat=1",
                                         s3=False, broker=True, timeout=360)
                 command.assert_any_call(env, "ps", s3=False, broker=True)
                 command.assert_any_call(env, "down", "--remove-orphans", s3=False, broker=True)

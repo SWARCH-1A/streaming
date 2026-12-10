@@ -22,6 +22,10 @@ a catálogo. El presupuesto total es un segundo y no se cachean autorizaciones.
 `p2.gateway.explore` acepta `P2ExploreQuery`: conserva los filtros y el cursor VOD, y añade
 `liveCursor`, `channelCursor` y `searchChannels` para consultas Discovery independientes.
 
+En el despliegue P4, Caddy entrega todo el tráfico web admitido a un Gateway. Las rutas de las
+APIs, los métodos y los esquemas públicos se conservan. El identificador de solicitud permite
+relacionar la petición de borde con la réplica que la atiende. [ADR-033](adr/ADR-033-balanceo-gateway.md)
+
 ## Reglas comunes
 
 IDs opacos; timestamps UTC; enteros interoperables hasta 9007199254740991. JSON ordinario limitado

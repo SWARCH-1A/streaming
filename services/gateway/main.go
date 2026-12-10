@@ -1,4 +1,4 @@
-// Gateway composes screen reads; domain APIs and media retain their owners behind Caddy.
+// Gateway dispatches public requests to their owners and composes screen reads.
 package main
 
 import (
@@ -7,6 +7,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"os"
@@ -49,6 +50,9 @@ func failure(code, requestID string) section {
 
 // withRequestID fixes the correlation id once, before any concurrent internal read starts.
 func withRequestID(r *http.Request) *http.Request {
+	if _, ok := r.Context().Value(requestIDKey{}).(string); ok {
+		return r
+	}
 	value := r.Header.Get("X-Request-ID")
 	if !requestIDPattern.MatchString(value) {
 		raw := make([]byte, 16)
@@ -243,7 +247,20 @@ func main() {
 		proxies:     proxies,
 		queriesFile: env("GATEWAY_QUERIES_FILE", "/app/graphql-queries.json"),
 	}
-	s := &http.Server{Addr: ":8097", Handler: g.routes(), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 10 * time.Second,
+	var handler http.Handler = g.routes()
+	if webURL := os.Getenv("GATEWAY_WEB_URL"); webURL != "" {
+		handler, e = g.ingress(handler, map[string]string{
+			"core": g.core, "vod": g.vod, "streaming": g.live, "web": webURL,
+			"chat":          env("GATEWAY_CHAT_URL", "https://chat:8085"),
+			"hls":           env("GATEWAY_HLS_URL", "https://live:8888"),
+			"notifications": env("GATEWAY_NOTIFICATIONS_URL", "https://notifications:8095"),
+		}, os.Getenv("GATEWAY_PUBLIC_ORIGIN"), env("GATEWAY_INSTANCE_ID", "gateway"), os.Stdout)
+		if e != nil {
+			fmt.Fprintln(os.Stderr, e)
+			os.Exit(2)
+		}
+	}
+	s := &http.Server{Addr: ":8097", Handler: handler, ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 10 * time.Second,
 		WriteTimeout: 10 * time.Second, IdleTimeout: 60 * time.Second, MaxHeaderBytes: 32 << 10}
 	if os.Getenv("GATEWAY_DEVELOPMENT_HTTP") == "true" {
 		e = s.ListenAndServe()

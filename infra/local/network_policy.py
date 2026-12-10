@@ -18,7 +18,8 @@ STORES = {
     'minio': ('vod-storage', {'vod', 'media-recorder', 'minio-init'}),
 }
 GROUPS = {
-    'default': {'proxy', 'gateway', 'web', 'core', 'live', 'chat', 'vod', 'notifications'},
+    'gateway-ingress': {'proxy', 'gateway', 'gateway-2'},
+    'default': {'gateway', 'gateway-2', 'web', 'core', 'live', 'chat', 'vod', 'notifications'},
     'messaging': {'broker', 'core', 'live', 'chat', 'vod', 'notifications', 'media-recorder', 'broker-ops'},
     'audit-messaging': {'audit', 'broker'},
     # ADR-032: the WAF relay reaches only the broker, never another producer's API.
@@ -69,14 +70,15 @@ def validate(model):
     assert not (networks(services['gateway']) & networks(services['broker'])), 'Gateway reaches broker'
     assert not (networks(services['web']) & networks(services['broker'])), 'SSR reaches broker'
     # A common broker network would otherwise expose Audit HTTP to every producer.
-    for name in {'web', 'proxy', 'gateway', 'chat', 'live', 'vod', 'notifications', 'media-recorder', 'waf-relay'}:
+    for name in {'web', 'proxy', 'gateway', 'gateway-2', 'chat', 'live', 'vod', 'notifications', 'media-recorder', 'waf-relay'}:
         assert not (networks(services[name]) & networks(services['audit'])), f'{name}: reaches private Auditor'
 
 
-def configuration(state, subnet='192.168.254.0/24', project='segmentation-config', edge='192.168.253.0/24'):
+def configuration(state, subnet='192.168.254.0/24', project='segmentation-config', edge='192.168.253.0/24', ingress='192.168.252.0/24'):
     """Resolve actual manifests with fake secrets; never reads private installation state."""
     import ipaddress
     addresses, edge_addresses = ipaddress.ip_network(subnet), ipaddress.ip_network(edge)
+    ingress_net = ipaddress.ip_network(ingress)
     env = os.environ.copy()
     for manifest in MANIFESTS:
         source = (ROOT / manifest).read_text()
@@ -87,6 +89,9 @@ def configuration(state, subnet='192.168.254.0/24', project='segmentation-config
     env.update(P1_STATE=str(state), LOCAL_SUBNET=subnet,
                LOCAL_DYNAMIC_RANGE=str(list(addresses.subnets(prefixlen_diff=1))[1]),
                LOCAL_PROXY_IP=str(addresses.network_address + 2), LOCAL_GATEWAY_IP=str(addresses.network_address + 3),
+               LOCAL_GATEWAY_2_IP=str(addresses.network_address + 4), LOCAL_INGRESS_SUBNET=ingress,
+               LOCAL_INGRESS_PROXY_IP=str(ingress_net.network_address + 2),
+               LOCAL_INGRESS_DYNAMIC_RANGE=str(list(ingress_net.subnets(prefixlen_diff=1))[1]),
                LOCAL_EDGE_SUBNET=edge, LOCAL_WAF_IP=str(edge_addresses.network_address + 2),
                LOCAL_EDGE_PROXY_IP=str(edge_addresses.network_address + 3),
                WEB_ORIGIN='https://localhost:3445', COMPOSE_PROFILES='tools')

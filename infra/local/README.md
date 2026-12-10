@@ -1,5 +1,10 @@
 # Entorno local con Docker
 
+El perfil P4 usa dos Gateways privados por defecto. Para medir una sola réplica, ejecutar
+`python3 infra/local/dev.py up --gateway-replicas 1`. La [guía de A1 y A2](../../labs/p4-a1/README.md)
+recoge el selector, las comprobaciones de seguridad y el protocolo k6.
+
+
 Esta guía describe los Compose de desarrollo por servicio. Para levantar la aplicación completa,
 usa la [guía local del repositorio](../../README.md).
 

@@ -1,9 +1,10 @@
 # Gateway de agregación
 
-Go1.26, sin BD, según [ADR-023](../../docs/adr/ADR-023-gateway-go-caddy.md) y
-[SPEC-16](../../docs/spec-p2/spec_16_gateway.md). Forma parte del arranque local
-`infra/local/dev.py init/build/up`. Caddy conserva la entrada TLS, el proxy WS/HLS, límites y
-supresión de headers privados; este proceso solo recibe lo que Caddy le enruta:
+El Gateway Go es el punto de enrutamiento y agregación del perfil integrado. Caddy distribuye
+las peticiones admitidas por el WAF entre las réplicas saludables. Cada Gateway entrega páginas a
+SSR, enruta las APIs de dominio y retransmite WebSocket y medios. La tabla recoge las operaciones
+que resuelve con lógica propia. [SPEC-16](../../docs/spec-p2/spec_16_gateway.md) ·
+[Despliegue y medición para A2](../../labs/p4-a1/README.md).
 
 | Ruta | Contrato | Esencial | Secciones |
 | --- | --- | --- | --- |
@@ -24,7 +25,7 @@ Variables: `GATEWAY_CORE_URL`, `GATEWAY_VOD_URL`, `GATEWAY_STREAMING_URL` (upstr
 IP fija de Caddy), `GATEWAY_TLS_CERT_FILE`, `GATEWAY_TLS_KEY_FILE`, `SSL_CERT_FILE`,
 `GATEWAY_PUBLIC_ORIGIN`, `GATEWAY_VOD_TOKEN`, `GATEWAY_VOD_INTERNAL_URL`. La imagen copia las
 consultas GraphQL generadas; `GATEWAY_QUERIES_FILE` permite otra ubicación de ese mismo artefacto.
-El Gateway tiene IP fija (`LOCAL_GATEWAY_IP`) y Core la incluye en `CORE_TRUSTED_PROXIES`. Los
+Core reconoce las dos IP fijas de la red API (`LOCAL_GATEWAY_IP` y `LOCAL_GATEWAY_2_IP`). Los
 permisos pertenecen a los servicios. No reenviar secretos de servicio desde clientes.
 
 ```sh

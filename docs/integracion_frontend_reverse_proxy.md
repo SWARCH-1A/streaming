@@ -25,6 +25,10 @@ de solicitudes deben descartar respuestas tardías y cerrar conexiones anteriore
 
 ## Entrada y contratos
 
+En P4, navegador y móvil entran por el WAF. Caddy distribuye cada petición admitida entre
+Gateways saludables. El Gateway entrega las páginas a SSR, compone las pantallas o reenvía al
+proveedor de dominio. Cuando SSR necesita datos, usa el nombre privado del grupo de Gateways.
+
 | Tráfico | Destino / comportamiento |
 | --- | --- |
 | Navegación web | Servidor SSR; respuesta HTML y recursos de Web |
@@ -63,8 +67,8 @@ por ese contrato, sin debilitar las verificaciones web. No enviar tokens en quer
 
 El WAF de la entrada ([ADR-031](adr/ADR-031-waf-modsecurity-crs.md)) sobrescribe los headers de IP
 reenviada con la dirección de la conexión. Caddy toma esa dirección solo del WAF y elimina los headers
-de credenciales privadas aportados por el público. El Gateway solo copia una lista explícita de headers y reenvía la dirección
-observada únicamente si su par es un proxy de confianza; Core confía solo en Caddy y el Gateway,
+de credenciales privadas aportados por el público. El Gateway reconstruye la dirección a partir del par de confianza y
+propaga únicamente la identidad necesaria en las lecturas de agregación. Core confía en las IP de las réplicas,
 así las cuotas por IP siguen siendo por cliente. Los servicios verifican siempre sus rutas internas. La autorización por mensaje,
 propiedad y bloqueo pertenece a Core/Streaming/Chat, no a una decisión cacheada del Gateway.
 

@@ -172,7 +172,7 @@ def ensure_waf_trust(state):
     previous = os.environ.get('P1_PROFILE')
     os.environ['P1_PROFILE'] = 'local'
     try:
-        caddyfile.write_text(runpy.run_path(str(ROOT / 'infra/p1/manage.py'))['render_proxy']())
+        caddyfile.write_text(runpy.run_path(str(ROOT / 'infra/p1/manage.py'))['render_proxy'](legacy_local=True))
     finally:
         if previous is None:
             os.environ.pop('P1_PROFILE')
@@ -200,9 +200,9 @@ def start_restored(source, prefix, manifest):
                 for config in (network.get('IPAM', {}).get('Config') or []) if config.get('Subnet')]
     candidates = (ipaddress.ip_network(f'192.168.{octet}.0/24') for octet in range(240, 255))
     free = [candidate for candidate in candidates if not any(candidate.overlaps(existing) for existing in occupied if existing.version == 4)]
-    if len(free) < 2:
-        raise RuntimeError('No unused recovery subnets available (API and edge zones)')
-    subnet, edge = free[0], free[1]
+    if len(free) < 3:
+        raise RuntimeError('No unused recovery subnets available (API, edge and Gateway zones)')
+    subnet, edge, ingress = free[:3]
     sockets = [socket.socket() for _ in range(3)]
     try:
         for sock in sockets:
@@ -215,6 +215,9 @@ def start_restored(source, prefix, manifest):
                LOCAL_HTTPS_BIND='127.0.0.1', LOCAL_PUBLIC_HOST='localhost', LOCAL_LAN_IP='127.0.0.1',
                WEB_ORIGIN=f'https://localhost:{https}', LOCAL_SUBNET=str(subnet),
                LOCAL_PROXY_IP=str(subnet.network_address + 2), LOCAL_GATEWAY_IP=str(subnet.network_address + 3),
+               LOCAL_INGRESS_SUBNET=str(ingress), LOCAL_INGRESS_PROXY_IP=str(ingress.network_address + 2),
+               LOCAL_INGRESS_DYNAMIC_RANGE=str(list(ingress.subnets(prefixlen_diff=1))[1]),
+               LOCAL_GATEWAY_2_IP=str(subnet.network_address + 4),
                LOCAL_DYNAMIC_RANGE=str(list(subnet.subnets(prefixlen_diff=1))[1]), LOCAL_EDGE_SUBNET=str(edge),
                LOCAL_WAF_IP=str(edge.network_address + 2), LOCAL_EDGE_PROXY_IP=str(edge.network_address + 3))
     (state / 'environment.env').write_text(''.join(f'{key}={value}\n' for key, value in sorted(env.items())))
@@ -224,10 +227,13 @@ def start_restored(source, prefix, manifest):
     runtime = source / (prefix + '.runtime.json')
     private_json(runtime, override)
     overlays = ['-f', str(ROOT / 'compose.yaml'), '-f', str(ROOT / 'infra/broker/compose.yaml')]
+    if not (state / 'gateway-a1.crt').is_file():
+        overlays += ['-f', str(ROOT / 'infra/local/compose.restore-p3.yaml')]
     if 'audit' in manifest['images']:
         overlays += ['-f', str(ROOT / 'infra/audit/compose.yaml')]
     docker('compose', '--env-file', str(state / 'environment.env'), '-p', prefix,
-           *overlays, '-f', str(runtime), 'up', '-d', '--wait', '--wait-timeout', '240', timeout=360)
+           *overlays, '-f', str(runtime), 'up', '-d', '--scale',
+           'gateway-2=' + ('1' if 'gateway-2' in manifest['images'] else '0'), '--wait', '--wait-timeout', '240', timeout=360)
     print('Recovery stack ready: ' + env['WEB_ORIGIN'] + '; original installation remains independent')
 
 

@@ -67,7 +67,7 @@ def configure(env, state, run, *, host=None, address=None, loopback=False):
         raise RuntimeError("An IP-based LAN host must match --address")
     if not loopback:
         try:
-            subnets = [env["LOCAL_SUBNET"]] + ([env["LOCAL_EDGE_SUBNET"]] if env.get("LOCAL_EDGE_SUBNET") else [])
+            subnets = [env["LOCAL_SUBNET"], *(env[key] for key in ("LOCAL_EDGE_SUBNET", "LOCAL_INGRESS_SUBNET") if key in env)]
             if any(ipaddress.ip_address(address) in ipaddress.ip_network(subnet) for subnet in subnets):
                 raise RuntimeError("LAN overlaps the Docker subnet; choose a different Docker subnet before enabling LAN")
         except KeyError:
