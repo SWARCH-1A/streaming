@@ -109,9 +109,13 @@ class Client:
                    "X-Request-ID": "b3-" + uuid.uuid4().hex}
         data = None
         if payload is not None:
+            status, _, csrf = self.get("/api/identity/csrf")
+            assert status == 200, f"CSRF bootstrap returned {status}"
+            challenge = json.loads(csrf)
+            assert challenge["headerName"] == "X-XSRF-TOKEN"
             data = json.dumps(payload).encode()
             headers.update({"Content-Type": "application/json", "Origin": self.origin,
-                            "Idempotency-Key": str(uuid.uuid4())})
+                            "X-XSRF-TOKEN": challenge["token"], "Idempotency-Key": str(uuid.uuid4())})
         request = urllib.request.Request(self.origin + path, data=data, headers=headers)
         try:
             reply = self.opener.open(request, timeout=2.5)
@@ -126,10 +130,19 @@ class Client:
         self.handle = "b3fixture"
         password = "Fixture-B3-" + uuid.uuid4().hex + "!aZ0"
         registration = {"handle": self.handle, "email": self.handle + "@example.test", "password": password}
-        assert self.get("/api/identity/registrations", registration)[0] == 201, "Fixture registration"
+        registered = self.get("/api/identity/registrations", registration)[0]
+        assert registered == 201, f"Fixture registration returned {registered}"
         assert self.get("/profile")[0] == 302, "Anonymous profile must redirect"
-        assert self.get("/api/identity/sessions", {"login": self.handle, "password": password})[0] == 200, "Fixture login"
+        login = self.get("/api/identity/sessions", {"login": self.handle, "password": password})[0]
+        assert login == 200, f"Fixture login returned {login}"
         assert any(cookie.name == "stream_session" and cookie.secure for cookie in self.cookies), "Secure session cookie"
+
+    def full_explore(self):
+        status, _, body = self.get("/api/screens/explore")
+        if status != 200:
+            return False
+        screen = json.loads(body)
+        return screen["meta"]["partial"] is False and all(key in screen for key in ("discovery", "vods"))
 
     def sample(self, start):
         responses = {}
@@ -222,6 +235,7 @@ def cycle(project, client, repeat):
     assert first_recovery - first_failure <= 60000, "Recovery exceeded 60 s"
     assert all(s["catalog"]["ok"] for s in samples), "Catalogue interrupted during SSR recovery"
     recovered = [*proof(project, samples[-2], "spare"), *proof(project, samples[-1], "spare")]
+    assert client.full_explore(), "Explore must remain a complete screen after recovery"
 
     def verify_primary():
         check = client.sample(t)
