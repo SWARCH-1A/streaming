@@ -1,0 +1,14 @@
+{
+  "sha": "69f9da527f0e2793a1b056323a307dab9bfcd0c4",
+  "dataset": "catalogo-semilla",
+  "dataset_sha256": "6198c4ce50cb191b6ee734a59fdf32ee002cf848e2b31736bb66c0302899c323",
+  "generator_os": "Linux",
+  "generator_cpu": 8,
+  "same_host": true,
+  "replicas": 2,
+  "ttl_s": 5,
+  "k6_version": "k6 v2.4.0 (commit/dd9395906d, go1.26.11, linux/amd64)",
+  "warmup_s": 30,
+  "duration_s": 60,
+  "pause_ms": 500
+}

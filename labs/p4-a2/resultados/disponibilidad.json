@@ -1,0 +1,15 @@
+{
+  "sha": "69f9da527f0e2793a1b056323a307dab9bfcd0c4",
+  "dirty": false,
+  "utc": "2026-12-10T13:57:39.622045+00:00",
+  "version": 1,
+  "tls_unauthorized": true,
+  "tls_incorrect_credentials": true,
+  "tls_untrusted_certificate": true,
+  "acl_foreign_key_denied": true,
+  "private_network": true,
+  "no_published_port": true,
+  "redis_stopped_sql": 1,
+  "redis_stopped_ms": 50.88,
+  "recovered_cache_hit": true
+}

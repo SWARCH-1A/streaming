@@ -5,6 +5,9 @@ Redis mantiene copias descartables y PostgreSQL conserva los datos. La meta del 
 es reducir al menos 50 % las consultas SQL por respuesta válida durante la carga repetida.
 [ADR-034](../../docs/adr/ADR-034-cache-aside-catalogo.md)
 
+La [serie medida en el candidato de P4](resultados/README.md) reúne las corridas,
+el contraste con la meta SQL, la gráfica de latencia y las pruebas de frescura y fallback.
+
 ## Preparar y ejecutar
 
 Usar Linux o Ubuntu WSL, Python 3.12+, Docker Compose, k6 y una instalación de ensayo sin
