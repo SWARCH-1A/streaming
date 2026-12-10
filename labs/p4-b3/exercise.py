@@ -285,7 +285,7 @@ def controls(project, client):
         missing = activate(project, events.append)
         assert missing == "start_failed" and project.selected() == "primary"
     finally:
-        project.compose("create", "--no-deps", "--no-build", "web-spare", reserve=True)
+        project.compose("create", "--no-build", "web-spare", reserve=True)
         project.compose("start", "web")
     deadline = time.monotonic() + 15
     while not project.ready("primary"):
@@ -326,7 +326,7 @@ def main():
             return
         print("Arrancando el despliegue aislado", flush=True)
         project.compose("up", "-d", "--wait", "--wait-timeout", "210", timeout=280)
-        project.compose("create", "--no-deps", "--no-build", "web-spare", reserve=True)
+        project.compose("create", "--no-build", "web-spare", reserve=True)
         client = Client(project, origin)
         deadline = time.monotonic() + 90
         while not project.ready("primary") or not project.renders("primary"):
