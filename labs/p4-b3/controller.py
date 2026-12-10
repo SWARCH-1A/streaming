@@ -97,9 +97,10 @@ class Project:
 
     def renders(self, role):
         status, body = self.tls_probe(role, "/")
-        # The fixture starts with an empty VOD catalogue. SSR initializes its VOD result
-        # only when its private Explorar call returns that section.
-        return status == 200 and b'id="root"' in body and b'No encontramos grabaciones' in body
+        # The VOD section renders real data or a confirmed empty result only when
+        # the private Explorar call succeeds.
+        return (status == 200 and b'id="root"' in body and b'id="vod-results"' in body
+                and b"Cargando grabaciones" not in body and b"Reintentar grabaciones" not in body)
 
 
 def ready_before(project, role, deadline):
@@ -123,6 +124,10 @@ def activate(project, event):
         event("start_ordered")
         try:
             project.compose("start", SERVICES["spare"], reserve=True, timeout=RECOVERY_BUDGET)
+            # Compose can report success for an empty start. Verify an actual process.
+            if not project.compose("ps", "-q", "--status", "running", SERVICES["spare"], reserve=True).strip():
+                event("start_failed")
+                return "start_failed"
         except (RuntimeError, subprocess.TimeoutExpired):
             event("start_failed")
             return "start_failed"
@@ -138,8 +143,9 @@ def activate(project, event):
 def watch(project, event, stop):
     failures = 0
     while not stop.is_set():
-        if project.selected() != "primary":
-            return "already_spare"
+        current = project.selected()
+        if current != "primary":
+            return "already_spare" if current == "spare" else "invalid_selection"
         failures = 0 if project.ready("primary") else failures + 1
         if failures == 2:
             return activate(project, event)

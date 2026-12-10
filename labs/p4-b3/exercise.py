@@ -195,6 +195,7 @@ def standby_status(project):
     raw = project.compose("ps", "--all", "--format", "json", "web-spare", reserve=True).splitlines()
     reports = [json.loads(line) for line in raw]
     assert len(reports) == 1
+    assert not any(port.get("PublishedPort") for port in reports[0].get("Publishers") or []), "Reserve port published"
     return reports[0]["State"]
 
 
@@ -297,7 +298,7 @@ def controls(project, client):
     try:
         project.compose("rm", "-f", "web-spare", reserve=True)
         missing = activate(project, events.append)
-        assert missing == "start_failed" and project.selected() == "primary"
+        assert missing == "start_failed" and project.selected() == "primary", f"Unexpected start outcome: {missing}"
     finally:
         project.compose("create", "--no-build", "web-spare", reserve=True)
         project.compose("start", "web")
