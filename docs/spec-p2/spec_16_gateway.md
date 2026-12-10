@@ -42,6 +42,11 @@ operación. El Gateway no mantiene una base de negocio ni duplica el estado auto
 - [x] CA-06: respuestas privadas o dependientes de sesión usan `no-store`; dos solicitudes SSR concurrentes no comparten identidad.
 - [x] CA-07: timeouts/cancelaciones liberan consultas internas; un comando no se reintenta sin idempotencia.
 
+- En el perfil Cold Spare, las dos réplicas seleccionan el SSR de las solicitudes nuevas
+  según el valor local del operador. Un selector ausente o inválido devuelve 503 para
+  Web. El enrutamiento de las demás APIs conserva sus destinos y las acciones mantienen
+  su semántica de ejecución. [ADR-035](../adr/ADR-035-reserva-ssr.md)
+
 ## 7. Diseño técnico y datos
 
 `contracts/p2.json` define `P2*Screen`, `P2ScreenMeta` y secciones discriminadas por estado.

@@ -28,6 +28,7 @@ type gateway struct {
 	proxies         trustedProxies
 	queriesFile     string
 	budget          time.Duration // zero means screenBudget
+	webActiveFile   string
 }
 
 type section struct {
@@ -240,21 +241,27 @@ func main() {
 		os.Exit(2)
 	}
 	g := gateway{
-		core:        env("GATEWAY_CORE_URL", "https://core:8081"),
-		vod:         env("GATEWAY_VOD_URL", "https://vod:8098"),
-		live:        env("GATEWAY_STREAMING_URL", "https://live:8080"),
-		client:      &http.Client{Timeout: screenBudget, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }},
-		proxies:     proxies,
-		queriesFile: env("GATEWAY_QUERIES_FILE", "/app/graphql-queries.json"),
+		core:          env("GATEWAY_CORE_URL", "https://core:8081"),
+		vod:           env("GATEWAY_VOD_URL", "https://vod:8098"),
+		live:          env("GATEWAY_STREAMING_URL", "https://live:8080"),
+		client:        &http.Client{Timeout: screenBudget, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }},
+		proxies:       proxies,
+		queriesFile:   env("GATEWAY_QUERIES_FILE", "/app/graphql-queries.json"),
+		webActiveFile: os.Getenv("GATEWAY_WEB_ACTIVE_FILE"),
 	}
 	var handler http.Handler = g.routes()
-	if webURL := os.Getenv("GATEWAY_WEB_URL"); webURL != "" {
-		handler, e = g.ingress(handler, map[string]string{
+	webURL, spareURL := os.Getenv("GATEWAY_WEB_URL"), os.Getenv("GATEWAY_WEB_SPARE_URL")
+	if webURL != "" || spareURL != "" || g.webActiveFile != "" {
+		targets := map[string]string{
 			"core": g.core, "vod": g.vod, "streaming": g.live, "web": webURL,
 			"chat":          env("GATEWAY_CHAT_URL", "https://chat:8085"),
 			"hls":           env("GATEWAY_HLS_URL", "https://live:8888"),
 			"notifications": env("GATEWAY_NOTIFICATIONS_URL", "https://notifications:8095"),
-		}, os.Getenv("GATEWAY_PUBLIC_ORIGIN"), env("GATEWAY_INSTANCE_ID", "gateway"), os.Stdout)
+		}
+		if spareURL != "" {
+			targets["web-spare"] = spareURL
+		}
+		handler, e = g.ingress(handler, targets, os.Getenv("GATEWAY_PUBLIC_ORIGIN"), env("GATEWAY_INSTANCE_ID", "gateway"), os.Stdout)
 		if e != nil {
 			fmt.Fprintln(os.Stderr, e)
 			os.Exit(2)

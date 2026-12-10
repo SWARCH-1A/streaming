@@ -78,6 +78,12 @@ El build debe producir entrada de servidor, assets y comandos de arranque reprod
 La migración se acepta cuando las rutas existentes funcionan mediante SSR; un servidor que solo
 sirve el dist estático anterior no cumple RNF-002.
 
+En P4 el perfil Cold Spare prepara una segunda instancia con la misma compilación Web.
+El Gateway enruta las páginas al SSR seleccionado. Las dos instancias conservan el origen
+público para cookies y leen la sesión por el Gateway privado. `/readyz` se consulta por
+TLS interno. El sondeo de renderizado comprueba también que el agregado de Explorar esté
+disponible antes de promover la reserva. Véase [ADR-035](../adr/ADR-035-reserva-ssr.md).
+
 ## 8. Dependencias y contratos de integración
 
 Gateway: `p2.gateway.*` y operaciones de dominio de [contratos HTTP](../contratos_p2_http.md).

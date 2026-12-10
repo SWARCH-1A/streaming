@@ -38,6 +38,7 @@ y cuáles fueron sustituidos. Las fechas conservan el momento de cada decisión.
 | [ADR-031](ADR-031-waf-modsecurity-crs.md) | Aceptada para integración local | WAF en la entrada pública: ModSecurity v3 + OWASP CRS (LTS 4.25) en modo bloqueo delante de Caddy, TLS de extremo a extremo, límites de tamaño y de peticiones, y `X-Forwarded-For` fijado por el WAF. |
 | [ADR-032](ADR-032-evidencia-waf-auditor.md) | Aceptada para integración local | Bloqueos del WAF como evidencia de auditoría: spool durable, relay con bridge exclusiva hacia el broker y evento `security.audit.waf.v1` sin actor ni datos del cliente, visible en `/admin/audit`. |
 | [ADR-033](ADR-033-balanceo-gateway.md) | En revisión en A1 | Control de acceso en Caddy, distribución entre Gateways y enrutamiento de dominio en Go. |
+| [ADR-035](ADR-035-reserva-ssr.md) | En revisión en B3 | Reserva fría de Web SSR, activación y selección privada en Gateway. |
 
 Chat conserva Go; ADR-010 describe su perfil efímero P1 y ADR-024 su almacenamiento P2 (Redis + PostgreSQL); las herramientas pendientes de operación y despliegue se registran conforme
 a la [política ADR](../politica_ADR.md). Las alternativas candidatas requieren decisión del responsable.
