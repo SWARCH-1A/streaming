@@ -321,6 +321,11 @@ class RegistryWatch:
         self.process.terminate()
 
 
+def selected_at(read):
+    """SSR logs a read when it ends; the destination was chosen `ms` earlier."""
+    return read["t"] - read.get("ms", 0) / 1000
+
+
 def first_event(views, after, predicate):
     return next((v["t"] for v in views if v["t"] >= after and predicate(v)), None)
 
@@ -330,7 +335,8 @@ def reads_summary(reads, start):
     for read in reads:
         key = f"{read.get('target')}:{read.get('status')}"
         summary[key] = summary.get(key, 0) + 1
-    transient = [{"ms": ms(r["t"], start), "target": r.get("target"), "status": r.get("status"),
+    transient = [{"selected_ms": ms(selected_at(r), start), "ended_ms": ms(r["t"], start),
+                  "target": r.get("target"), "status": r.get("status"),
                   "state": r.get("state"), "requestId": r.get("requestId")} for r in reads if r.get("status") != 200]
     return summary, transient
 
@@ -374,10 +380,10 @@ def withdrawal(project, watch, sampler, kind):
     removed = wait_for(withdrawn, 30, f"SSR kept selecting {TARGET}", interval=0.5)
     time.sleep(4)
     reads, views = ssr(project, start)
-    chosen = [r["t"] for r in reads if r.get("target") == TARGET]
-    late = [r for r in reads if r.get("target") == TARGET and r["t"] > removed]
+    chosen = [selected_at(r) for r in reads if r.get("target") == TARGET]
+    late = [r for r in reads if r.get("target") == TARGET and selected_at(r) > removed]
     assert not late, f"SSR selected {TARGET} after its withdrawal"
-    survivor = [r for r in reads if r.get("target") == "gateway" and r.get("status") == 200 and r["t"] > removed]
+    survivor = [r for r in reads if r.get("target") == "gateway" and r.get("status") == 200 and selected_at(r) > removed]
     assert survivor, "SSR must keep serving through the healthy Gateway"
     samples = sampler.window(start)
     summary, transient = reads_summary(reads, start)
@@ -470,9 +476,9 @@ def registry_outage(project, sampler, kind):
     reads, views = ssr(project, start)
     stale = first_event(views, start, lambda v: v["state"] == "stale")
     reasons = sorted({v.get("reason") for v in views if v.get("reason")})
-    after = [r for r in reads if r["t"] > end_of_validity]
+    after = [r for r in reads if selected_at(r) > end_of_validity]
     assert after and all(r.get("target") is None and r.get("status") == 503 for r in after), "Expired list still used"
-    served_stale = [r for r in reads if stale and stale <= r["t"] < end_of_validity and r.get("status") == 200]
+    served_stale = [r for r in reads if stale and stale <= selected_at(r) < end_of_validity and r.get("status") == 200]
     if kind == "tls":
         assert "tls" in reasons, f"TLS rejection not reported: {reasons}"
     restored = time.time()
@@ -503,7 +509,7 @@ def empty_answer(project, sampler):
     became_empty = wait_for(empty, 30, "Zero healthy instances not reported", interval=0.5)
     time.sleep(3)
     reads, views = ssr(project, start)
-    after = [r for r in reads if r["t"] > became_empty]
+    after = [r for r in reads if selected_at(r) > became_empty]
     assert after and all(r.get("target") is None and r.get("state") == "empty" for r in after), "Previous list reused"
     restored = time.time()
     for name in GATEWAYS:
