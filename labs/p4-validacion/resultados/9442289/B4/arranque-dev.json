@@ -1,0 +1,14 @@
+{
+  "sha": "94422891b3e72551b285f29e2c3c8363b5875cbd",
+  "project": "p4-b4-cli-39bea590c4de",
+  "command": "python3 infra/local/dev.py up --service-discovery",
+  "gateways": [
+    "gateway",
+    "gateway-2"
+  ],
+  "html_responses": 8,
+  "https_ca_verified": true,
+  "hsts": true,
+  "down_removed_project_networks": true,
+  "down_retained_volumes": true
+}
