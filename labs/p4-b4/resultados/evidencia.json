@@ -1,0 +1,812 @@
+{
+  "sha": "52a1ec073943f26f3a36a225ebee2d5a8dd494bf",
+  "dirty": false,
+  "utc": "2026-12-11T01:49:15.874996+00:00",
+  "topology": "single Docker host: 2 Gateways, primary SSR, stopped Cold Spare, 1 Consul server",
+  "ca_sha256": "8c4a6b0804f88d7fad46415334b4f1734d4a1996726b7fbefc1ed306e59211dd",
+  "parameters": {
+    "consul_check_interval_s": 3,
+    "consul_check_timeout_s": 2,
+    "registrar_reconcile_s": 2,
+    "ssr_refresh_ms": 2000,
+    "ssr_max_stale_ms": 15000,
+    "ssr_registry_timeout_ms": 1500
+  },
+  "rounds": [
+    {
+      "round": 1,
+      "baseline": {
+        "reads": {
+          "gateway:200": 3,
+          "gateway-2:200": 3
+        },
+        "attribution": [
+          {
+            "requestId": "b4-6a772c00fc1349f2bd07c66e0843dbc5",
+            "ssrSelected": "gateway",
+            "explore": "gateway",
+            "pageEntry": "gateway",
+            "ssrTarget": "primary"
+          },
+          {
+            "requestId": "b4-086f1109d3284b5897ea842bcfb441e6",
+            "ssrSelected": "gateway-2",
+            "explore": "gateway-2",
+            "pageEntry": "gateway-2",
+            "ssrTarget": "primary"
+          }
+        ]
+      },
+      "withdrawal": {
+        "kind": "stop",
+        "fault_utc": "2026-12-11T01:45:42.603+00:00",
+        "consul_unhealthy_ms": 2012,
+        "ssr_withdrawn_ms": 3195,
+        "last_selection_ms": 463,
+        "within_budget": true,
+        "reads": {
+          "gateway:200": 18,
+          "gateway-2:200": 1,
+          "gateway-2:0": 1
+        },
+        "transient_reads": [
+          {
+            "selected_ms": 1506,
+            "ended_ms": 3993,
+            "target": "gateway-2",
+            "status": 0,
+            "state": null,
+            "requestId": "b4-879b4605c9c345ec9a7424a0515477b2"
+          }
+        ],
+        "pages": 20,
+        "pages_without_aggregate": 0,
+        "pages_failed": 2,
+        "survivor_example": {
+          "requestId": "b4-f25a7c3431cf4b2cb54e7d1f805b8508",
+          "ssrSelected": "gateway",
+          "explore": "gateway",
+          "pageEntry": "gateway",
+          "ssrTarget": "primary"
+        },
+        "consul": [
+          {
+            "ms": 3056,
+            "instances": {
+              "gateway": "passing",
+              "gateway-2": "critical"
+            }
+          }
+        ],
+        "ssr_view": [
+          {
+            "ms": 3195,
+            "state": "available",
+            "targets": [
+              "gateway"
+            ],
+            "reason": null
+          }
+        ]
+      },
+      "rejoin": {
+        "kind": "restart",
+        "requested_utc": "2026-12-11T01:45:51.012+00:00",
+        "consul_registered_ms": 5627,
+        "consul_passing_ms": 5627,
+        "ssr_added_after_passing_ms": 1152,
+        "first_read_after_passing_ms": 1690,
+        "within_budget": true,
+        "first_read": {
+          "requestId": "b4-b0ee75d49aac46ed913a838d3b9fe8d2",
+          "ssrSelected": "gateway-2",
+          "explore": "gateway-2",
+          "pageEntry": "gateway",
+          "ssrTarget": "primary"
+        },
+        "reads": {
+          "gateway:200": 24,
+          "gateway-2:200": 2
+        },
+        "pages": 26,
+        "pages_without_aggregate": 0,
+        "pages_failed": 0,
+        "consul": [
+          {
+            "ms": 5627,
+            "instances": {
+              "gateway": "passing",
+              "gateway-2": "passing"
+            }
+          }
+        ]
+      },
+      "deregistration": {
+        "kind": "deregister",
+        "fault_utc": "2026-12-11T01:46:00.159+00:00",
+        "consul_unhealthy_ms": 1651,
+        "ssr_withdrawn_ms": 3625,
+        "last_selection_ms": 3227,
+        "within_budget": true,
+        "reads": {
+          "gateway:200": 23,
+          "gateway-2:200": 6
+        },
+        "transient_reads": [],
+        "pages": 29,
+        "pages_without_aggregate": 0,
+        "pages_failed": 0,
+        "survivor_example": {
+          "requestId": "b4-90c4edccdc304fcb8b34ff6a0e92bbbb",
+          "ssrSelected": "gateway",
+          "explore": "gateway",
+          "pageEntry": "gateway",
+          "ssrTarget": "primary"
+        },
+        "consul": [
+          {
+            "ms": 1651,
+            "instances": {
+              "gateway": "passing"
+            }
+          }
+        ],
+        "ssr_view": [
+          {
+            "ms": 3625,
+            "state": "available",
+            "targets": [
+              "gateway"
+            ],
+            "reason": null
+          }
+        ]
+      },
+      "inscription": {
+        "kind": "inscribe",
+        "requested_utc": "2026-12-11T01:46:09.218+00:00",
+        "consul_registered_ms": 906,
+        "consul_passing_ms": 2080,
+        "ssr_added_after_passing_ms": 507,
+        "first_read_after_passing_ms": 1040,
+        "within_budget": true,
+        "first_read": {
+          "requestId": "b4-424a37f3fb2a4a78a818f8cbe4731bd4",
+          "ssrSelected": "gateway-2",
+          "explore": "gateway-2",
+          "pageEntry": "gateway",
+          "ssrTarget": "primary"
+        },
+        "reads": {
+          "gateway:200": 12,
+          "gateway-2:200": 2
+        },
+        "pages": 14,
+        "pages_without_aggregate": 0,
+        "pages_failed": 0,
+        "consul": [
+          {
+            "ms": 906,
+            "instances": {
+              "gateway": "passing",
+              "gateway-2": "critical"
+            }
+          },
+          {
+            "ms": 2080,
+            "instances": {
+              "gateway": "passing",
+              "gateway-2": "passing"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "round": 2,
+      "baseline": {
+        "reads": {
+          "gateway-2:200": 3,
+          "gateway:200": 3
+        },
+        "attribution": [
+          {
+            "requestId": "b4-83ec5c8d91174f81a32c87f2886dad6c",
+            "ssrSelected": "gateway",
+            "explore": "gateway",
+            "pageEntry": "gateway-2",
+            "ssrTarget": "primary"
+          },
+          {
+            "requestId": "b4-0020c1dec79742c3bfa352d752192ed7",
+            "ssrSelected": "gateway-2",
+            "explore": "gateway-2",
+            "pageEntry": "gateway",
+            "ssrTarget": "primary"
+          }
+        ]
+      },
+      "withdrawal": {
+        "kind": "stop",
+        "fault_utc": "2026-12-11T01:46:18.212+00:00",
+        "consul_unhealthy_ms": 2080,
+        "ssr_withdrawn_ms": 3581,
+        "last_selection_ms": 836,
+        "within_budget": true,
+        "reads": {
+          "gateway:200": 21,
+          "gateway-2:200": 1,
+          "gateway-2:0": 2
+        },
+        "transient_reads": [
+          {
+            "selected_ms": 1410,
+            "ended_ms": 1414,
+            "target": "gateway-2",
+            "status": 0,
+            "state": null,
+            "requestId": "b4-2090df7048a94e8eacb8c48f2df558af"
+          },
+          {
+            "selected_ms": 2016,
+            "ended_ms": 4496,
+            "target": "gateway-2",
+            "status": 0,
+            "state": null,
+            "requestId": "b4-97cb76845b23419a845c75c53dc04fae"
+          }
+        ],
+        "pages": 24,
+        "pages_without_aggregate": 1,
+        "pages_failed": 1,
+        "survivor_example": {
+          "requestId": "b4-4cebe1c5996544f39d8dd97b9aaaddf3",
+          "ssrSelected": "gateway",
+          "explore": "gateway",
+          "pageEntry": "gateway",
+          "ssrTarget": "primary"
+        },
+        "consul": [
+          {
+            "ms": 3260,
+            "instances": {
+              "gateway": "passing",
+              "gateway-2": "critical"
+            }
+          }
+        ],
+        "ssr_view": [
+          {
+            "ms": 3581,
+            "state": "available",
+            "targets": [
+              "gateway"
+            ],
+            "reason": null
+          }
+        ]
+      },
+      "rejoin": {
+        "kind": "restart",
+        "requested_utc": "2026-12-11T01:46:27.186+00:00",
+        "consul_registered_ms": 5104,
+        "consul_passing_ms": 5104,
+        "ssr_added_after_passing_ms": 1506,
+        "first_read_after_passing_ms": 1948,
+        "within_budget": true,
+        "first_read": {
+          "requestId": "b4-149c83a62cb54e6f81a1cbe2daefde8a",
+          "ssrSelected": "gateway-2",
+          "explore": "gateway-2",
+          "pageEntry": "gateway",
+          "ssrTarget": "primary"
+        },
+        "reads": {
+          "gateway:200": 26,
+          "gateway-2:200": 2
+        },
+        "pages": 28,
+        "pages_without_aggregate": 0,
+        "pages_failed": 0,
+        "consul": [
+          {
+            "ms": 5104,
+            "instances": {
+              "gateway": "passing",
+              "gateway-2": "passing"
+            }
+          }
+        ]
+      },
+      "deregistration": {
+        "kind": "deregister",
+        "fault_utc": "2026-12-11T01:46:35.440+00:00",
+        "consul_unhealthy_ms": 1536,
+        "ssr_withdrawn_ms": 2354,
+        "last_selection_ms": 1952,
+        "within_budget": true,
+        "reads": {
+          "gateway:200": 24,
+          "gateway-2:200": 4
+        },
+        "transient_reads": [],
+        "pages": 28,
+        "pages_without_aggregate": 0,
+        "pages_failed": 0,
+        "survivor_example": {
+          "requestId": "b4-8a33aae578454810b926551a63a94dd2",
+          "ssrSelected": "gateway",
+          "explore": "gateway",
+          "pageEntry": "gateway-2",
+          "ssrTarget": "primary"
+        },
+        "consul": [
+          {
+            "ms": 1536,
+            "instances": {
+              "gateway": "passing"
+            }
+          }
+        ],
+        "ssr_view": [
+          {
+            "ms": 2354,
+            "state": "available",
+            "targets": [
+              "gateway"
+            ],
+            "reason": null
+          }
+        ]
+      },
+      "inscription": {
+        "kind": "inscribe",
+        "requested_utc": "2026-12-11T01:46:43.624+00:00",
+        "consul_registered_ms": 1629,
+        "consul_passing_ms": 2903,
+        "ssr_added_after_passing_ms": 1274,
+        "first_read_after_passing_ms": 1622,
+        "within_budget": true,
+        "first_read": {
+          "requestId": "b4-54b58a9b1a7b403183ecf172afefe595",
+          "ssrSelected": "gateway-2",
+          "explore": "gateway-2",
+          "pageEntry": "gateway-2",
+          "ssrTarget": "primary"
+        },
+        "reads": {
+          "gateway:200": 18,
+          "gateway-2:200": 2
+        },
+        "pages": 20,
+        "pages_without_aggregate": 0,
+        "pages_failed": 0,
+        "consul": [
+          {
+            "ms": 1629,
+            "instances": {
+              "gateway": "passing",
+              "gateway-2": "critical"
+            }
+          },
+          {
+            "ms": 2903,
+            "instances": {
+              "gateway": "passing",
+              "gateway-2": "passing"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "round": 3,
+      "baseline": {
+        "reads": {
+          "gateway-2:200": 3,
+          "gateway:200": 3
+        },
+        "attribution": [
+          {
+            "requestId": "b4-e580e2d3cf5f4c429fa6acbdc949b21c",
+            "ssrSelected": "gateway",
+            "explore": "gateway",
+            "pageEntry": "gateway",
+            "ssrTarget": "primary"
+          },
+          {
+            "requestId": "b4-fc60707f7dc24a57b36ccb556a8b9928",
+            "ssrSelected": "gateway-2",
+            "explore": "gateway-2",
+            "pageEntry": "gateway-2",
+            "ssrTarget": "primary"
+          }
+        ]
+      },
+      "withdrawal": {
+        "kind": "stop",
+        "fault_utc": "2026-12-11T01:46:53.002+00:00",
+        "consul_unhealthy_ms": 2528,
+        "ssr_withdrawn_ms": 2778,
+        "last_selection_ms": 256,
+        "within_budget": true,
+        "reads": {
+          "gateway:200": 18,
+          "gateway-2:0": 1
+        },
+        "transient_reads": [
+          {
+            "selected_ms": 736,
+            "ended_ms": 3226,
+            "target": "gateway-2",
+            "status": 0,
+            "state": null,
+            "requestId": "b4-e9ed1b3dfeae41d2824a7e1ccdccc1b4"
+          }
+        ],
+        "pages": 20,
+        "pages_without_aggregate": 0,
+        "pages_failed": 2,
+        "survivor_example": {
+          "requestId": "b4-572f846c0ecf48e195f7aa5ad84b5d91",
+          "ssrSelected": "gateway",
+          "explore": "gateway",
+          "pageEntry": "gateway",
+          "ssrTarget": "primary"
+        },
+        "consul": [
+          {
+            "ms": 3008,
+            "instances": {
+              "gateway": "passing",
+              "gateway-2": "critical"
+            }
+          }
+        ],
+        "ssr_view": [
+          {
+            "ms": 2778,
+            "state": "available",
+            "targets": [
+              "gateway"
+            ],
+            "reason": null
+          }
+        ]
+      },
+      "rejoin": {
+        "kind": "restart",
+        "requested_utc": "2026-12-11T01:47:00.944+00:00",
+        "consul_registered_ms": 3606,
+        "consul_passing_ms": 3606,
+        "ssr_added_after_passing_ms": 1237,
+        "first_read_after_passing_ms": 1424,
+        "within_budget": true,
+        "first_read": {
+          "requestId": "b4-6e94fe0263e5443a817ab2324a7f5b59",
+          "ssrSelected": "gateway-2",
+          "explore": "gateway-2",
+          "pageEntry": "gateway",
+          "ssrTarget": "primary"
+        },
+        "reads": {
+          "gateway:200": 20,
+          "gateway-2:200": 2
+        },
+        "pages": 21,
+        "pages_without_aggregate": 0,
+        "pages_failed": 0,
+        "consul": [
+          {
+            "ms": 3606,
+            "instances": {
+              "gateway": "passing",
+              "gateway-2": "passing"
+            }
+          }
+        ]
+      },
+      "deregistration": {
+        "kind": "deregister",
+        "fault_utc": "2026-12-11T01:47:07.579+00:00",
+        "consul_unhealthy_ms": 263,
+        "ssr_withdrawn_ms": 2203,
+        "last_selection_ms": 2084,
+        "within_budget": true,
+        "reads": {
+          "gateway:200": 13,
+          "gateway-2:200": 4
+        },
+        "transient_reads": [],
+        "pages": 17,
+        "pages_without_aggregate": 0,
+        "pages_failed": 0,
+        "survivor_example": {
+          "requestId": "b4-f1de89893cf84f1dbd11675b3706e83b",
+          "ssrSelected": "gateway",
+          "explore": "gateway",
+          "pageEntry": "gateway-2",
+          "ssrTarget": "primary"
+        },
+        "consul": [
+          {
+            "ms": 263,
+            "instances": {
+              "gateway": "passing"
+            }
+          }
+        ],
+        "ssr_view": [
+          {
+            "ms": 2203,
+            "state": "available",
+            "targets": [
+              "gateway"
+            ],
+            "reason": null
+          }
+        ]
+      },
+      "inscription": {
+        "kind": "inscribe",
+        "requested_utc": "2026-12-11T01:47:14.953+00:00",
+        "consul_registered_ms": 1110,
+        "consul_passing_ms": 3227,
+        "ssr_added_after_passing_ms": 1609,
+        "first_read_after_passing_ms": 2049,
+        "within_budget": true,
+        "first_read": {
+          "requestId": "b4-f6398c39113f4426bf66255fdab165b3",
+          "ssrSelected": "gateway-2",
+          "explore": "gateway-2",
+          "pageEntry": "gateway",
+          "ssrTarget": "primary"
+        },
+        "reads": {
+          "gateway:200": 22,
+          "gateway-2:200": 2
+        },
+        "pages": 24,
+        "pages_without_aggregate": 0,
+        "pages_failed": 0,
+        "consul": [
+          {
+            "ms": 1110,
+            "instances": {
+              "gateway": "passing",
+              "gateway-2": "critical"
+            }
+          },
+          {
+            "ms": 3227,
+            "instances": {
+              "gateway": "passing",
+              "gateway-2": "passing"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "degradation": {
+    "registry_stopped": {
+      "kind": "stop",
+      "stale_ms": 3387,
+      "expired_ms": 15091,
+      "reads_served_while_stale": 43,
+      "reads_refused_after_expiry": 17,
+      "reasons": [
+        "timeout"
+      ],
+      "pages_complete_before_expiry": 56,
+      "pages_without_aggregate_after_expiry": 16,
+      "recovered_ms": 10903,
+      "first_complete_page_ms": 10933,
+      "ssr_view": [
+        {
+          "ms": 3387,
+          "state": "stale",
+          "targets": [
+            "gateway",
+            "gateway-2"
+          ],
+          "reason": "timeout"
+        },
+        {
+          "ms": 15091,
+          "state": "expired",
+          "targets": [],
+          "reason": "timeout"
+        }
+      ]
+    },
+    "registry_wrong_identity": {
+      "kind": "tls",
+      "stale_ms": 2639,
+      "expired_ms": 14397,
+      "reads_served_while_stale": 44,
+      "reads_refused_after_expiry": 17,
+      "reasons": [
+        "timeout",
+        "tls"
+      ],
+      "pages_complete_before_expiry": 54,
+      "pages_without_aggregate_after_expiry": 17,
+      "recovered_ms": 8634,
+      "first_complete_page_ms": 8686,
+      "ssr_view": [
+        {
+          "ms": 2639,
+          "state": "stale",
+          "targets": [
+            "gateway",
+            "gateway-2"
+          ],
+          "reason": "timeout"
+        },
+        {
+          "ms": 3155,
+          "state": "stale",
+          "targets": [
+            "gateway",
+            "gateway-2"
+          ],
+          "reason": "tls"
+        },
+        {
+          "ms": 14397,
+          "state": "expired",
+          "targets": [],
+          "reason": "tls"
+        }
+      ]
+    },
+    "zero_healthy": {
+      "empty_ms": 3441,
+      "reads_refused": 15,
+      "pages_without_aggregate": 15,
+      "recovered_ms": 4501,
+      "first_complete_page_ms": 4537,
+      "ssr_view": [
+        {
+          "ms": 1441,
+          "state": "available",
+          "targets": [
+            "gateway-2"
+          ]
+        },
+        {
+          "ms": 3441,
+          "state": "empty",
+          "targets": []
+        }
+      ]
+    },
+    "gateway_wrong_identity": {
+      "consul_status_with_wrong_name": "critical",
+      "ssr_reads_to_wrong_identity": 0,
+      "consul": [
+        {
+          "ms": 846,
+          "instances": {
+            "gateway": "passing",
+            "gateway-2": "critical"
+          }
+        },
+        {
+          "ms": 15891,
+          "instances": {
+            "gateway": "passing",
+            "gateway-2": "passing"
+          }
+        }
+      ],
+      "recovered_after_restore_ms": 15891
+    },
+    "credentials": {
+      "ssr_token": {
+        "register": 403,
+        "own": {
+          "status": 200,
+          "entries": 2
+        },
+        "otherService": {
+          "status": 200,
+          "filtered": "true",
+          "entries": 0
+        },
+        "invalidToken": 403,
+        "anonymous": {
+          "status": 200,
+          "entries": 0
+        },
+        "plainHttp": "refused"
+      },
+      "registrar_register_other_service": 403
+    }
+  },
+  "cold_spare": {
+    "recovery_ms": 8640,
+    "monitor_outcomes": [
+      "switched",
+      "busy"
+    ],
+    "events": [
+      {
+        "event": "primary_stop_requested",
+        "ms": 838
+      },
+      {
+        "event": "detected",
+        "ms": 6390
+      },
+      {
+        "event": "start_ordered",
+        "ms": 6390
+      },
+      {
+        "event": "reserve_ready",
+        "ms": 8649
+      },
+      {
+        "event": "switched",
+        "ms": 8650
+      },
+      {
+        "event": "returned_primary",
+        "ms": 20148
+      },
+      {
+        "event": "reserve_stopped",
+        "ms": 21037
+      }
+    ],
+    "failed_pages": 3,
+    "session_kept": true,
+    "reserve_targets": [
+      "gateway",
+      "gateway-2"
+    ],
+    "reserve_view": [
+      {
+        "ms": 8436,
+        "state": "available",
+        "targets": [
+          "gateway",
+          "gateway-2"
+        ]
+      }
+    ],
+    "reserve_attribution": [
+      {
+        "requestId": "b4-5eb6892d91204e7b919e4902a751f156",
+        "ssrSelected": "gateway",
+        "explore": "gateway",
+        "pageEntry": "gateway-2",
+        "ssrTarget": "spare"
+      },
+      {
+        "requestId": "b4-9c5d90ae3e454cb493c44316b75cb7cf",
+        "ssrSelected": "gateway-2",
+        "explore": "gateway-2",
+        "pageEntry": "gateway",
+        "ssrTarget": "spare"
+      }
+    ],
+    "failback_verified": true
+  },
+  "controls": {
+    "hsts": true,
+    "untrusted_ca_rejected": true,
+    "published_ports": {
+      "consul": [],
+      "discovery-registrar": [],
+      "gateway": [],
+      "gateway-2": []
+    },
+    "consul_networks": [
+      "p4-b4-7da0bcca2717_discovery"
+    ],
+    "host_tcp_8501_open": false
+  }
+}
