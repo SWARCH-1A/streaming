@@ -59,7 +59,8 @@ El HTML dependiente de identidad usa no-store; redirects y códigos HTTP conserv
  tres segundos. El Gateway comprueba stream, sesión, canal y generación; una sesión incoherente
  da 503 y un canal ausente o suspendido oculta la pantalla con 404. Una sección no esencial
  no disponible se muestra como fallo parcial. El loader traslada únicamente las cookies permitidas
- de esa petición al upstream fijo `WEB_GATEWAY_UPSTREAM`, nunca a una URL del contenido.
+ de esa petición al upstream fijo `WEB_GATEWAY_UPSTREAM` o, con el perfil B4, a una instancia
+ descubierta que figure en la lista del despliegue. Nunca las envía a una URL del contenido.
  La hidratación reutiliza esos datos y revalida el agregado cada dos segundos con solicitudes
  acotadas a 2,5 s y sin solapamiento. Una denegación desmonta el player. El maestro, WS y leases
  se abren solo en el navegador.
@@ -83,6 +84,18 @@ El Gateway enruta las páginas al SSR seleccionado. Las dos instancias conservan
 público para cookies y leen la sesión por el Gateway privado. `/readyz` se consulta por
 TLS interno. El sondeo de renderizado comprueba también que el agregado de Explorar esté
 disponible antes de promover la reserva. Véase [ADR-035](../adr/ADR-035-reserva-ssr.md).
+
+En el perfil B4 las lecturas de pantallas (`serverGatewayGet`) eligen un Gateway de la lista
+de instancias saludables que publica Consul. Las variables `WEB_GATEWAY_DISCOVERY_URL`,
+`WEB_GATEWAY_DISCOVERY_SERVICE`, `WEB_GATEWAY_DISCOVERY_TOKEN_FILE` y
+`WEB_GATEWAY_DISCOVERY_TARGETS` configuran el registro, el servicio lógico, la credencial
+de lectura y los destinos permitidos (`host:puerto`). Cada proceso actualiza la lista cada
+2 s con una sola consulta en curso. Reparte las lecturas en turno rotatorio y conserva la
+última lista válida hasta 15 s si el registro no responde. Una respuesta válida sin instancias,
+una lista vencida o una configuración inválida producen 503 en la lectura y la página se
+entrega sin el agregado inicial. Cada lectura registra `gateway_read` con `requestId`, destino
+y estado. Cada cambio de la lista registra `gateway_discovery`. Sin `WEB_GATEWAY_DISCOVERY_URL`
+se conserva el upstream fijo. Véase [ADR-036](../adr/ADR-036-descubrimiento-gateway-consul.md).
 
 ## 8. Dependencias y contratos de integración
 
