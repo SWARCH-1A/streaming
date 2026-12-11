@@ -1,0 +1,12 @@
+{
+  "sha": "94422891b3e72551b285f29e2c3c8363b5875cbd",
+  "started_utc": "2026-12-11T07:00:39.026462+00:00",
+  "utc": "2026-12-11T07:22:00.934398+00:00",
+  "project": "p4-a2-f0a9eb7f4287",
+  "ca_sha256": "efebcf681dd685690485ebf47b5accd86e195870c4479414d395c2ac550ea7a3",
+  "https_ca_verified": true,
+  "same_catalog_with_redis_stopped": true,
+  "fallback_delta": 1,
+  "sql_snapshots_delta": 1,
+  "hits_after_restart": 1
+}
