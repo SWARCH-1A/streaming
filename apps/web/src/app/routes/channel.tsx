@@ -2,13 +2,19 @@ import { data, type LoaderFunctionArgs, useLoaderData } from 'react-router';
 import type { ChannelBootstrap } from '@contracts/p1';
 import type { P2ChannelScreen, P2Follow } from '@contracts/p2';
 
-import { hasSession, serverGatewayGet, serverGet, UpstreamError } from '@/src/server/api.server';
+import {
+  gatewayConfigured,
+  hasSession,
+  serverGatewayGet,
+  serverGet,
+  UpstreamError,
+} from '@/src/server/api.server';
 import { ChannelRoute } from '@/src/shell/routes/ChannelRoute';
 
 /** SSR uses the Gateway aggregate when deployed; standalone Core retains its existing loader. */
 export async function loader({ request, params }: LoaderFunctionArgs) {
   const handle = params.handle ?? '';
-  if (process.env.WEB_GATEWAY_UPSTREAM) {
+  if (gatewayConfigured()) {
     try {
       const screen = await serverGatewayGet<P2ChannelScreen>(
         request,

@@ -47,6 +47,11 @@ operación. El Gateway no mantiene una base de negocio ni duplica el estado auto
   Web. El enrutamiento de las demás APIs conserva sus destinos y las acciones mantienen
   su semántica de ejecución. [ADR-035](../adr/ADR-035-reserva-ssr.md)
 
+- En el perfil B4, Consul registra cada réplica como instancia del servicio `gateway-api` y
+  comprueba `/healthz` por HTTPS con su nombre TLS. El Gateway no recibe credenciales del
+  registro. `/healthz` acredita que el proceso responde; la entrega de una pantalla completa
+  se comprueba con una lectura real de SSR. [ADR-036](../adr/ADR-036-descubrimiento-gateway-consul.md)
+
 ## 7. Diseño técnico y datos
 
 `contracts/p2.json` define `P2*Screen`, `P2ScreenMeta` y secciones discriminadas por estado.

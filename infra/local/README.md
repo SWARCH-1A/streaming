@@ -12,6 +12,14 @@ El Redis tiene datos descartables, un puerto interno TLS y una red exclusiva con
 El [laboratorio de A2](../../labs/p4-a2/README.md) describe las comparaciones y la
 opción de telemetría local.
 
+Para activar B4, usar `python3 infra/local/dev.py up --service-discovery` después de
+`init` y `build`. Consul permite a SSR elegir un Gateway saludable para cada lectura de
+pantalla. El registro usa HTTPS en la red privada. Las credenciales se generan al
+activar el perfil y se conservan en el estado de la instalación. `status` y `down`
+incluyen Consul si se aprovisionó. Para volver al upstream fijo, ejecutar `up` sin el
+indicador. Consulta el [laboratorio B4](../../labs/p4-b4/README.md) para probar altas,
+bajas y la combinación con la reserva fría.
+
 Esta guía describe los Compose de desarrollo por servicio. Para levantar la aplicación completa,
 usa la [guía local del repositorio](../../README.md).
 

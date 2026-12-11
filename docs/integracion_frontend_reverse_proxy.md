@@ -28,7 +28,9 @@ de solicitudes deben descartar respuestas tardías y cerrar conexiones anteriore
 En P4, navegador y móvil entran por el WAF. Caddy distribuye cada petición admitida entre
 Gateways saludables. El Gateway entrega las páginas a SSR, compone las pantallas o reenvía al
 proveedor de dominio. Cuando SSR necesita datos, usa el nombre privado del grupo de Gateways. En el perfil B3 los Gateways cambian el destino de páginas mediante
-la selección local de la reserva fría. [ADR-035](adr/ADR-035-reserva-ssr.md)
+la selección local de la reserva fría. [ADR-035](adr/ADR-035-reserva-ssr.md) En el perfil B4,
+SSR elige el Gateway de cada lectura de pantalla entre las instancias saludables que publica
+Consul y que figuran en la lista del despliegue. [ADR-036](adr/ADR-036-descubrimiento-gateway-consul.md)
 
 | Tráfico | Destino / comportamiento |
 | --- | --- |

@@ -32,6 +32,11 @@ GROUPS = {
     'edge': {'waf', 'proxy'},
 }
 PUBLIC = {'waf': {8443}, 'media-server': {1936}, 'mailpit': {8025}}
+# ADR-036 (optional B4 overlay): the registry, its provisioning job and the registrar reach only
+# the SSR consumers and the Gateway instances whose health Consul checks.
+DISCOVERY_OVERLAY = 'infra/local/compose.service-discovery.yaml'
+DISCOVERY = {'consul', 'discovery-provision', 'discovery-registrar', 'gateway', 'gateway-2', 'web'}
+REGISTRY = ('consul', 'discovery-provision', 'discovery-registrar')
 
 
 def networks(service):
@@ -45,6 +50,8 @@ def validate(model):
     expected.update({network: owners | {store} for store, (network, owners) in STORES.items()})
     if "web-spare" in services:
         expected["default"] = expected["default"] | {"web-spare"}
+    if any(name in services for name in REGISTRY):
+        expected["discovery"] = DISCOVERY | ({"web-spare"} if "web-spare" in services else set())
     assert set(definitions) == set(expected), 'Unexpected or missing network'
     for name, service in services.items():
         assert networks(service), f'{name}: implicit default network'
@@ -64,6 +71,9 @@ def validate(model):
             assert definition.get('internal') is True, f'{network}: requires internal isolation'
     for store, (network, _) in STORES.items():
         assert networks(services[store]) == {network}, f'{store}: datastore attached elsewhere'
+    if "discovery" in expected:
+        for name in REGISTRY:
+            assert networks(services[name]) == {'discovery'}, f'{name}: registry attached beyond discovery'
     assert networks(services['waf']) == {'edge'}, 'WAF reaches more than the reverse proxy'
     # ADR-032: WAF evidence crosses only through the spool volume, never a shared network.
     assert networks(services['waf-relay']) == {'waf-messaging'}, 'WAF relay attached beyond the broker'
@@ -77,13 +87,15 @@ def validate(model):
         assert not (networks(services[name]) & networks(services['audit'])), f'{name}: reaches private Auditor'
 
 
-def configuration(state, subnet='192.168.254.0/24', project='segmentation-config', edge='192.168.253.0/24', ingress='192.168.252.0/24'):
+def configuration(state, subnet='192.168.254.0/24', project='segmentation-config', edge='192.168.253.0/24', ingress='192.168.252.0/24',
+                  overlays=(), profiles=('tools',)):
     """Resolve actual manifests with fake secrets; never reads private installation state."""
     import ipaddress
     addresses, edge_addresses = ipaddress.ip_network(subnet), ipaddress.ip_network(edge)
     ingress_net = ipaddress.ip_network(ingress)
     env = os.environ.copy()
-    for manifest in MANIFESTS:
+    manifests = (*MANIFESTS, *overlays)
+    for manifest in manifests:
         source = (ROOT / manifest).read_text()
         for variable in re.findall(r'\$\{([A-Z_][A-Z_0-9]*)', source):
             env.pop(variable, None)
@@ -97,9 +109,9 @@ def configuration(state, subnet='192.168.254.0/24', project='segmentation-config
                LOCAL_INGRESS_DYNAMIC_RANGE=str(list(ingress_net.subnets(prefixlen_diff=1))[1]),
                LOCAL_EDGE_SUBNET=edge, LOCAL_WAF_IP=str(edge_addresses.network_address + 2),
                LOCAL_EDGE_PROXY_IP=str(edge_addresses.network_address + 3),
-               WEB_ORIGIN='https://localhost:3445', COMPOSE_PROFILES='tools')
+               WEB_ORIGIN='https://localhost:3445', COMPOSE_PROFILES=','.join(profiles))
     command = ['docker', 'compose', '--env-file', os.devnull, '--project-directory', str(ROOT), '-p', project]
-    for manifest in MANIFESTS:
+    for manifest in manifests:
         command += ['-f', str(ROOT / manifest)]
     result = subprocess.run([*command, 'config', '--format', 'json'], env=env, capture_output=True, text=True)
     if result.returncode:

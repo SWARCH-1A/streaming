@@ -73,6 +73,16 @@ y reserva comparten la versión de imagen y tienen identidades TLS distintas. El
 arranca la reserva y conmuta un selector privado compartido por los Gateways. El sondeo,
 el ensayo de fallo y el retorno se documentan en [B3](../../labs/p4-b3/README.md).
 
+El perfil de ensayo B4 (`infra/local/compose.service-discovery.yaml`) añade un servidor
+Consul, su trabajo de aprovisionamiento y un registrador. La red interna `discovery` une
+solo esos tres contenedores, los dos Gateways y los dos SSR. Consul expone HTTPS en 8501
+sin publicarlo en el anfitrión, con certificado de la CA local, ACL que niegan por defecto
+y gossip cifrada. `infra/local/discovery_config.py` genera una sola vez los secretos y
+deriva un archivo para cada contenedor. El servidor único es un punto de falla del
+registro y comparte anfitrión con los demás servicios. Véase
+[ADR-036](../adr/ADR-036-descubrimiento-gateway-consul.md) y [B4](../../labs/p4-b4/README.md).
+Se activa en el perfil local con `python3 infra/local/dev.py up --service-discovery`.
+
 La aceptación reproducible está en [las pruebas de segmentación](../../tests/integration/network-segmentation/README.md).
 
 En P4, `catalog-cache-data` conecta solo Core y `catalog-cache`. El Redis de Catálogo

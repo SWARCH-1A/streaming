@@ -40,6 +40,7 @@ y cuáles fueron sustituidos. Las fechas conservan el momento de cada decisión.
 | [ADR-033](ADR-033-balanceo-gateway.md) | En revisión en A1 | Control de acceso en Caddy, distribución entre Gateways y enrutamiento de dominio en Go. |
 | [ADR-034](ADR-034-cache-aside-catalogo.md) | Propuesta para revisión de A2 | Cache-Aside de Catálogo en Core con Redis privado, invalidación por versión y fallback a PostgreSQL. |
 | [ADR-035](ADR-035-reserva-ssr.md) | En revisión en B3 | Reserva fría de Web SSR, activación y selección privada en Gateway. |
+| [ADR-036](ADR-036-descubrimiento-gateway-consul.md) | Propuesta para revisión de B4 | Consul registra los Gateways; ambos SSR leen las instancias saludables con TLS, ACL y una vigencia acotada. |
 
 Chat conserva Go; ADR-010 describe su perfil efímero P1 y ADR-024 su almacenamiento P2 (Redis + PostgreSQL); las herramientas pendientes de operación y despliegue se registran conforme
 a la [política ADR](../politica_ADR.md). Las alternativas candidatas requieren decisión del responsable.

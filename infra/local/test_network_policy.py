@@ -82,3 +82,59 @@ class NetworkPolicy(unittest.TestCase):
         altered['networks']['core-data']['internal'] = False
         with self.assertRaises(AssertionError):
             policy.validate(altered)
+
+
+class DiscoveryOverlay(unittest.TestCase):
+    """ADR-036: the optional Consul registry joins only its private discovery network."""
+
+    @classmethod
+    def setUpClass(cls):
+        with tempfile.TemporaryDirectory() as state:
+            cls.model = policy.configuration(
+                state, project='discovery-config', profiles=('tools', 'cold-spare'),
+                overlays=('infra/local/compose.ssr-cold-spare.yaml', policy.DISCOVERY_OVERLAY))
+
+    def test_overlay_preserves_boundaries(self):
+        policy.validate(self.model)
+        members = {name for name, service in self.model['services'].items()
+                   if 'discovery' in policy.networks(service)}
+        self.assertEqual(members, policy.DISCOVERY | {'web-spare'})
+        self.assertIs(self.model['networks']['discovery'].get('internal'), True)
+        for name in policy.REGISTRY:
+            self.assertFalse(self.model['services'][name].get('ports'), name)
+
+    def test_ssr_reads_with_its_own_token_and_no_fixed_screen_upstream(self):
+        for name in ('web', 'web-spare'):
+            environment = self.model['services'][name]['environment']
+            self.assertEqual(environment['WEB_GATEWAY_UPSTREAM'], '')
+            self.assertEqual(environment['WEB_GATEWAY_DISCOVERY_URL'], 'https://consul:8501')
+            self.assertEqual(environment['WEB_GATEWAY_DISCOVERY_TARGETS'], 'gateway:8097,gateway-2:8097')
+            mounts = {volume['target']: volume['source'] for volume in self.model['services'][name]['volumes']}
+            self.assertTrue(mounts['/run/secrets/consul-ssr.token'].endswith('consul-ssr.token'))
+            self.assertNotIn('/run/secrets/consul-registrar.token', mounts)
+            self.assertNotIn('/run/secrets/consul-management.token', mounts)
+
+    def test_registry_cannot_join_another_zone_or_publish_its_api(self):
+        for name in policy.REGISTRY:
+            for network in ('default', 'gateway-ingress', 'core-data'):
+                altered = copy.deepcopy(self.model)
+                altered['services'][name]['networks'][network] = {}
+                with self.subTest(service=name, network=network), self.assertRaises(AssertionError):
+                    policy.validate(altered)
+        altered = copy.deepcopy(self.model)
+        altered['services']['consul']['ports'] = [{'target': 8501, 'published': '8501'}]
+        with self.assertRaises(AssertionError):
+            policy.validate(altered)
+
+    def test_other_services_cannot_reach_the_registry(self):
+        for name in ('core', 'proxy', 'vod', 'chat'):
+            altered = copy.deepcopy(self.model)
+            altered['services'][name]['networks']['discovery'] = {}
+            with self.subTest(service=name), self.assertRaises(AssertionError):
+                policy.validate(altered)
+
+    def test_discovery_network_cannot_lose_internal_flag(self):
+        altered = copy.deepcopy(self.model)
+        altered['networks']['discovery']['internal'] = False
+        with self.assertRaises(AssertionError):
+            policy.validate(altered)
