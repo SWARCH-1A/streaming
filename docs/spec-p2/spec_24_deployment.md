@@ -81,6 +81,7 @@ y gossip cifrada. `infra/local/discovery_config.py` genera una sola vez los secr
 deriva un archivo para cada contenedor. El servidor único es un punto de falla del
 registro y comparte anfitrión con los demás servicios. Véase
 [ADR-036](../adr/ADR-036-descubrimiento-gateway-consul.md) y [B4](../../labs/p4-b4/README.md).
+Se activa en el perfil local con `python3 infra/local/dev.py up --service-discovery`.
 
 La aceptación reproducible está en [las pruebas de segmentación](../../tests/integration/network-segmentation/README.md).
 
