@@ -22,7 +22,12 @@ Impide duplicados entre las dos tablas sin imponer prefijos ni modificar V3/cata
 hay una colisión, la migración se revierte y requiere reconciliación revisada. El registro es interno;
 los consumidores locales usan interfaces/vistas revisadas, nunca escrituras sobre tablas del módulo.
 Nuevos valores o bajas lógicas se incorporan mediante migraciones SQL controladas, sin API CRUD.
-La API usa una consulta SQL para versión/listas y `Cache-Control: no-cache`, sin ETag o caché de proceso.
+La lectura de origen usa una consulta SQL para versión y listas. La API conserva
+`Cache-Control: no-cache` y carece de ETag. En P4 la opción `CATALOG_CACHE_ENABLED`
+activa Cache-Aside sobre la instantánea pública con Redis privado. Las lecturas internas
+de selecciones y tombstones usan SQL. PostgreSQL notifica un cambio confirmado y Core
+sincroniza la versión antes de reactivar una conexión Redis. Si Redis deja de responder,
+la API vuelve a la instantánea SQL. Véase [ADR-034](../../../../../../../../docs/adr/ADR-034-cache-aside-catalogo.md).
 
 Pruebas en `src/test/java/streaming/core/taxonomy`; ejecución desde la raíz con
 `./infra/local/test-core.ps1`. La asociación de metadatos y filtros Discovery siguen perteneciendo

@@ -70,6 +70,12 @@ La zona API conserva `default`, su IPAM y las IP fijas confiables; no admite alm
 Las bridges no filtran puertos entre sus miembros: se conservan TLS, tokens y ACL existentes.
 La aceptación reproducible está en [las pruebas de segmentación](../../tests/integration/network-segmentation/README.md).
 
+En P4, `catalog-cache-data` conecta solo Core y `catalog-cache`. El Redis de Catálogo
+exige TLS, identidad y ACL limitadas. Su puerto permanece privado. El contenido es
+descartable y se reconstruye desde PostgreSQL, por lo que queda fuera de los volúmenes
+durables del respaldo. El procedimiento de restauración arranca con la caché apagada.
+Véase [ADR-034](../adr/ADR-034-cache-aside-catalogo.md).
+
 El dominio usa HTTPS. Local conserva autenticación y aislamiento con un arranque sencillo;
 el perfil completo se ejecuta con `python3 infra/local/dev.py init/build/up/status`. Se documenta qué
 servicios requieren credenciales/provisión externa y qué pruebas se realizaron con S3 local.

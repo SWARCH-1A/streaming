@@ -9,6 +9,7 @@ ROOT = Path(__file__).resolve().parents[2]
 MANIFESTS = ('compose.yaml', 'infra/broker/compose.yaml', 'infra/audit/compose.yaml')
 STORES = {
     'core-db': ('core-data', {'core'}),
+    'catalog-cache': ('catalog-cache-data', {'core'}),
     'live-db': ('streaming-data', {'live'}),
     'chat-db': ('chat-cache', {'chat'}),
     'chat-pg': ('chat-data', {'chat'}),

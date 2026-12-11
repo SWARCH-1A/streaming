@@ -17,7 +17,7 @@ spec = importlib.util.spec_from_file_location('network_policy', ROOT / 'infra/lo
 policy = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(policy)
 PORTS = {
-    **{name: [6379 if name == 'chat-db' else 5432] for name in policy.STORES if name != 'minio'},
+    **{name: [6379 if name in {'chat-db', 'catalog-cache'} else 5432] for name in policy.STORES if name != 'minio'},
     'minio': [9000], 'core': [8081, 8082], 'chat': [8085, 8086],
     'live': [8080, 8091, 8090, 8888], 'vod': [8098, 8099],
     'notifications': [8095], 'audit': [8096], 'gateway': [8097], 'gateway-2': [8097], 'web': [3443],

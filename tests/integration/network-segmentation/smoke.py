@@ -36,7 +36,8 @@ def main():
         env = manage.initialize()
         for relative in ('infra/broker/bootstrap.py', 'infra/local/recovery_config.py',
                          'infra/local/notifications_config.py', 'infra/local/vod_config.py',
-                         'infra/local/chat_config.py', 'infra/local/audit_config.py'):
+                         'infra/local/chat_config.py', 'infra/local/catalog_cache_config.py',
+                         'infra/local/audit_config.py'):
             env = runpy.run_path(str(ROOT / relative))['initialize'](env, manage.STATE, manage.run)
 
         command = ['docker', 'compose', '--project-directory', str(ROOT),

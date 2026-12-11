@@ -1,0 +1,25 @@
+{
+  "sha": "69f9da527f0e2793a1b056323a307dab9bfcd0c4",
+  "utc": "2026-12-10T14:21:27.641787+00:00",
+  "scope": "Core API, PostgreSQL and Redis in disposable Compose",
+  "tls_verified": true,
+  "initial_version": 1,
+  "rollback_preserved": true,
+  "commits": [
+    {
+      "version": 2,
+      "requests": 1,
+      "observed_ms": 229.93
+    },
+    {
+      "version": 3,
+      "requests": 1,
+      "observed_ms": 261.96
+    },
+    {
+      "version": 4,
+      "requests": 1,
+      "observed_ms": 225.82
+    }
+  ]
+}
