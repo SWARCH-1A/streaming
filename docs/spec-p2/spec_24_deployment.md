@@ -68,6 +68,11 @@ firma las hojas de ambas réplicas. El operador selecciona una o dos con el mism
 mismo origen web. La publicación de puertos se mantiene en el WAF, la ingesta y Mailpit.
 La zona API conserva `default`, su IPAM y las IP fijas confiables; no admite almacenes.
 Las bridges no filtran puertos entre sus miembros: se conservan TLS, tokens y ACL existentes.
+El perfil de ensayo B3 añade una reserva fría de Web SSR a la red de API. Web principal
+y reserva comparten la versión de imagen y tienen identidades TLS distintas. El anfitrión
+arranca la reserva y conmuta un selector privado compartido por los Gateways. El sondeo,
+el ensayo de fallo y el retorno se documentan en [B3](../../labs/p4-b3/README.md).
+
 La aceptación reproducible está en [las pruebas de segmentación](../../tests/integration/network-segmentation/README.md).
 
 En P4, `catalog-cache-data` conecta solo Core y `catalog-cache`. El Redis de Catálogo

@@ -43,6 +43,8 @@ def validate(model):
     services, definitions = model['services'], model['networks']
     expected = dict(GROUPS)
     expected.update({network: owners | {store} for store, (network, owners) in STORES.items()})
+    if "web-spare" in services:
+        expected["default"] = expected["default"] | {"web-spare"}
     assert set(definitions) == set(expected), 'Unexpected or missing network'
     for name, service in services.items():
         assert networks(service), f'{name}: implicit default network'

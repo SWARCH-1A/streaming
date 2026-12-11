@@ -448,7 +448,7 @@ services:
     build:
       context: .
       dockerfile: apps/web/Dockerfile
-    environment:
+    environment: &web-env
       PORT: "3443"
       WEB_TLS_CERT_FILE: /run/secrets/web.crt
       WEB_TLS_KEY_FILE: /run/secrets/web.key
@@ -468,6 +468,19 @@ services:
       streaming.web-certificate: ${WEB_CERT_SHA256:-}
     depends_on: [core]
     restart: unless-stopped
+
+  web-spare:
+    profiles: [cold-spare]
+    networks:
+      default: {}
+    image: streaming-local-web
+    environment:
+      <<: *web-env
+    volumes:
+      - ${P1_STATE}/web-spare.crt:/run/secrets/web.crt:ro
+      - ${P1_STATE}/web-spare.key:/run/secrets/web.key:ro
+      - ${P1_STATE}/ca.crt:/run/secrets/ca.crt:ro
+    restart: "no"
 
   # Public entry (ADR-031): ModSecurity v3 + OWASP CRS in blocking mode, in front of Caddy. It terminates
   # the public TLS, inspects each request and re-encrypts to the reverse proxy, which is no longer published.

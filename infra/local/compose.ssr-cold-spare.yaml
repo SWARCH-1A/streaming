@@ -1,0 +1,16 @@
+# Opt-in integration overlay for a separate, owned P4 test project.
+x-ssr-selection: &ssr-selection
+  environment:
+    GATEWAY_WEB_ACTIVE_FILE: /run/ssr-failover/active
+    GATEWAY_WEB_SPARE_URL: https://web-spare:3443
+  volumes:
+    - type: bind
+      source: ${P1_STATE}/ssr-failover
+      target: /run/ssr-failover
+      read_only: true
+      bind:
+        create_host_path: false
+
+services:
+  gateway: *ssr-selection
+  gateway-2: *ssr-selection

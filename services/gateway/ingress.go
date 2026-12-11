@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/http/httputil"
 	"net/url"
+	"os"
 	"path"
 	"regexp"
 	"strings"
@@ -84,6 +85,11 @@ func (g gateway) ingress(screens http.Handler, targets map[string]string, origin
 	if err != nil || !validOrigin(public) {
 		return nil, fmt.Errorf("invalid GATEWAY_PUBLIC_ORIGIN")
 	}
+	spare := targets["web-spare"]
+	if (g.webActiveFile == "") != (spare == "") ||
+		(spare != "" && (public.Scheme != "https" || targets["web"] == "" || targets["web"] == spare)) {
+		return nil, fmt.Errorf("SSR reserve requires two different HTTPS origins and a selector file")
+	}
 	reads := http.DefaultTransport.(*http.Transport).Clone()
 	reads.Proxy = nil
 	reads.Protocols = new(http.Protocols)
@@ -141,9 +147,24 @@ func (g gateway) ingress(screens http.Handler, targets map[string]string, origin
 		if peer, ok := peerAddress(r); ok && g.proxies.contains(peer) {
 			source = "edge"
 		}
-		logger.Info("request", "event", "gateway_request", "instance", instance, "origin", source,
-			"route", route, "method", r.Method, "requestId", correlation(r))
-		if backend := backends[route]; backend != nil {
+		fields := []any{"event", "gateway_request", "instance", instance, "origin", source,
+			"route", route, "method", r.Method, "requestId", correlation(r)}
+		backendKey := route
+		if route == "web" && spare != "" {
+			selected := readSSRTarget(g.webActiveFile)
+			fields = append(fields, "ssrTarget", selected)
+			switch selected {
+			case "spare":
+				backendKey = "web-spare"
+			case "unavailable":
+				logger.Info("request", fields...)
+				w.Header().Set("X-Request-ID", correlation(r))
+				gatewayError(w, r, http.StatusServiceUnavailable, "UPSTREAM_UNAVAILABLE")
+				return
+			}
+		}
+		logger.Info("request", fields...)
+		if backend := backends[backendKey]; backend != nil {
 			if route == "hls" || strings.HasPrefix(r.URL.Path, "/vod-media/") || chatSocket.MatchString(r.URL.Path) {
 				// A media transfer or chat session can outlive the ordinary HTTP write budget.
 				controller := http.NewResponseController(w)
@@ -163,6 +184,25 @@ func (g gateway) ingress(screens http.Handler, targets map[string]string, origin
 			gatewayError(w, r, http.StatusNotFound, "NOT_FOUND")
 		}
 	}), nil
+}
+
+// The local operator replaces this file atomically. Only the two configured roles are valid.
+func readSSRTarget(path string) string {
+	file, err := os.Open(path)
+	if err != nil {
+		return "unavailable"
+	}
+	defer file.Close()
+	value, err := io.ReadAll(io.LimitReader(file, 9))
+	if err == nil {
+		switch string(value) {
+		case "primary", "primary\n":
+			return "primary"
+		case "spare", "spare\n":
+			return "spare"
+		}
+	}
+	return "unavailable"
 }
 
 func validOrigin(u *url.URL) bool {
