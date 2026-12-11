@@ -17,7 +17,7 @@ const COOKIE = 'stream_session=s1; tracking=t1; XSRF-TOKEN=x1';
 function healthy(...hosts: string[]) {
   return hosts.map((host) => ({
     Service: { ID: `gateway-api-${host}`, Service: 'gateway-api', Address: host, Port: 8097 },
-    Checks: [{ Status: 'passing' }],
+    Checks: [{ CheckID: `health:gateway-api-${host}`, Status: 'passing' }],
   }));
 }
 
@@ -56,6 +56,7 @@ describe('serverGatewayGet', () => {
     resetGatewayDiscovery();
     vi.unstubAllEnvs();
     vi.unstubAllGlobals();
+    vi.restoreAllMocks();
     rmSync(directory, { recursive: true, force: true });
   });
 
@@ -107,6 +108,13 @@ describe('serverGatewayGet', () => {
       new UpstreamError(503),
     );
     expect(calls.every((call) => call.url.startsWith('https://consul:8501/'))).toBe(true);
+  });
+
+  it('starts the 3 s budget before waiting for discovery and reuses it for the Gateway read', async () => {
+    discoveryEnv();
+    const timeout = vi.spyOn(AbortSignal, 'timeout');
+    await serverGatewayGet(page(), '/api/screens/explore');
+    expect(timeout.mock.calls).toEqual([[3000], [1500]]);
   });
 
   it('never forwards credentials to a registry entry outside the allowlist', async () => {

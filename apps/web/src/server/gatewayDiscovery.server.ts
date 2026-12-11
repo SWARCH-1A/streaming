@@ -25,9 +25,16 @@ export interface GatewayTarget {
 }
 
 /** `available`: fresh list. `stale`: last list after a failed refresh, still within its validity. */
-export type DiscoveryState = 'pending' | 'available' | 'stale' | 'empty' | 'expired';
+export type DiscoveryState = 'pending' | 'available' | 'stale' | 'empty' | 'expired' | 'rejected';
 export type DiscoveryRejection =
-  'unreachable' | 'timeout' | 'tls' | 'credential' | 'acl-filtered' | 'status' | 'invalid';
+  | 'unreachable'
+  | 'timeout'
+  | 'unavailable'
+  | 'tls'
+  | 'credential'
+  | 'acl-filtered'
+  | 'status'
+  | 'invalid';
 
 export class DiscoveryUnavailable extends Error {
   readonly state: DiscoveryState;
@@ -79,9 +86,10 @@ export class GatewayDiscovery {
   }
 
   state(): DiscoveryState {
-    if (this.#verifiedAt === null) return 'pending';
+    if (this.#verifiedAt === null)
+      return this.#rejection && !isTransient(this.#rejection) ? 'rejected' : 'pending';
     if (this.#targets.length === 0) return 'empty';
-    if (this.#now() - this.#verifiedAt > this.#config.maxStaleMs) return 'expired';
+    if (this.#now() - this.#verifiedAt >= this.#config.maxStaleMs) return 'expired';
     return this.#rejection ? 'stale' : 'available';
   }
 
@@ -99,7 +107,7 @@ export class GatewayDiscovery {
 
   /** Round robin among usable targets. Only the first read of a new process waits for the registry. */
   async select(signal?: AbortSignal): Promise<GatewayTarget> {
-    if (this.#verifiedAt === null) await this.#firstAnswer(signal);
+    if (this.#verifiedAt === null && !this.#rejection) await this.#firstAnswer(signal);
     const state = this.state();
     if (state !== 'available' && state !== 'stale') {
       this.#report();
@@ -135,7 +143,7 @@ export class GatewayDiscovery {
         `${registry}/v1/health/service/${encodeURIComponent(service)}?passing=true`,
         {
           headers: { Accept: 'application/json', 'X-Consul-Token': token },
-          redirect: 'error',
+          redirect: 'manual', // Reject a redirect as an invalid registry response without following it.
           signal: AbortSignal.timeout(timeoutMs),
         },
       );
@@ -145,7 +153,7 @@ export class GatewayDiscovery {
       }
       if (!response.ok) {
         await response.body?.cancel();
-        return this.#reject('status');
+        return this.#reject(response.status >= 500 ? 'unavailable' : 'status');
       }
       // Valid token without read scope: Consul answers 200 with the entries filtered out.
       if (response.headers.get('x-consul-results-filtered-by-acls') === 'true') {
@@ -180,8 +188,10 @@ export class GatewayDiscovery {
       if (name !== this.#config.service || typeof id !== 'string' || !id) return null;
       if (typeof host !== 'string' || typeof port !== 'number') return null;
       if (!this.#config.allowed.has(`${host}:${port}`)) return null;
+      const checks: unknown[] = entry.Checks;
       if (
-        !(entry.Checks as unknown[]).every((check) => isRecord(check) && check.Status === 'passing')
+        !checks.every((check) => isRecord(check) && check.Status === 'passing') ||
+        !checks.some((check) => isRecord(check) && check.CheckID === `health:${id}`)
       )
         return null;
       if (!unique.has(`${host}:${port}`))
@@ -192,6 +202,10 @@ export class GatewayDiscovery {
 
   #reject(reason: DiscoveryRejection): void {
     this.#rejection = reason;
+    if (!isTransient(reason)) {
+      this.#targets = [];
+      this.#verifiedAt = null;
+    }
     this.#report();
   }
 
@@ -212,9 +226,16 @@ export class GatewayDiscovery {
       service: this.#config.service,
       state,
       targets,
+      ...(this.#verifiedAt === null
+        ? {}
+        : { verifiedAt: new Date(this.#verifiedAt).toISOString() }),
       ...(reason ? { reason } : {}),
     });
   }
+}
+
+function isTransient(reason: DiscoveryRejection): boolean {
+  return reason === 'timeout' || reason === 'unreachable' || reason === 'unavailable';
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

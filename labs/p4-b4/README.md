@@ -23,6 +23,20 @@ SSR principal o de reserva de B3. [ADR-036](../../docs/adr/ADR-036-descubrimient
 
 ## Preparar y ejecutar
 
+Para activar B4 en el despliegue local, ejecutar desde la raíz:
+
+```sh
+python3 infra/local/dev.py init
+python3 infra/local/dev.py build
+python3 infra/local/dev.py up --service-discovery
+python3 infra/local/dev.py status
+```
+
+`up --service-discovery` inicializa los secretos de Consul y valida la segmentación. Repetir
+el indicador al aplicar otra configuración, incluida la de LAN. `down` conserva los volúmenes.
+`up` sin el indicador vuelve al upstream fijo. El laboratorio de abajo combina B4 con la reserva
+fría de B3 en un proyecto aislado.
+
 Desde el checkout en Linux o Ubuntu WSL, con Docker Compose, Python 3.12 y OpenSSL:
 
 ```sh
@@ -54,7 +68,7 @@ docker compose -p <proyecto> -f <proyecto>/compose.json exec -T discovery-regist
 | Retirada del registro | Borrar el archivo de la instancia | Igual que la baja, con la instancia todavía en ejecución. |
 | Alta | Crear el archivo de la instancia | Desde la salud en Consul hasta la primera lectura SSR atendida. Objetivo ≤15 s. |
 | Registro detenido | `docker compose stop consul` | Uso de la última lista, vencimiento a los 15 s y recuperación. |
-| Identidad del registro | Consul con un certificado de otro nombre | SSR rechaza la respuesta por TLS y la lista vence. |
+| Identidad del registro | Consul con un certificado de otro nombre | Al detectar el fallo TLS, SSR descarta la lista y las lecturas siguientes reciben 503. |
 | Cero instancias sanas | Retirar ambas | SSR responde 503 de inmediato y no reutiliza la lista anterior. |
 | Identidad de un Gateway | `gateway-2` con el certificado de `gateway` | El chequeo falla y SSR no la selecciona. |
 | Credenciales | Token de SSR y del registrador | SSR no puede inscribir; el registrador no puede escribir otro servicio. |
@@ -65,6 +79,9 @@ de la cuenta de prueba. Ese resultado solo aparece cuando SSR obtuvo el agregado
 cliente no hidrata. Para cada lectura, SSR registra `gateway_read` con el destino elegido.
 El Gateway registra la misma petición como `route=explore`, `origin=internal` e `instance`.
 La página entra por `route=web`, `origin=edge` y `ssrTarget`.
+Cada alta y baja registra el mismo ID, hora de arranque y contador de reinicios de SSR
+antes y después del cambio. La caída del registro mide la vigencia desde el último
+resultado verificado de Consul.
 
 ## Transferencia
 
@@ -73,6 +90,3 @@ Consul escucha solo en 8501 dentro de `discovery`. Los Gateways siguen en 8097 s
 Para la regresión de [STREAMING-43](https://plane.ivant.dev/sw-architecture-2026-2/projects/af8b99f4-40c1-4e2f-bb10-0888eed885db/issues/030ac90d-dfd3-493a-a3dd-41dcb466170b),
 `network_policy.py` valida la membresía y el laboratorio comprueba puertos, redes, TLS y
 alcance de los tokens. La prueba LAN final y k6 corresponden al candidato integrado.
-
-El perfil se aplica hoy desde este laboratorio, igual que la reserva de B3. Activarlo en
-`infra/local/dev.py up` para el candidato integrado queda como paso de integración.

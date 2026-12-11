@@ -24,15 +24,16 @@ cada 2 s, por lo que vuelve a converger tras un reinicio del registro.
 El cliente de descubrimiento vive en el servidor SSR, junto a `serverGatewayGet`. Cada proceso
 consulta `/v1/health/service/gateway-api?passing=true` cada 2 s, con una sola consulta en curso.
 Reparte las lecturas de pantallas en turno rotatorio. Solo acepta destinos de la lista del
-despliegue (`gateway:8097` y `gateway-2:8097`). Arma la URL desde esa lista y valida la CA y el
-nombre antes de enviar cookies. Las reglas ante cada respuesta son:
+despliegue (`gateway:8097` y `gateway-2:8097`) cuyo chequeo `health:<ID>` esté presente y
+saludable. Arma la URL desde esa lista y verifica la CA y el nombre antes de enviar cookies.
+La espera de descubrimiento y la lectura al Gateway comparten el plazo de 3 s de SSR.
 
-| Respuesta del registro | Comportamiento de SSR |
+| Estado del registro | Comportamiento de SSR |
 | --- | --- |
 | Instancias saludables | Reemplaza la lista y reparte las lecturas. |
 | Respuesta válida con cero instancias | Vacía la lista y responde 503 controlado de inmediato. |
-| Registro inaccesible o lento | Usa la última lista hasta 15 s desde la última respuesta válida. Después responde 503. |
-| Credencial rechazada, TLS inválido, ACL filtrada o datos inválidos | Rechaza la respuesta, registra el motivo sin secretos y aplica la misma vigencia. |
+| Registro inaccesible, lento o con 5xx | Usa la última lista hasta 15 s desde la última respuesta válida. Después responde 503. |
+| Credencial rechazada, TLS inválido, ACL filtrada, redirección o datos inválidos | Descarta la lista anterior y responde 503 en las siguientes lecturas. Registra el motivo sin secretos. |
 
 Consul usa solo HTTPS (8501). HTTP, DNS y gRPC están desactivados y la gossip va cifrada.
 Las ACL niegan por defecto. El aprovisionamiento crea tres tokens: el del agente, uno de
@@ -44,6 +45,9 @@ Ningún puerto nuevo se publica en el anfitrión.
 Caddy conserva el balanceo de entrada de A1 y los Gateways conservan la selección del SSR
 de B3. Las demás lecturas SSR siguen usando `gateway-api`. Si `WEB_GATEWAY_DISCOVERY_URL`
 no está configurada, SSR mantiene el upstream fijo.
+
+El operador activa el perfil con `python3 infra/local/dev.py up --service-discovery`.
+El arranque prepara las credenciales privadas y valida la red del perfil antes de levantarlo.
 
 ## Opciones y consecuencias
 

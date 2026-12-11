@@ -117,6 +117,13 @@ class Project(b3.Project):
         state = json.loads(subprocess.check_output(["docker", "inspect", container]))[0]["State"]
         return epoch(state["FinishedAt"])
 
+    def ssr_identity(self):
+        container = self.compose("ps", "-q", "web").decode().strip()
+        details = json.loads(subprocess.check_output(["docker", "inspect", container]))[0]
+        assert details["State"]["Running"], "Primary SSR must remain running during discovery"
+        return {"container_id": details["Id"], "started_at": details["State"]["StartedAt"],
+                "restart_count": details["RestartCount"]}
+
     def json_logs(self, service, since, reserve=False):
         raw = self.compose("logs", "--no-log-prefix", "--since", iso(since - 1), service, timeout=60,
                            reserve=reserve).decode(errors="replace")
@@ -428,11 +435,15 @@ def admission(project, watch, sampler, kind):
 
 def cycle(project, watch, sampler, number):
     since = time.time()
+    original = project.ssr_identity()
     result = {"round": number, "baseline": baseline(project, since)}
-    result["withdrawal"] = withdrawal(project, watch, sampler, "stop")
-    result["rejoin"] = admission(project, watch, sampler, "restart")
-    result["deregistration"] = withdrawal(project, watch, sampler, "deregister")
-    result["inscription"] = admission(project, watch, sampler, "inscribe")
+    for label, transition, kind in (("withdrawal", withdrawal, "stop"), ("rejoin", admission, "restart"),
+                                    ("deregistration", withdrawal, "deregister"), ("inscription", admission, "inscribe")):
+        before = project.ssr_identity()
+        phase = transition(project, watch, sampler, kind)
+        after = project.ssr_identity()
+        assert before == after == original, f"Primary SSR changed during {label}"
+        result[label] = {**phase, "ssr_identity": {"before": before, "after": after}}
     return result
 
 
@@ -468,19 +479,30 @@ def registry_outage(project, sampler, kind):
         saved = swap(project, "consul", "gateway-a1")
         project.compose("restart", "consul", timeout=60)
 
-    def expired():
+    expected = "expired" if kind == "stop" else "rejected"
+
+    def terminal_view():
         _, views = ssr(project, start)
-        return first_event(views, start, lambda v: v["state"] == "expired")
-    end_of_validity = wait_for(expired, 45, "The last list never expired", interval=0.5)
+        return next((v for v in views if v["state"] == expected
+                     and (kind == "stop" or v.get("reason") == "tls")), None)
+
+    terminal = wait_for(terminal_view, 45, f"Registry failure never reached {expected}", interval=0.5)
+    end_of_validity = terminal["t"]
     time.sleep(3)
     reads, views = ssr(project, start)
     stale = first_event(views, start, lambda v: v["state"] == "stale")
     reasons = sorted({v.get("reason") for v in views if v.get("reason")})
     after = [r for r in reads if selected_at(r) > end_of_validity]
-    assert after and all(r.get("target") is None and r.get("status") == 503 for r in after), "Expired list still used"
+    assert after and all(r.get("target") is None and r.get("status") == 503 for r in after), "Invalid list still used"
     served_stale = [r for r in reads if stale and stale <= selected_at(r) < end_of_validity and r.get("status") == 200]
-    if kind == "tls":
-        assert "tls" in reasons, f"TLS rejection not reported: {reasons}"
+    age = None
+    if kind == "stop":
+        age = ms(end_of_validity, epoch(terminal["verifiedAt"]))
+        expiry = PARAMETERS["ssr_max_stale_ms"]
+        assert expiry <= age <= expiry + PARAMETERS["ssr_refresh_ms"] + 1000, f"Unexpected expiry age: {age} ms"
+        assert served_stale, "No successful reads using the valid list during registry outage"
+    else:
+        assert not terminal["targets"], "TLS rejection did not clear the list"
     restored = time.time()
     if kind == "stop":
         project.compose("start", "consul", timeout=60)
@@ -489,7 +511,8 @@ def registry_outage(project, sampler, kind):
         project.compose("restart", "consul", timeout=60)
     available, complete = recovered(project, sampler, restored)
     samples = sampler.window(start, restored)
-    return {"kind": kind, "stale_ms": ms(stale, start), "expired_ms": ms(end_of_validity, start),
+    return {"kind": kind, "stale_ms": ms(stale, start), "terminal_state": expected,
+            "terminal_ms": ms(end_of_validity, start), "last_verified_age_ms": age,
             "reads_served_while_stale": len(served_stale), "reads_refused_after_expiry": len(after),
             "reasons": reasons, "pages_complete_before_expiry": sum(1 for s in samples if s["complete"] and s["t"] < end_of_validity),
             "pages_without_aggregate_after_expiry": sum(1 for s in samples if not s["complete"] and s["t"] >= end_of_validity),

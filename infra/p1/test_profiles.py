@@ -284,6 +284,43 @@ class Profiles(unittest.TestCase):
                 command.assert_any_call(env, "ps", s3=False, broker=True)
                 command.assert_any_call(env, "down", "--remove-orphans", s3=False, broker=True)
 
+    def test_local_service_discovery_up_validates_overlay_and_keeps_it_for_cleanup(self):
+        local = module("local")
+        with tempfile.TemporaryDirectory() as directory:
+            local.HERE = local.STATE = Path(directory)
+            env = {"P1_STATE": str(local.STATE), "WEB_ORIGIN": "https://localhost:3445"}
+
+            def provision(values, state, _run):
+                (state / "consul.json").touch()
+                return values
+
+            validate = Mock()
+            args = {"s3": False, "broker": True, "discovery": True}
+            with patch.object(local, "environment", return_value=env), \
+                    patch.object(local, "wait_local"), patch.object(local, "upgrade_audit_store"), \
+                    patch.object(local, "command", return_value="{}") as command, \
+                    patch("runpy.run_path", side_effect=[{"initialize": provision}, {"validate": validate}]), \
+                    patch("builtins.print"):
+                with patch("sys.argv", ["dev.py", "up", "--service-discovery"]):
+                    local.main()
+                validate.assert_called_once_with({})
+                command.assert_any_call(env, "--profile", "tools", "config", "--format", "json", **args)
+                self.assertEqual(command.call_args.args[1], "up")
+                self.assertTrue(command.call_args.kwargs["discovery"])
+                for action, compose_action in (("status", "ps"), ("down", "down")):
+                    with patch("sys.argv", ["dev.py", action]):
+                        local.main()
+                    self.assertEqual(command.call_args.args[1], compose_action)
+                    self.assertEqual(command.call_args.kwargs, args)
+
+    def test_service_discovery_manifest_is_added_to_local_compose(self):
+        local = module("local")
+        env = {"P1_STATE": str(local.STATE), "BROKER_STREAMING_PASSWORD": "fixture_private_password"}
+        with patch.object(local, "run", return_value="") as run:
+            local.command(env, "config", discovery=True)
+        args = run.call_args.args[0]
+        self.assertEqual(args[-3:], ["-f", str(local.ROOT / "infra/local/compose.service-discovery.yaml"), "config"])
+
     def test_p1_cli_keeps_broker_disabled_by_default(self):
         for profile in ("default", "load"):
             selected = module(profile)

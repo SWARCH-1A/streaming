@@ -74,6 +74,7 @@ async function read<T>(
   path: string,
   base: string,
   identity: boolean,
+  signal = AbortSignal.any([AbortSignal.timeout(3000), request.signal]),
 ): Promise<T> {
   const headers: Record<string, string> = { Accept: 'application/json' };
   const cookie = identity ? cookies(request) : '';
@@ -85,7 +86,7 @@ async function read<T>(
     response = await fetch(base + path, {
       headers,
       redirect: 'error',
-      signal: AbortSignal.any([AbortSignal.timeout(3000), request.signal]),
+      signal,
     });
   } catch {
     throw new UpstreamError(503, true);
@@ -138,6 +139,7 @@ function gatewayDiscovery(): GatewayDiscovery | null {
 /** Records which Gateway served each screen read, also when that instance can no longer log. */
 async function discoveredGatewayGet<T>(request: Request, path: string): Promise<T> {
   const started = performance.now();
+  const signal = AbortSignal.any([AbortSignal.timeout(3000), request.signal]);
   const record = (target: string | null, status: number, state?: string) =>
     console.log(
       JSON.stringify({
@@ -159,13 +161,13 @@ async function discoveredGatewayGet<T>(request: Request, path: string): Promise<
   }
   let target: GatewayTarget;
   try {
-    target = await resolver.select(request.signal);
+    target = await resolver.select(signal);
   } catch (error) {
     record(null, 503, error instanceof DiscoveryUnavailable ? error.state : 'pending');
     throw new UpstreamError(503);
   }
   try {
-    const result = await read<T>(request, path, target.origin, true);
+    const result = await read<T>(request, path, target.origin, true, signal);
     record(target.host, 200);
     return result;
   } catch (error) {

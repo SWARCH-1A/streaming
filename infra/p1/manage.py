@@ -308,12 +308,14 @@ def configured_ports(env):
     return https_port, rtmps_port
 
 
-def command(env, *args, s3=False, broker=None, timeout=180):
+def command(env, *args, s3=False, broker=None, discovery=False, timeout=180):
     if env.get("P1_STATE") != str(STATE): raise RuntimeError("Command state differs from the selected profile")
     if PROFILE == "local" and s3:
         raise RuntimeError("The local installation uses filesystem; use the P1 profile for external S3")
     if broker is None:
         broker = PROFILE == "local"
+    if discovery and (PROFILE != "local" or not broker):
+        raise RuntimeError("Service Discovery requires the integrated local profile")
     compose = ROOT / "compose.yaml" if PROFILE == "local" else HERE / ("compose.s3.yaml" if s3 else "compose.yaml")
     certificate = STATE / "web.crt"
     if PROFILE == "local" and (STATE / "Caddyfile").exists():
@@ -331,6 +333,8 @@ def command(env, *args, s3=False, broker=None, timeout=180):
         if PROFILE != "local": raise RuntimeError("The broker overlay currently targets the root local profile")
         if not env.get("BROKER_STREAMING_PASSWORD"): raise RuntimeError("Run python3 infra/local/dev.py init first")
         cmd += ["-f",str(ROOT / "infra/broker/compose.yaml"),"-f",str(ROOT / "infra/audit/compose.yaml")]
+    if discovery:
+        cmd += ["-f", str(ROOT / "infra/local/compose.service-discovery.yaml")]
     if s3 and env.get("CORE_IMAGE_S3_ENDPOINT") and not env["CORE_IMAGE_S3_ENDPOINT"].startswith("https://"):
         raise RuntimeError("The TLS profile requires an HTTPS S3 endpoint")
     return run([*cmd,*args],cwd=ROOT,env=env,timeout=timeout)
@@ -382,10 +386,14 @@ def main():
     parser.add_argument("--replicas", type=int, choices=(1,2), default=1)
     parser.add_argument("--gateway-replicas", type=int, choices=(1, 2),
                         help="Number of private Gateways for the local up action (default: 2)")
+    parser.add_argument("--service-discovery", action="store_true",
+                        help="Enable private Consul discovery of Gateways for this local up")
     parser.add_argument("--confirm-disposable", action="store_true", help="Required to remove only this project's volumes")
     args = parser.parse_args()
     if args.gateway_replicas is not None and (PROFILE != "local" or args.action != "up"):
         parser.error("--gateway-replicas requires infra/local/dev.py up")
+    if args.service_discovery and (PROFILE != "local" or args.action != "up"):
+        parser.error("--service-discovery requires infra/local/dev.py up")
     if args.action == "lan" and PROFILE != "local":
         parser.error("LAN access is only available in infra/local/dev.py")
     if args.action != "lan" and (args.host or args.address or args.loopback):
@@ -398,6 +406,11 @@ def main():
     with open(HERE / LOCK_NAME,"a") as lock:
         fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
         env = initialize() if args.action=="init" else environment()
+        compose_options = {"s3": args.s3, "broker": args.broker}
+        if args.service_discovery or (PROFILE == "local" and args.action in {"status", "down", "reset"}
+                                      and (STATE / "consul.json").is_file()):
+            # Include the overlay for cleanup even after returning to the fixed destination.
+            compose_options["discovery"] = True
         if args.action == "lan":
             import runpy
             network = runpy.run_path(str(ROOT / "infra/local/network_config.py"))
@@ -433,12 +446,18 @@ def main():
             command(env,*build_args,s3=args.s3,broker=args.broker,timeout=1800)
             print("Current runtime images built")
         elif args.action=="up":
+            if args.service_discovery:
+                import runpy
+                setup = runpy.run_path(str(ROOT / "infra/local/discovery_config.py"))
+                env = setup["initialize"](env, STATE, run)
+                model = command(env, "--profile", "tools", "config", "--format", "json", **compose_options)
+                runpy.run_path(str(ROOT / "infra/local/network_policy.py"))["validate"](json.loads(model))
             (STATE / "Caddyfile").write_text(render_proxy(args.gateway_replicas or 2))
             up_args = ("up", "-d", "--remove-orphans", "--wait", "--wait-timeout", "180") if PROFILE == "local" else ("up", "-d")
             if PROFILE == "local":
                 up_args += ("--scale", f"gateway-2={(args.gateway_replicas or 2) - 1}")
             command(env,*up_args,"--scale",f"core={args.replicas}","--scale",f"chat={args.replicas}",
-                    s3=args.s3,broker=args.broker,timeout=360 if PROFILE == "local" else 180)
+                    **compose_options, timeout=360 if PROFILE == "local" else 180)
             if PROFILE == "local":
                 if args.broker:
                     upgrade_audit_store(env)
@@ -455,14 +474,14 @@ def main():
             path.write_text("\n".join([*lines,"WEB_PROXY_IP="+env["WEB_PROXY_IP"]])+"\n")
             command(env,"up","-d","--no-deps","--scale",f"core={args.replicas}","core",s3=args.s3,broker=args.broker)
             print(f"Started {PROJECT}: {env['WEB_ORIGIN']}; wait for health/status before use")
-        elif args.action=="status": print(command(env,"ps",s3=args.s3,broker=args.broker))
+        elif args.action=="status": print(command(env,"ps",**compose_options))
         elif args.action=="down":
             down_args = ("down", "--remove-orphans") if PROFILE == "local" else ("down",)
-            command(env,*down_args,s3=args.s3,broker=args.broker)
+            command(env,*down_args,**compose_options)
             print("Stopped; persistent volumes retained")
         elif args.action=="reset":
             if not args.confirm_disposable: raise RuntimeError(f"Reset requires --confirm-disposable; only {PROJECT} volumes are removed")
-            command(env,"down","--volumes","--remove-orphans",s3=args.s3,broker=args.broker); print(f"Only {PROJECT} disposable volumes removed; private config retained")
+            command(env,"down","--volumes","--remove-orphans",**compose_options); print(f"Only {PROJECT} disposable volumes removed; private config retained")
 
 
 if __name__=="__main__": main()

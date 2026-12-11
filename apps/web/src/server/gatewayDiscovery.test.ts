@@ -28,7 +28,7 @@ function entry(id: string, address: string, port = 8097, status = 'passing') {
     Service: { ID: id, Service: 'gateway-api', Address: address, Port: port },
     Checks: [
       { CheckID: 'serfHealth', Status: 'passing' },
-      { CheckID: `service:${id}`, Status: status },
+      { CheckID: `health:${id}`, Status: status },
     ],
   };
 }
@@ -81,7 +81,7 @@ describe('GatewayDiscovery', () => {
     expect(await hosts(discovery, 4)).toEqual(['gateway', 'gateway-2', 'gateway', 'gateway-2']);
     expect(requests).toHaveLength(1);
     expect(requests[0]?.url).toBe('https://consul:8501/v1/health/service/gateway-api?passing=true');
-    expect(requests[0]?.init?.redirect).toBe('error');
+    expect(requests[0]?.init?.redirect).toBe('manual');
     expect(requests[0]?.init?.headers).toMatchObject({ 'X-Consul-Token': TOKEN });
     expect((await discovery.select()).origin).toBe('https://gateway:8097');
   });
@@ -120,7 +120,7 @@ describe('GatewayDiscovery', () => {
     await discovery.refresh();
     expect(discovery.state()).toBe('stale');
     expect(await hosts(discovery, 2)).toEqual(['gateway-2', 'gateway']);
-    advance(13_001);
+    advance(13_000);
     await discovery.refresh();
     expect(discovery.state()).toBe('expired');
     await expect(discovery.select()).rejects.toMatchObject({ state: 'expired' });
@@ -144,13 +144,24 @@ describe('GatewayDiscovery', () => {
   });
 
   it.each([
+    ['unavailable', () => answer('', { status: 500 })],
+    ['timeout', () => Promise.reject(new DOMException('timed out', 'TimeoutError'))],
+  ])('keeps the verified list after a transient %s rejection', async (reason, failure) => {
+    const { discovery, logs } = setup([() => answer(BOTH), failure]);
+    await discovery.refresh();
+    await discovery.refresh();
+    expect(discovery.state()).toBe('stale');
+    expect(logs.at(-1)).toMatchObject({ state: 'stale', reason });
+  });
+
+  it.each([
     ['credential', () => answer({ error: 'ACL not found' }, { status: 403 })],
     ['credential', () => answer('', { status: 401 })],
     [
       'acl-filtered',
       () => answer([], { headers: { 'X-Consul-Results-Filtered-By-ACLs': 'true' } }),
     ],
-    ['status', () => answer('', { status: 500 })],
+    ['status', () => answer('', { status: 307 })],
     [
       'tls',
       () =>
@@ -165,14 +176,21 @@ describe('GatewayDiscovery', () => {
           new TypeError('fetch failed', { cause: { code: 'UNABLE_TO_VERIFY_LEAF_SIGNATURE' } }),
         ),
     ],
-    ['timeout', () => Promise.reject(new DOMException('timed out', 'TimeoutError'))],
-  ])('rejects a %s failure without trusting it or logging the token', async (reason, failure) => {
-    const { discovery, logs } = setup([() => answer(BOTH), failure]);
+  ])('revokes the verified list on %s and keeps the token out of logs', async (reason, failure) => {
+    const down = () => Promise.reject(new TypeError('fetch failed'));
+    const { discovery, logs } = setup([() => answer(BOTH), failure, down, () => answer(BOTH)]);
     await discovery.refresh();
     await discovery.refresh();
-    expect(discovery.state()).toBe('stale');
-    expect(discovery.targets().map((t) => t.host)).toEqual(['gateway', 'gateway-2']);
-    expect(logs.at(-1)).toMatchObject({ state: 'stale', reason });
+    expect(discovery.state()).toBe('rejected');
+    expect(discovery.targets()).toEqual([]);
+    expect(logs.at(-1)).toMatchObject({ state: 'rejected', reason });
+    // An outage after a bad response cannot restore the discarded list.
+    await expect(discovery.select()).rejects.toMatchObject({ state: 'rejected' });
+    await discovery.refresh();
+    await expect(discovery.select()).rejects.toBeInstanceOf(DiscoveryUnavailable);
+    expect(discovery.targets()).toEqual([]);
+    await discovery.refresh();
+    expect((await discovery.select()).host).toBe('gateway');
     expect(JSON.stringify(logs)).not.toContain(TOKEN);
   });
 
@@ -189,6 +207,8 @@ describe('GatewayDiscovery', () => {
       ],
     ],
     ['a failing check', [...BOTH, entry('third', 'gateway', 8097, 'critical')]],
+    ['an empty check list', [{ ...BOTH[0], Checks: [] }]],
+    ['only node health', [{ ...BOTH[0], Checks: [{ CheckID: 'serfHealth', Status: 'passing' }] }]],
     ['a missing address', [entry('gateway-api-gateway', '')]],
     ['a non-array payload', { gateway: 'https://gateway:8097' }],
     ['malformed JSON', '[{'],
@@ -196,8 +216,8 @@ describe('GatewayDiscovery', () => {
     const { discovery, logs } = setup([() => answer(BOTH), () => answer(body)]);
     await discovery.refresh();
     await discovery.refresh();
-    expect(discovery.targets().map((t) => t.host)).toEqual(['gateway', 'gateway-2']);
-    expect(logs.at(-1)).toMatchObject({ state: 'stale', reason: 'invalid' });
+    expect(discovery.targets()).toEqual([]);
+    expect(logs.at(-1)).toMatchObject({ state: 'rejected', reason: 'invalid' });
   });
 
   it('runs a single registry query at a time', async () => {

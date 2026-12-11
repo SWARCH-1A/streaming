@@ -90,9 +90,11 @@ de instancias saludables que publica Consul. Las variables `WEB_GATEWAY_DISCOVER
 `WEB_GATEWAY_DISCOVERY_SERVICE`, `WEB_GATEWAY_DISCOVERY_TOKEN_FILE` y
 `WEB_GATEWAY_DISCOVERY_TARGETS` configuran el registro, el servicio lógico, la credencial
 de lectura y los destinos permitidos (`host:puerto`). Cada proceso actualiza la lista cada
-2 s con una sola consulta en curso. Reparte las lecturas en turno rotatorio y conserva la
-última lista válida hasta 15 s si el registro no responde. Una respuesta válida sin instancias,
-una lista vencida o una configuración inválida producen 503 en la lectura y la página se
+2 s con una sola consulta en curso. Para seleccionar una instancia exige su chequeo HTTPS
+individual en estado saludable. La espera de descubrimiento y la lectura del agregado comparten
+un máximo de 3 s. SSR conserva la última lista válida hasta 15 s ante fallos transitorios del
+registro. Una respuesta válida sin instancias, una lista vencida o un fallo de TLS, ACL o
+validación del registro descartan el destino y producen 503 en la lectura. La página se
 entrega sin el agregado inicial. Cada lectura registra `gateway_read` con `requestId`, destino
 y estado. Cada cambio de la lista registra `gateway_discovery`. Sin `WEB_GATEWAY_DISCOVERY_URL`
 se conserva el upstream fijo. Véase [ADR-036](../adr/ADR-036-descubrimiento-gateway-consul.md).
