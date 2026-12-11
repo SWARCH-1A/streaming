@@ -45,8 +45,10 @@ def prepare(path):
     env = manage.initialize()
     for relative in ("infra/broker/bootstrap.py", "infra/local/recovery_config.py",
                      "infra/local/notifications_config.py", "infra/local/vod_config.py",
-                     "infra/local/chat_config.py", "infra/local/audit_config.py"):
+                     "infra/local/chat_config.py", "infra/local/audit_config.py",
+                     "infra/local/catalog_cache_config.py"):
         env = runpy.run_path(str(ROOT / relative))["initialize"](env, manage.STATE, manage.run)
+    env.update(CATALOG_CACHE_ENABLED="true", CATALOG_METRICS_ENABLED="true")
     certificate = runpy.run_path(str(ROOT / "infra/local/notifications_config.py"))["certificate"]
     certificate(manage.STATE, manage.run, "web-spare", ())
     selection = manage.STATE / "ssr-failover"
@@ -67,6 +69,8 @@ def prepare(path):
     services = model["services"]
     assert "cold-spare" in services["web-spare"]["profiles"]
     assert not services["web-spare"].get("ports")
+    assert services["core"]["environment"]["CATALOG_CACHE_ENABLED"] == "true"
+    assert not services["catalog-cache"].get("ports"), "Catalog cache port published"
     images = {service["image"]: path.name + "-" + name for name, service in services.items()
               if "build" in service and "image" in service}
     pull = []
@@ -153,8 +157,14 @@ class Client:
             ok = status == 200 and marker in body
             if name == "profile":
                 ok = ok and b"Personaliza tu perfil" in body and "no-store" in headers.get("Cache-Control", "")
-            responses[name] = {"status": status, "ok": ok, "requestId": headers.get("X-Request-ID"),
-                               "ms": round((time.monotonic() - start) * 1000)}
+            response = {"status": status, "ok": ok, "requestId": headers.get("X-Request-ID"),
+                        "ms": round((time.monotonic() - start) * 1000)}
+            if name == "catalog" and ok:
+                catalog = json.loads(body)
+                assert set(catalog) == {"catalogVersion", "categories", "tags"}, "Catalog contract"
+                assert type(catalog["catalogVersion"]) is int and catalog["categories"] and catalog["tags"], "Catalog fixture"
+                response["sha256"] = hashlib.sha256(json.dumps(catalog, sort_keys=True).encode()).hexdigest()
+            responses[name] = response
         return responses
 
 
@@ -234,13 +244,14 @@ def cycle(project, client, repeat):
     first_failure = min(s[name]["ms"] for s in samples for name in ("home", "profile") if not s[name]["ok"])
     first_recovery = max(samples[-2][name]["ms"] for name in ("home", "profile"))
     assert first_recovery - first_failure <= 60000, "Recovery exceeded 60 s"
-    assert all(s["catalog"]["ok"] for s in samples), "Catalogue interrupted during SSR recovery"
+    catalog_sha256 = baseline["catalog"]["sha256"]
+    assert all(s["catalog"].get("sha256") == catalog_sha256 for s in samples), "Catalog changed during SSR recovery"
     recovered = [*proof(project, samples[-2], "spare"), *proof(project, samples[-1], "spare")]
     assert client.full_explore(), "Explore must remain a complete screen after recovery"
 
     def verify_primary():
         check = client.sample(t)
-        if not correct(check):
+        if not correct(check) or check["catalog"].get("sha256") != catalog_sha256:
             return False
         proof(project, check, "primary")
         return True
@@ -252,7 +263,8 @@ def cycle(project, client, repeat):
             "first_complete_spare_success_ms": first_recovery, "recovery_ms": first_recovery - first_failure,
             "failed_pages": sum(not s[name]["ok"] for s in samples for name in ("home", "profile")),
             "monitor_outcomes": outcomes, "events": events, "samples": samples,
-            "attribution": primary + recovered, "failback_verified": True, "gateways_unchanged": True}
+            "attribution": primary + recovered, "failback_verified": True, "gateways_unchanged": True,
+            "catalog_sha256": catalog_sha256}
 
 
 def controls(project, client):
@@ -344,11 +356,18 @@ def main():
         project.compose("create", "--no-build", "web-spare", reserve=True)
         client = Client(project, origin)
         deadline = time.monotonic() + 90
-        while not project.ready("primary") or not project.renders("primary"):
-            assert time.monotonic() < deadline, "Web principal no disponible"
+        while True:
+            core_status = client.get("/api/identity/csrf")[0]
+            if (core_status == 200 and project.ready("primary") and project.renders("primary")
+                    and client.full_explore()):
+                break
+            assert time.monotonic() < deadline, f"SSR or providers not ready (CSRF HTTP {core_status})"
             time.sleep(1)
         client.login()
         assert b"/channels/b3fixture" in client.get("/search?q=b3fixture")[2], "Known fixture in SSR search"
+        metrics = runpy.run_path(str(ROOT / "labs/p4-a2/catalog_bench.py"))["metrics"]
+        core = project.compose("ps", "-q", "core").decode().strip()
+        cache_hits_before = metrics(core)["requests_hit"]
         before = client.sample(time.monotonic())
         assert correct(before), "SSR and session before the failure"
         details = []
@@ -359,10 +378,12 @@ def main():
             print(f"Ronda {number}: recuperación en {result['recovery_ms']} ms", flush=True)
         tests = controls(project, client)
         assert correct(client.sample(time.monotonic())), "Recovery of the fixture after the negative test"
+        cache_hits = metrics(core)["requests_hit"] - cache_hits_before
+        assert cache_hits > 0, "Expected a Redis Catalog hit during the integrated test"
         report = {"sha": revision, "dirty": dirty, "utc": datetime.now(timezone.utc).isoformat(),
                   "topology": "single Docker host, 2 Gateways, 1 primary SSR and 1 stopped Cold Spare",
                   "ca_sha256": hashlib.sha256((project.state / "ca.crt").read_bytes()).hexdigest(),
-                  "rounds": details, "controls": tests}
+                  "rounds": details, "controls": tests, "catalog_cache": {"enabled": True, "hits": cache_hits}}
         save(report_dir / "evidence.json", report)
         print(f"Evidencia {report_dir / 'evidence.json'}", flush=True)
     finally:

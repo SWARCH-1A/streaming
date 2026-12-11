@@ -2,7 +2,8 @@
 
 > Perfil de la primera entrega. Para P2 rigen el [alcance vigente](../alcance_p2.md),
 > las [SPEC P2](../spec-p2/README.md) y [ADR-015](../adr/ADR-015-arquitectura-p2.md).
-> Este documento conserva contratos y aceptación de P1; no acredita las ampliaciones de P2.
+> Este documento conserva los contratos y la aceptación de P1. El incremento P4 de la lectura pública
+> de Catálogo se recoge en el diseño técnico.
 
 
 - **Módulo:** taxonomy
@@ -79,11 +80,21 @@ Como streamer, quiero escoger una categoría y etiquetas reconocibles para mi em
 Implementación Core: Spring/JDBC/Flyway existentes; V3 incorpora semilla, versión automática,
 protección de IDs y tombstones sin modificar V1/V2. V4 agrega unicidad global por ID/tipo sin alterar
 V3 ni los datos/versiones existentes; una colisión previa impide migrar sin reparación automática.
-GET usa snapshot SQL único, orden NFKC/minúsculas
+La lectura de PostgreSQL usa un snapshot SQL único, orden NFKC/minúsculas
 e ID, `Cache-Control: no-cache`, sin ETag. [ADR-006](../adr/ADR-006-taxonomia-en-core.md)
 propone las decisiones de persistencia y seguridad para revisión del equipo.
 
 Catálogo es módulo Core, SQL con IDs/labels/activo/catalogVersion, API pública GET /api/taxonomy e interfaz local CatalogValues.find para tombstones. Catálogo escribe vocabulario Core; Streaming escribe asociaciones en su SQL privado usando validación tipada y snapshots de labels. No hay FK entre bases. Desactivar no borra IDs/labels referenciados; IDs enviados explícitamente deben estar activos, omitidos se preservan. Añadir datos servidor no requiere rebuild de Web. Catálogo no tiene proceso/DB propio. Publica contexto privado y resolución de tombstones para Streaming mediante Core.
+
+### Incremento P4
+
+`GET /api/taxonomy` conserva su respuesta con Cache-Aside activado o apagado. La instantánea
+publicada contiene una versión y listas ordenadas correspondientes a una misma lectura de origen.
+Core usa PostgreSQL ante un miss o fallo de Redis. Un cambio confirmado invalida la instantánea
+anterior. El TTL inicial es de cinco segundos y los aciertos no renuevan la expiración. La verificación
+cubre paridad, caducidad, actualización confirmada, rollback, una lectura concurrente anterior y
+recuperación de Redis. La comparación de rendimiento usa consultas SQL por respuesta válida.
+Véase [ADR-034](../adr/ADR-034-cache-aside-catalogo.md).
 
 ## 8. Dependencias y contratos de integración
 

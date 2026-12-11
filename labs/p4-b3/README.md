@@ -51,6 +51,12 @@ El ensayo registra por separado el tiempo de detección, arranque, disponibilida
 conmutación y devolución del HTML. También prueba un certificado cuyo nombre no
 coincide, un selector inválido y el retorno supervisado.
 
+El laboratorio inicializa el Redis de Catálogo de A2 con TLS y
+credenciales del proyecto desechable. Core activa la caché para este ensayo y habilita
+sus contadores privados. La evidencia registra aciertos de Redis y la huella del Catálogo
+antes, durante y después de la conmutación SSR. El laboratorio espera a que Core y
+los proveedores de Explorar respondan antes de registrar la cuenta de prueba.
+
 El alcance de disponibilidad es el fallo de un proceso SSR en un anfitrión.
 La regresión de seguridad del commit final se recoge en
 [STREAMING-43](https://plane.ivant.dev/sw-architecture-2026-2/projects/af8b99f4-40c1-4e2f-bb10-0888eed885db/issues/030ac90d-dfd3-493a-a3dd-41dcb466170b).

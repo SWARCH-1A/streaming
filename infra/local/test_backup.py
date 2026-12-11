@@ -31,8 +31,12 @@ class BackupRecovery(unittest.TestCase):
             for index, sock in enumerate(sockets):
                 sock.getsockname.return_value = ('127.0.0.1', 45000 + index)
             with patch.object(backup, 'docker', side_effect=['network-id', '[]', '']) as docker, \
+                    patch.object(backup, 'ensure_catalog_cache') as prepare_cache, \
                     patch.object(backup.socket, 'socket', side_effect=sockets), patch('builtins.print'):
                 backup.start_restored(root, prefix, manifest)
+            self.assertEqual(prepare_cache.call_args.args[0], root / (prefix + '-state'))
+            runtime = json.loads((root / (prefix + '.runtime.json')).read_text())
+            self.assertEqual(runtime['services']['core']['environment']['CATALOG_CACHE_ENABLED'], 'false')
             env = dict(line.split('=', 1) for line in (root / (prefix + '-state/environment.env')).read_text().splitlines())
             self.assertEqual(env['LOCAL_HTTPS_BIND'], '127.0.0.1')
             self.assertEqual(env['LOCAL_PUBLIC_HOST'], 'localhost')

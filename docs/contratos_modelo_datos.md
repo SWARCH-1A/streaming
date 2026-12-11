@@ -310,9 +310,11 @@ requestId}`.
 
 Core implementa este catálogo en PostgreSQL/Flyway V3, conservando V1/V2. IDs semilla fijos
 `cat_`/`tag_` más 32 hexadecimales; orden por nombre NFKC/minúsculas (`Locale.ROOT`) e ID.
-Versión y valores de cada respuesta comparten una sentencia SQL. GET permite acceso anónimo,
-usa `Cache-Control: no-cache` y no publica ETag. Fallo SQL: `503 CORE_UNAVAILABLE`, nunca listas
-vacías de sustitución. `CatalogValues.find` es la interfaz local para tombstones;
+Versión y valores de cada respuesta provienen de una misma instantánea SQL. En P4, Core puede
+reutilizar esta instantánea durante el TTL e invalidarla cuando PostgreSQL notifica un cambio
+confirmado. GET permite acceso anónimo, usa `Cache-Control: no-cache` y no publica ETag. Ante
+un fallo de Redis, Core consulta PostgreSQL. Si falta una instantánea de caché válida y falla la
+lectura SQL, responde `503 CORE_UNAVAILABLE`. `CatalogValues.find` es la interfaz local para tombstones;
 `CatalogContexts` y `CatalogSelections` publican resolución y validación tipada.
 
 ```json

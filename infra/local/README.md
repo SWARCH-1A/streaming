@@ -4,6 +4,13 @@ El perfil P4 usa dos Gateways privados por defecto. Para medir una sola réplica
 `python3 infra/local/dev.py up --gateway-replicas 1`. La [guía de A1 y A2](../../labs/p4-a1/README.md)
 recoge el selector, las comprobaciones de seguridad y el protocolo k6.
 
+El perfil inicializa el Redis privado de Catálogo junto con el resto de los servicios.
+La caché se activa con `CATALOG_CACHE_ENABLED=true python3 infra/local/dev.py up`;
+el valor predeterminado conserva la lectura SQL. Después de actualizar una instalación,
+repetir `init` para generar su certificado y credencial sin rotar los secretos existentes.
+El Redis tiene datos descartables, un puerto interno TLS y una red exclusiva con Core.
+El [laboratorio de A2](../../labs/p4-a2/README.md) describe las comparaciones y la
+opción de telemetría local.
 
 Esta guía describe los Compose de desarrollo por servicio. Para levantar la aplicación completa,
 usa la [guía local del repositorio](../../README.md).
