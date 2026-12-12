@@ -37,7 +37,7 @@ valida después Explorar y el perfil autenticado por el mismo origen y recién e
 detiene la reserva. Un error en esa comprobación revierte el selector a la reserva.
 Las acciones todavía en curso conservan su tratamiento ordinario del Gateway.
 
-Para B4, ambos SSR usan el mismo alias `https://gateway-api:8097` desde la red de API
+Para B4, ambos SSR usan el mismo alias `https://gateway-api:8097` desde la red `presentation`
 y la CA del perfil. El nombre con que Gateway comprueba el certificado de la reserva
 es `web-spare`. Para A1, los dos Gateways comparten el selector y la atribución de
 las páginas queda registrada como `ssrTarget`, junto al `requestId`.

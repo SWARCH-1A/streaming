@@ -20,7 +20,8 @@ STORES = {
 }
 GROUPS = {
     'gateway-ingress': {'proxy', 'gateway', 'gateway-2'},
-    'default': {'gateway', 'gateway-2', 'web', 'core', 'live', 'chat', 'vod', 'notifications'},
+    'presentation': {'gateway', 'gateway-2', 'web'},
+    'default': {'gateway', 'gateway-2', 'core', 'live', 'chat', 'vod', 'notifications'},
     'messaging': {'broker', 'core', 'live', 'chat', 'vod', 'notifications', 'media-recorder', 'broker-ops'},
     'audit-messaging': {'audit', 'broker'},
     # ADR-032: the WAF relay reaches only the broker, never another producer's API.
@@ -49,7 +50,7 @@ def validate(model):
     expected = dict(GROUPS)
     expected.update({network: owners | {store} for store, (network, owners) in STORES.items()})
     if "web-spare" in services:
-        expected["default"] = expected["default"] | {"web-spare"}
+        expected["presentation"] = expected["presentation"] | {"web-spare"}
     if any(name in services for name in REGISTRY):
         expected["discovery"] = DISCOVERY | ({"web-spare"} if "web-spare" in services else set())
     assert set(definitions) == set(expected), 'Unexpected or missing network'
