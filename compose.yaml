@@ -443,7 +443,7 @@ services:
 
   web:
     networks:
-      default: {}
+      presentation: {}
     image: streaming-local-web
     build:
       context: .
@@ -466,13 +466,13 @@ services:
       # A reissued web.crt is a new file: a running container keeps the old one through its bind
       # mount. The fingerprint (set by manage.py) changes the configuration so Compose recreates it.
       streaming.web-certificate: ${WEB_CERT_SHA256:-}
-    depends_on: [core]
+    depends_on: [gateway]
     restart: unless-stopped
 
   web-spare:
     profiles: [cold-spare]
     networks:
-      default: {}
+      presentation: {}
     image: streaming-local-web
     environment:
       <<: *web-env
@@ -585,8 +585,9 @@ services:
     networks:
       gateway-ingress: {}
       default:
-        aliases: [gateway-api]
         ipv4_address: ${LOCAL_GATEWAY_IP:?Run init}
+      presentation:
+        aliases: [gateway-api]
     depends_on: [core, vod, live]
     restart: unless-stopped
 
@@ -602,8 +603,9 @@ services:
     networks:
       gateway-ingress: {}
       default:
-        aliases: [gateway-api]
         ipv4_address: ${LOCAL_GATEWAY_2_IP:?Run init}
+      presentation:
+        aliases: [gateway-api]
     depends_on: [gateway]
     restart: unless-stopped
 
@@ -756,6 +758,9 @@ networks:
       config:
         - subnet: ${LOCAL_INGRESS_SUBNET:?Run init}
           ip_range: ${LOCAL_INGRESS_DYNAMIC_RANGE:?Run init}
+  presentation:
+    driver: bridge
+    internal: true
   # API zone: retain the existing network name/IPAM and trusted proxy addresses.
   # Every service declares membership explicitly; datastores never join this network.
   default:

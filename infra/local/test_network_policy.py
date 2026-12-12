@@ -29,6 +29,17 @@ class NetworkPolicy(unittest.TestCase):
         for name, address in (('gateway', '192.168.254.3'), ('gateway-2', '192.168.254.4')):
             self.assertEqual(self.model['services'][name]['networks']['default']['ipv4_address'], address)
 
+    def test_ssr_shares_only_the_internal_presentation_bridge_with_gateways(self):
+        services = self.model['services']
+        self.assertEqual(policy.networks(services['web']), {'presentation'})
+        for name in ('gateway', 'gateway-2'):
+            self.assertIn('gateway-api', services[name]['networks']['presentation']['aliases'])
+            self.assertNotIn('gateway-api', services[name]['networks']['default'].get('aliases', []))
+        altered = copy.deepcopy(self.model)
+        altered['services']['web']['networks']['default'] = {}
+        with self.assertRaises(AssertionError):
+            policy.validate(altered)
+
     def test_cannot_attach_a_datastore_to_application_network(self):
         for store in policy.STORES:
             altered = copy.deepcopy(self.model)
@@ -105,7 +116,9 @@ class DiscoveryOverlay(unittest.TestCase):
 
     def test_ssr_reads_with_its_own_token_and_no_fixed_screen_upstream(self):
         for name in ('web', 'web-spare'):
-            environment = self.model['services'][name]['environment']
+            service = self.model['services'][name]
+            self.assertEqual(policy.networks(service), {'presentation', 'discovery'})
+            environment = service['environment']
             self.assertEqual(environment['WEB_GATEWAY_UPSTREAM'], '')
             self.assertEqual(environment['WEB_GATEWAY_DISCOVERY_URL'], 'https://consul:8501')
             self.assertEqual(environment['WEB_GATEWAY_DISCOVERY_TARGETS'], 'gateway:8097,gateway-2:8097')

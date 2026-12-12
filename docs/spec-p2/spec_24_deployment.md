@@ -62,13 +62,14 @@ El despliegue completo aplica [ADR-030](../adr/ADR-030-segmentacion-red.md): per
 explícita a redes por API, mensajería, medios, SMTP y almacén. Cada PostgreSQL/Redis comparte
 únicamente su red interna con el proceso propietario; MinIO admite VOD, el grabador lector y
 el inicializador. Auditor tiene redes separadas de datos, consulta con Core y conexión al broker.
-La [matriz y vista P3](../p3/segmentacion-red.md) define los miembros exactos de las 16 redes.
+La [matriz de redes](../p3/segmentacion-red.md) define los miembros del despliegue integrado.
 En P4 el perfil raíz agrega una red interna exclusiva de Caddy y los Gateways. La CA local
 firma las hojas de ambas réplicas. El operador selecciona una o dos con el mismo manifiesto y el
 mismo origen web. La publicación de puertos se mantiene en el WAF, la ingesta y Mailpit.
 La zona API conserva `default`, su IPAM y las IP fijas confiables; no admite almacenes.
-Las bridges no filtran puertos entre sus miembros: se conservan TLS, tokens y ACL existentes.
-El perfil de ensayo B3 añade una reserva fría de Web SSR a la red de API. Web principal
+La red interna `presentation` conecta SSR con los Gateways y anuncia su alias `gateway-api`.
+Las bridges conservan TLS, tokens y ACL para las conexiones entre sus miembros.
+El perfil de ensayo B3 añade una reserva fría de Web SSR a `presentation`. Web principal
 y reserva comparten la versión de imagen y tienen identidades TLS distintas. El anfitrión
 arranca la reserva y conmuta un selector privado compartido por los Gateways. El sondeo,
 el ensayo de fallo y el retorno se documentan en [B3](../../labs/p4-b3/README.md).

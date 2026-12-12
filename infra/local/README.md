@@ -207,7 +207,8 @@ guía mantienen su alcance original. Para incorporar VOD a la instalación compl
 separadas, migraciones, salud y recuperación: [servicio VOD](../../services/vod/README.md).
 
 La instalación completa separa cada base y su propietario en redes internas; la red `default`
-se conserva como zona explícita de APIs. Broker, Auditor, MinIO, medios y SMTP tienen los
+se conserva como zona explícita de APIs. Los SSR se conectan a los Gateways en `presentation`.
+Broker, Auditor, MinIO, medios y SMTP tienen los
 miembros definidos en [segmentación P3](../../docs/p3/segmentacion-red.md). Para actualizar,
 repetir `init` y `up` conservando volúmenes. La recreación de contenedores interrumpe las
 emisiones activas; no requiere `reset`, borrar datos ni rotar secretos. Los Compose aislados

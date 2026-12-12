@@ -14,7 +14,7 @@ misma cookie.
 ## Decisión
 
 La instancia `web-spare` se prepara con la misma imagen y se deja detenida. Comparte
-la red de API y el nombre privado `gateway-api` para sus consultas. Tiene un certificado
+la red `presentation` y el nombre privado `gateway-api` para sus consultas. Tiene un certificado
 propio firmado por la CA del perfil. Su listener de disponibilidad responde en privado.
 
 Un controlador del anfitrión comprueba la instancia principal con un sondeo periódico.

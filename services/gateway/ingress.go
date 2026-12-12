@@ -22,7 +22,7 @@ var (
 	chatHistory    = regexp.MustCompile(`^/api/chat/(sessions|vods)/[A-Za-z0-9_-]+/messages$`)
 	chatModeration = regexp.MustCompile(`^/api/chat/(vods/[A-Za-z0-9_-]+/messages|sessions/[A-Za-z0-9_-]+/messages/[A-Za-z0-9_-]+|channels/[A-Za-z0-9_-]+/(blocks/[A-Za-z0-9_-]+|message-removals|moderation-operations/[A-Za-z0-9_-]+))$`)
 	chatSocket     = regexp.MustCompile(`^/realtime/chat/sessions/[A-Za-z0-9_-]+$`)
-	liveMedia      = regexp.MustCompile(`^/hls/[A-Za-z0-9_-]+/[A-Za-z0-9_.-]+$`)
+	liveMedia      = regexp.MustCompile(`^/hls/[A-Za-z0-9_-]+/(?:[A-Za-z0-9_.-]+/)*[A-Za-z0-9_.-]+$`)
 )
 
 func under(p, base string) bool { return p == base || strings.HasPrefix(p, base+"/") }

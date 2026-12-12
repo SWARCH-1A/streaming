@@ -14,7 +14,7 @@ El WAF inspecciona las solicitudes web y móviles. Caddy valida el origen, recha
 
 Los dos Gateways ejecutan la misma imagen, con identificadores y hojas TLS propios. El Gateway entrega páginas a Web SSR, Catálogo a Core, chat a Chat, HLS al adaptador de Streaming y grabaciones a VOD. Compone Explorar con Discovery y VOD. Las decisiones de autorización siguen en cada dominio. OBS conserva la ingesta RTMPS de MediaMTX.
 
-La red interna `gateway-ingress` solo une Caddy con las réplicas. Core reconoce sus dos IP en la red API. SSR dispone del alias TLS `gateway-api` para las lecturas privadas. B4 puede sustituir la resolución por Consul. El ID de solicitud y la procedencia `edge` o `internal` permiten medir por separado ingreso público y lecturas SSR.
+La red interna `gateway-ingress` solo une Caddy con las réplicas. Core reconoce sus dos IP en la red API. SSR dispone del alias TLS `gateway-api` en la red interna `presentation` para las lecturas privadas. B4 puede sustituir la resolución por Consul. El ID de solicitud y la procedencia `edge` o `internal` permiten medir por separado ingreso público y lecturas SSR.
 
 ## Consecuencias
 

@@ -21,6 +21,9 @@ func TestPublicIngressRoutes(t *testing.T) {
 		{"GET", "/api/admin/audit-events", "core"}, {"GET", "/api/notifications", "notifications"},
 		{"GET", "/realtime/chat/sessions/demo", "chat"}, {"GET", "/api/chat/vods/demo/messages", "chat"},
 		{"HEAD", "/hls/demo/index.m3u8", "hls"}, {"GET", "/vod-media/demo/file", "vod"},
+		{"GET", "/hls/demo/720p/part-1.m4s", "hls"},
+		{"GET", "/hls/demo/720p/../index.m3u8", "unknown"},
+		{"GET", "/hls/demo/720p%2fpart-1.m4s", "unknown"},
 		{"GET", "/api/private-fixture", "unknown"}, {"GET", "/internal/status", "unknown"},
 		{"GET", "/healthz", "health"}, {"DELETE", "/home", "method"},
 	} {

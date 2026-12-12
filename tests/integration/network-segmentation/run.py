@@ -111,6 +111,9 @@ def exercise(model, ids):
         for name in shared:
             ip = target_info['NetworkSettings']['Networks'][model['networks'][name]['name']]['IPAddress']
             cases[source].append([ip, port, True, f'{source}->{target}:{port} ({name})'])
+    for source in ('web', 'proxy'):
+        for target in ('core', 'live', 'chat', 'vod', 'notifications'):
+            add(source, target, PORTS[target][0], False)
     for source in ('gateway', 'gateway-2', 'web', 'proxy'):
         add(source, 'broker', 5671, False)
     for source in ('gateway', 'gateway-2', 'web', 'proxy', 'chat', 'live', 'vod', 'notifications', 'media-recorder', 'waf', 'waf-relay'):
@@ -158,6 +161,11 @@ def main():
         # Copy the actual attachment/IPAM graph, replace processes with TCP listeners.
         # No installation volumes, credentials, ports or configuration files are reused.
         fixture = {'services': {}, 'networks': model['networks']}
+        # Fit the disposable bridges in one free block instead of exhausting Docker's address pools.
+        bridge_subnets = iter(ipaddress.ip_network(unused_subnet((subnet, edge, ingress))).subnets(new_prefix=28))
+        for definition in fixture['networks'].values():
+            if not definition.get('ipam'):
+                definition['ipam'] = {'config': [{'subnet': str(next(bridge_subnets))}]}
         for name, service in model['services'].items():
             fixture['services'][name] = {
                 'image': 'python:3.13-alpine', 'networks': service['networks'],

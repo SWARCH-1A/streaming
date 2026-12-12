@@ -16,6 +16,8 @@ services:
     environment:
       CORE_TRUSTED_PROXIES: ${LOCAL_PROXY_IP:?},${LOCAL_GATEWAY_IP:?}
   web:
+    networks: !override
+      default: {}
     environment:
       WEB_API_UPSTREAM: https://core:8081
       WEB_STREAMING_UPSTREAM: https://live:8080
