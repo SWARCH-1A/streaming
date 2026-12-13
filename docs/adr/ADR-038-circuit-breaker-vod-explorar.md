@@ -23,6 +23,10 @@ de Explorar. No hay estado compartido: cada réplica decide con lo que observó 
 | Abierto | Ninguna lectura llega a VOD. Explorar responde de inmediato 200 con `meta.partial=true`, `vods` en `VOD_UNAVAILABLE` y Discovery. |
 | Semiabierto | Al vencer el intervalo pasa una sola sonda. Si VOD responde, el circuito se cierra; si falla, vuelve a abrir por otro intervalo. Las demás lecturas siguen parciales mientras la sonda está en curso. |
 
+Cada cambio de estado abre una generación nueva. Una llamada guarda la generación en que fue
+admitida y su resultado solo cuenta si el circuito sigue en esa generación. Así, una lectura lenta
+admitida antes de un ciclo abierto → semiabierto → cerrado no reabre el circuito al terminar con 504.
+
 Fallos elegibles: respuesta 5xx, cuerpo inválido o mayor de 2 MiB, conexión rechazada y
 agotamiento del presupuesto de 3 s. Los 4xx no cuentan: prueban que VOD respondió y son errores
 de la consulta del usuario (por ejemplo un título demasiado largo o un cursor vencido). Tampoco

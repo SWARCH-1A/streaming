@@ -22,6 +22,7 @@ import json
 import os
 from pathlib import Path
 import ssl
+import subprocess
 import threading
 import time
 import urllib.error
@@ -87,57 +88,85 @@ def wait_enter(prompt, mark, key):
     mark[key] = time.time()
 
 
-def round_trip(viewer, stream_id, number):
+class RoundFailed(SystemExit):
+    pass
+
+
+def round_trip(viewer, stream_id, number, timeout):
     marks = {}
     print(f"\n== Ronda {number}")
     wait_enter("1) Presiona Enter en el momento en que oprimes 'Iniciar transmisión' en OBS... ", marks, "obsStart")
-    seen = threading.Thread(target=wait_enter, args=("2) Cuando VEAS la imagen en la otra sesión del navegador, presiona Enter. ", marks, "seen"))
+    seen = threading.Thread(target=wait_enter, daemon=True,
+                            args=("2) Cuando VEAS la imagen en la otra sesión del navegador, presiona Enter. ", marks, "seen"))
     seen.start()
     session_id = None
-    deadline = time.time() + 180
+    deadline = time.time() + timeout
     while time.time() < deadline and not marks.get("firstSegment"):
         status, screen = viewer.watch(stream_id)
-        playable = status == 200 and (screen.get("stream") or {}).get("availability") == "PLAYABLE"
+        session = (screen.get("session") or {}).get("sessionId") if status == 200 else None
+        playable = status == 200 and (screen.get("stream") or {}).get("availability") == "PLAYABLE" and session
         if playable and "playable" not in marks:
             marks["playable"] = time.time()
-            session_id = (screen.get("session") or {}).get("sessionId")
+            session_id = session
             print(f"   sesión reproducible: {session_id}")
-        renditions = screen.get("renditions") or {}
-        if renditions.get("status") == "AVAILABLE" and "renditions" not in marks:
-            marks["renditions"] = time.time()
-        if "renditions" in marks:
-            segment = first_segment(viewer, renditions["data"]["masterPlaylistUri"])
+        # Only the current response decides: the screen can turn unavailable (503, partial) after
+        # having announced renditions, and then it carries no masterPlaylistUri.
+        renditions = (screen.get("renditions") or {}) if playable else {}
+        data = (renditions.get("data") or {}) if renditions.get("status") == "AVAILABLE" else {}
+        master = data.get("masterPlaylistUri")
+        if master and session == session_id and data.get("sessionId") in (None, session_id):
+            marks.setdefault("renditions", time.time())
+            segment = first_segment(viewer, master)
             if segment:
                 status, head, part = viewer.get(segment)
                 if status == 200 and part:
                     marks["firstSegment"] = time.time()
                     print(f"   primer segmento descargado: {len(part)} B ({head.get('Content-Type')})")
         time.sleep(0.25)
-    seen.join()
-    marks["obsStop"] = None
+    if not session_id:
+        raise RoundFailed(f"Ronda {number}: en {timeout} s la emisión no anunció una sesión reproducible (sin sessionId)")
+    if not marks.get("firstSegment"):
+        raise RoundFailed(f"Ronda {number}: en {timeout} s no se descargó ningún segmento HLS de {session_id}")
+    seen.join(timeout)
+    if "seen" not in marks:
+        raise RoundFailed(f"Ronda {number}: no hubo confirmación del espectador en {timeout} s")
     input("3) Ahora detén la transmisión en OBS y presiona Enter en ese momento... ")
     marks["obsStop"] = time.time()
-    deadline = time.time() + 120
+    deadline = time.time() + timeout
     while time.time() < deadline:
         status, screen = viewer.watch(stream_id)
         if status == 200 and (screen.get("stream") or {}).get("availability") != "PLAYABLE":
             marks["ended"] = time.time()
             break
         time.sleep(0.5)
+    if "ended" not in marks:
+        raise RoundFailed(f"Ronda {number}: la emisión siguió reproducible {timeout} s después de detener OBS")
     result = {"round": number, "streamId": stream_id, "sessionId": session_id,
               "marks": {k: iso(v) for k, v in marks.items()},
-              "msToPlayable": ms(marks.get("playable"), marks["obsStart"]),
-              "msToFirstSegment": ms(marks.get("firstSegment"), marks["obsStart"]),
-              "msToSeenByOperator": ms(marks.get("seen"), marks["obsStart"]),
-              "msStopToNotPlayable": ms(marks.get("ended"), marks["obsStop"])}
+              "msToPlayable": ms(marks["playable"], marks["obsStart"]),
+              "msToFirstSegment": ms(marks["firstSegment"], marks["obsStart"]),
+              "msToSeenByOperator": ms(marks["seen"], marks["obsStart"]),
+              "msStopToNotPlayable": ms(marks["ended"], marks["obsStop"])}
     print("   " + json.dumps({k: v for k, v in result.items() if k.startswith("ms")}))
     return result
+
+
+def commit():
+    """SHA of the checkout under test; a dirty tree is marked so it is not taken as the PR commit."""
+    try:
+        sha = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True, check=True).stdout.strip()
+        dirty = subprocess.run(["git", "status", "--porcelain", "--untracked-files=no"], cwd=ROOT,
+                               capture_output=True, text=True, check=True).stdout.strip()
+        return {"sha": sha, "dirty": bool(dirty)}
+    except (OSError, subprocess.CalledProcessError):
+        return {"sha": None, "dirty": None}
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("stream_id")
     parser.add_argument("--rounds", type=int, default=2)
+    parser.add_argument("--timeout", type=int, default=180, help="Seconds allowed for each wait of a round")
     args = parser.parse_args()
     args.stream_id = urllib.parse.urlsplit(args.stream_id).path.rstrip("/").rsplit("/", 1)[-1]
     viewer = Viewer()
@@ -145,12 +174,19 @@ def main():
     if status != 200:
         raise SystemExit(f"La pantalla watch respondió {status}: revisa el streamId y que el stack esté arriba")
     print(f"Emisión {args.stream_id}: {(screen.get('stream') or {}).get('title')!r} en {viewer.origin}")
-    rounds = [round_trip(viewer, args.stream_id, n + 1) for n in range(args.rounds)]
+    rounds = []
+    for n in range(args.rounds):
+        result = round_trip(viewer, args.stream_id, n + 1, args.timeout)
+        if any(r["sessionId"] == result["sessionId"] for r in rounds):
+            raise SystemExit(f"Ronda {n + 1}: repitió la sesión {result['sessionId']}; detén OBS y vuelve a emitir entre rondas")
+        rounds.append(result)
     folder = OUT / datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ-obs")
     folder.mkdir(parents=True, exist_ok=True)
-    (folder / "obs.json").write_text(json.dumps({"origin": viewer.origin, "rounds": rounds}, indent=2, ensure_ascii=False) + "\n",
-                                     encoding="utf-8")
+    record = {"origin": viewer.origin, "commit": commit(), "rounds": rounds}
+    (folder / "obs.json").write_text(json.dumps(record, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     print("Guardado en", folder)
+    if record["commit"]["dirty"]:
+        print("AVISO: el checkout tiene cambios sin commit; el SHA no corresponde exactamente al código probado")
 
 
 if __name__ == "__main__":

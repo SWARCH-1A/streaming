@@ -44,11 +44,20 @@ type breaker struct {
 	now            func() time.Time
 	logger         *slog.Logger
 
-	mu       sync.Mutex
-	state    string
-	failures int
-	openedAt time.Time
-	probing  bool
+	mu         sync.Mutex
+	state      string
+	generation uint64 // advances on every state change
+	failures   int
+	openedAt   time.Time
+	probing    bool
+}
+
+// ticket ties an admitted call to the generation that admitted it: a result that arrives after the
+// circuit changed state (for example a slow call admitted before an OPEN > HALF_OPEN > CLOSED cycle)
+// belongs to an earlier generation and is ignored.
+type ticket struct {
+	probe      bool
+	generation uint64
 }
 
 func newBreaker(name, instance string, threshold int, openFor time.Duration, logs io.Writer) *breaker {
@@ -88,42 +97,45 @@ func classify(r *http.Request, code int) outcome {
 	return outcomeHealthy
 }
 
-// admit says whether this call may reach the dependency; probe marks the single HALF_OPEN trial.
-// A nil breaker admits everything, which keeps the Gateway usable without one.
-func (b *breaker) admit(requestID string) (allowed, probe bool) {
+// admit says whether this call may reach the dependency; the ticket marks the single HALF_OPEN
+// trial and the generation of the admission. A nil breaker admits everything.
+func (b *breaker) admit(requestID string) (bool, ticket) {
 	if b == nil {
-		return true, false
+		return true, ticket{}
 	}
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	switch b.state {
 	case breakerClosed:
-		return true, false
+		return true, ticket{generation: b.generation}
 	case breakerOpen:
 		if b.now().Sub(b.openedAt) < b.openFor {
 			b.event("circuit_short_circuit", requestID)
-			return false, false
+			return false, ticket{}
 		}
 		b.move(breakerHalfOpen, requestID)
 	}
 	if b.probing {
 		b.event("circuit_short_circuit", requestID)
-		return false, false
+		return false, ticket{}
 	}
 	b.probing = true
 	b.event("circuit_probe", requestID)
-	return true, true
+	return true, ticket{probe: true, generation: b.generation}
 }
 
-// record applies the outcome of an admitted call. Outside CLOSED only the probe changes the state:
-// a slow call admitted before the circuit opened cannot close or reopen it.
-func (b *breaker) record(requestID string, probe bool, result outcome, status int) {
+// record applies the outcome of an admitted call. Only results of the current generation count:
+// a slow call admitted before the circuit changed state can neither close nor reopen it.
+func (b *breaker) record(requestID string, admitted ticket, result outcome, status int) {
 	if b == nil {
 		return
 	}
 	b.mu.Lock()
 	defer b.mu.Unlock()
-	if probe {
+	if admitted.generation != b.generation {
+		return
+	}
+	if admitted.probe {
 		b.probing = false
 		switch result {
 		case outcomeHealthy:
@@ -154,6 +166,7 @@ func (b *breaker) record(requestID string, probe bool, result outcome, status in
 func (b *breaker) move(to, requestID string, extra ...any) {
 	from := b.state
 	b.state = to
+	b.generation++
 	if to == breakerClosed {
 		b.failures = 0
 	}

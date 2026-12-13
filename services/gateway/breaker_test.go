@@ -90,18 +90,19 @@ func testBreaker(threshold int, openFor time.Duration) (*breaker, *testClock, *l
 func fail(t *testing.T, b *breaker, times int) {
 	t.Helper()
 	for i := 0; i < times; i++ {
-		allowed, probe := b.admit("req_fail")
-		if !allowed || probe {
+		allowed, admitted := b.admit("req_fail")
+		if !allowed || admitted.probe {
 			t.Fatalf("closed circuit must admit ordinary calls (call %d)", i+1)
 		}
-		b.record("req_fail", false, outcomeFailed, 503)
+		b.record("req_fail", admitted, outcomeFailed, 503)
 	}
 }
 
 func TestBreakerOpensAfterThresholdAndAdmitsOneProbe(t *testing.T) {
 	b, clock, logs := testBreaker(5, 15*time.Second)
 	fail(t, b, 4)
-	b.record("req_ok", false, outcomeHealthy, 200) // a success resets the consecutive count
+	_, ok := b.admit("req_ok")
+	b.record("req_ok", ok, outcomeHealthy, 200) // a success resets the consecutive count
 	fail(t, b, 4)
 	if b.state != breakerClosed {
 		t.Fatal("four consecutive failures must not open the circuit")
@@ -115,22 +116,24 @@ func TestBreakerOpensAfterThresholdAndAdmitsOneProbe(t *testing.T) {
 		t.Fatal("no call reaches VOD before the open interval ends")
 	}
 	clock.advance(time.Millisecond)
-	if allowed, probe := b.admit("req_probe"); !allowed || !probe {
+	allowed, probe := b.admit("req_probe")
+	if !allowed || !probe.probe {
 		t.Fatal("after the open interval exactly one probe is admitted")
 	}
 	if allowed, _ := b.admit("req_second"); allowed {
 		t.Fatal("a second call must not reach VOD while the probe is in flight")
 	}
-	b.record("req_probe", true, outcomeFailed, 504)
+	b.record("req_probe", probe, outcomeFailed, 504)
 	if allowed, _ := b.admit("req_after_failed_probe"); allowed {
 		t.Fatal("a failed probe opens the circuit for a new interval")
 	}
 	clock.advance(15 * time.Second)
-	if allowed, probe := b.admit("req_probe_2"); !allowed || !probe {
+	allowed, probe = b.admit("req_probe_2")
+	if !allowed || !probe.probe {
 		t.Fatal("second probe")
 	}
-	b.record("req_probe_2", true, outcomeHealthy, 200)
-	if allowed, probe := b.admit("req_closed"); !allowed || probe {
+	b.record("req_probe_2", probe, outcomeHealthy, 200)
+	if allowed, closed := b.admit("req_closed"); !allowed || closed.probe {
 		t.Fatal("a healthy probe closes the circuit")
 	}
 	want := []string{"CLOSED>OPEN", "OPEN>HALF_OPEN", "HALF_OPEN>OPEN", "OPEN>HALF_OPEN", "HALF_OPEN>CLOSED"}
@@ -157,24 +160,61 @@ func TestBreakerOpensAfterThresholdAndAdmitsOneProbe(t *testing.T) {
 
 func TestBreakerOnlyTheProbeChangesAnOpenCircuit(t *testing.T) {
 	b, clock, _ := testBreaker(2, 15*time.Second)
+	_, slow := b.admit("req_slow")
+	_, slow2 := b.admit("req_slow_2")
 	fail(t, b, 2)
 	// A slow call admitted while closed finishes after the opening: it decides nothing.
-	b.record("req_slow", false, outcomeHealthy, 200)
+	b.record("req_slow", slow, outcomeHealthy, 200)
 	if b.state != breakerOpen {
 		t.Fatal("a late ordinary result must not close the circuit")
 	}
 	clock.advance(15 * time.Second)
-	if allowed, probe := b.admit("req_probe"); !allowed || !probe {
+	allowed, probe := b.admit("req_probe")
+	if !allowed || !probe.probe {
 		t.Fatal("probe")
 	}
-	b.record("req_slow_2", false, outcomeFailed, 503)
+	b.record("req_slow_2", slow2, outcomeFailed, 503)
 	if b.state != breakerHalfOpen || !b.probing {
 		t.Fatal("a late ordinary failure must not reopen the circuit while the probe runs")
 	}
 	// The probe's client disconnected: nothing was learned, so the next call may probe again.
-	b.record("req_probe", true, outcomeIgnored, 503)
-	if allowed, probe := b.admit("req_probe_2"); !allowed || !probe {
+	b.record("req_probe", probe, outcomeIgnored, 503)
+	if allowed, again := b.admit("req_probe_2"); !allowed || !again.probe {
 		t.Fatal("an ignored probe must free the trial slot")
+	}
+}
+
+// Review of PR #60: a call admitted while CLOSED stays slow through OPEN > HALF_OPEN > CLOSED (healthy
+// probe) and then ends in 504. It belongs to the earlier generation: it must neither count as a
+// failure of the new CLOSED period nor reopen the circuit, even with a threshold of one.
+func TestBreakerIgnoresLateResultsAfterAFullCycle(t *testing.T) {
+	for _, threshold := range []int{1, 2} {
+		b, clock, logs := testBreaker(threshold, 15*time.Second)
+		_, slow := b.admit("req_slow")
+		fail(t, b, threshold)
+		clock.advance(15 * time.Second)
+		allowed, probe := b.admit("req_probe")
+		if !allowed || !probe.probe {
+			t.Fatal("probe")
+		}
+		b.record("req_probe", probe, outcomeHealthy, 200)
+		if b.state != breakerClosed {
+			t.Fatal("a healthy probe closes the circuit")
+		}
+		b.record("req_slow", slow, outcomeFailed, 504)
+		if b.state != breakerClosed || b.failures != 0 {
+			t.Fatalf("threshold %d: a late 504 from an earlier generation changed the circuit: %s, %d failures",
+				threshold, b.state, b.failures)
+		}
+		// The new CLOSED period still counts its own failures from zero.
+		fail(t, b, threshold)
+		if b.state != breakerOpen {
+			t.Fatal("failures of the current generation still open the circuit")
+		}
+		want := []string{"CLOSED>OPEN", "OPEN>HALF_OPEN", "HALF_OPEN>CLOSED", "CLOSED>OPEN"}
+		if got := transitions(logs.events(t)); len(got) != len(want) || got[2] != want[2] || got[3] != want[3] {
+			t.Fatalf("threshold %d: transitions %v, want %v", threshold, got, want)
+		}
 	}
 }
 

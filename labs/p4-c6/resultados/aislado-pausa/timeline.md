@@ -4,11 +4,11 @@ Umbral 5 fallos, abierto 15s.
 
 | Marca | Hora (UTC) |
 | --- | --- |
-| start | 2026-12-13T18:05:53.568+00:00 |
-| fault | 2026-12-13T18:05:54.414+00:00 |
-| restore | 2026-12-13T18:06:25.167+00:00 |
-| restored | 2026-12-13T18:06:26.430+00:00 |
-| end | 2026-12-13T18:06:36.197+00:00 |
+| start | 2026-12-13T20:56:22.581+00:00 |
+| fault | 2026-12-13T20:56:23.177+00:00 |
+| restore | 2026-12-13T20:56:53.982+00:00 |
+| restored | 2026-12-13T20:56:55.495+00:00 |
+| end | 2026-12-13T20:57:07.352+00:00 |
 
 ## gateway
 
@@ -22,24 +22,24 @@ Umbral 5 fallos, abierto 15s.
 | returnsToComplete | sí |
 | vodReceivedNothingWhileOpen | sí |
 
-Peticiones: 95 · con el circuito abierto: 55 · llamadas ordinarias a VOD con el circuito abierto: 0.
-Mediana de latencia (ms): sano 50, fallando 2986, cortocircuitada 10.
-Del fallo a la apertura: 5173 ms · de la restauración al cierre: 6295 ms.
+Peticiones: 83 · con el circuito abierto: 44 · llamadas ordinarias a VOD con el circuito abierto: 0.
+Mediana de latencia (ms): sano 46, fallando 2960, cortocircuitada 8.
+Del fallo a la apertura: 5459 ms · de la restauración al cierre: 7970 ms.
 
 | Hora | Evento | Detalle | requestId |
 | --- | --- | --- | --- |
-| 2026-12-13T18:05:57.545502832Z | circuit_failure | status=504 consecutiveFailures=1 | c6_80ec82164fc344fb9ba744a6 |
-| 2026-12-13T18:05:58.051871928Z | circuit_failure | status=504 consecutiveFailures=2 | c6_a37e0b938aa3418687619b21 |
-| 2026-12-13T18:05:58.55899014Z | circuit_failure | status=504 consecutiveFailures=3 | c6_b998b9cc8c0340509a9540e5 |
-| 2026-12-13T18:05:59.075186253Z | circuit_failure | status=504 consecutiveFailures=4 | c6_8e7f194e32b74b1395558026 |
-| 2026-12-13T18:05:59.587516874Z | circuit_failure | status=504 consecutiveFailures=5 | c6_7f2131639d5745f7b6d6ca08 |
-| 2026-12-13T18:05:59.587557802Z | circuit_state | from=CLOSED to=OPEN consecutiveFailures=5 | c6_7f2131639d5745f7b6d6ca08 |
-| 2026-12-13T18:06:14.604632194Z | circuit_state | from=OPEN to=HALF_OPEN consecutiveFailures=5 | c6_b45cc5e087d3425b929ed06b |
-| 2026-12-13T18:06:14.604775719Z | circuit_probe |  | c6_b45cc5e087d3425b929ed06b |
-| 2026-12-13T18:06:17.605097128Z | circuit_state | from=HALF_OPEN to=OPEN status=504 consecutiveFailures=5 | c6_b45cc5e087d3425b929ed06b |
-| 2026-12-13T18:06:32.723150577Z | circuit_state | from=OPEN to=HALF_OPEN consecutiveFailures=5 | c6_c186f02a02ce474b9aba9f1e |
-| 2026-12-13T18:06:32.72326742Z | circuit_probe |  | c6_c186f02a02ce474b9aba9f1e |
-| 2026-12-13T18:06:32.725394975Z | circuit_state | from=HALF_OPEN to=CLOSED consecutiveFailures=0 | c6_c186f02a02ce474b9aba9f1e |
+| 2026-12-13T20:56:26.576900374Z | circuit_failure | status=504 consecutiveFailures=1 | c6_b45503875b9244a18d7d357f |
+| 2026-12-13T20:56:27.087818055Z | circuit_failure | status=504 consecutiveFailures=2 | c6_ccbe64fabcd74640a8739286 |
+| 2026-12-13T20:56:27.600534475Z | circuit_failure | status=504 consecutiveFailures=3 | c6_c0cda49b6bb74649a0533877 |
+| 2026-12-13T20:56:28.118758207Z | circuit_failure | status=504 consecutiveFailures=4 | c6_94d91a65c77544f2a4d67128 |
+| 2026-12-13T20:56:28.636283129Z | circuit_failure | status=504 consecutiveFailures=5 | c6_ceb7c69709fc4cb48a9edfc5 |
+| 2026-12-13T20:56:28.636322278Z | circuit_state | from=CLOSED to=OPEN consecutiveFailures=5 | c6_ceb7c69709fc4cb48a9edfc5 |
+| 2026-12-13T20:56:43.733306684Z | circuit_state | from=OPEN to=HALF_OPEN consecutiveFailures=5 | c6_1f1e766d80df4843ac2e1cf1 |
+| 2026-12-13T20:56:43.733348305Z | circuit_probe |  | c6_1f1e766d80df4843ac2e1cf1 |
+| 2026-12-13T20:56:46.734107614Z | circuit_state | from=HALF_OPEN to=OPEN status=504 consecutiveFailures=5 | c6_1f1e766d80df4843ac2e1cf1 |
+| 2026-12-13T20:57:03.461285834Z | circuit_state | from=OPEN to=HALF_OPEN consecutiveFailures=5 | c6_eed351918e92406fae8bafc4 |
+| 2026-12-13T20:57:03.461330966Z | circuit_probe |  | c6_eed351918e92406fae8bafc4 |
+| 2026-12-13T20:57:03.465466934Z | circuit_state | from=HALF_OPEN to=CLOSED consecutiveFailures=0 | c6_eed351918e92406fae8bafc4 |
 
 ## gateway-2
 
@@ -53,23 +53,23 @@ Del fallo a la apertura: 5173 ms · de la restauración al cierre: 6295 ms.
 | returnsToComplete | sí |
 | vodReceivedNothingWhileOpen | sí |
 
-Peticiones: 95 · con el circuito abierto: 54 · llamadas ordinarias a VOD con el circuito abierto: 0.
-Mediana de latencia (ms): sano 12, fallando 2987, cortocircuitada 9.
-Del fallo a la apertura: 5408 ms · de la restauración al cierre: 7026 ms.
+Peticiones: 83 · con el circuito abierto: 45 · llamadas ordinarias a VOD con el circuito abierto: 0.
+Mediana de latencia (ms): sano 7, fallando 2958, cortocircuitada 9.
+Del fallo a la apertura: 5193 ms · de la restauración al cierre: 9877 ms.
 
 | Hora | Evento | Detalle | requestId |
 | --- | --- | --- | --- |
-| 2026-12-13T18:05:57.799574068Z | circuit_failure | status=504 consecutiveFailures=1 | c6_21616700751546b188133a3a |
-| 2026-12-13T18:05:58.339672478Z | circuit_failure | status=504 consecutiveFailures=2 | c6_d7347898a80340ea8446a962 |
-| 2026-12-13T18:05:58.81254086Z | circuit_failure | status=504 consecutiveFailures=3 | c6_19944748067c4a1e982125f3 |
-| 2026-12-13T18:05:59.322058017Z | circuit_failure | status=504 consecutiveFailures=4 | c6_7bc8e97ef43c431e9cd14e85 |
-| 2026-12-13T18:05:59.82209621Z | circuit_failure | status=504 consecutiveFailures=5 | c6_29e41a09cd424736b14c79fc |
-| 2026-12-13T18:05:59.822184682Z | circuit_state | from=CLOSED to=OPEN consecutiveFailures=5 | c6_29e41a09cd424736b14c79fc |
-| 2026-12-13T18:06:14.855594534Z | circuit_state | from=OPEN to=HALF_OPEN consecutiveFailures=5 | c6_ec24ab55e1ab44dda69e35d8 |
-| 2026-12-13T18:06:14.855656904Z | circuit_probe |  | c6_ec24ab55e1ab44dda69e35d8 |
-| 2026-12-13T18:06:17.85653307Z | circuit_state | from=HALF_OPEN to=OPEN status=504 consecutiveFailures=5 | c6_ec24ab55e1ab44dda69e35d8 |
-| 2026-12-13T18:06:33.455604225Z | circuit_state | from=OPEN to=HALF_OPEN consecutiveFailures=5 | c6_438b531243a848fe8af7a64c |
-| 2026-12-13T18:06:33.455633997Z | circuit_probe |  | c6_438b531243a848fe8af7a64c |
-| 2026-12-13T18:06:33.456292583Z | circuit_state | from=HALF_OPEN to=CLOSED consecutiveFailures=0 | c6_438b531243a848fe8af7a64c |
+| 2026-12-13T20:56:26.324370121Z | circuit_failure | status=504 consecutiveFailures=1 | c6_d5df9b59a3dd4c87838c3831 |
+| 2026-12-13T20:56:26.83187208Z | circuit_failure | status=504 consecutiveFailures=2 | c6_6888d0a06922426bbabe4460 |
+| 2026-12-13T20:56:27.343265664Z | circuit_failure | status=504 consecutiveFailures=3 | c6_c151026fe13a4f7c81f3c50f |
+| 2026-12-13T20:56:27.854799018Z | circuit_failure | status=504 consecutiveFailures=4 | c6_8a524b7ceb1d416da74d8fa8 |
+| 2026-12-13T20:56:28.369605257Z | circuit_failure | status=504 consecutiveFailures=5 | c6_154266a7d91b45d091c9acaa |
+| 2026-12-13T20:56:28.369653381Z | circuit_state | from=CLOSED to=OPEN consecutiveFailures=5 | c6_154266a7d91b45d091c9acaa |
+| 2026-12-13T20:56:43.486661852Z | circuit_state | from=OPEN to=HALF_OPEN consecutiveFailures=5 | c6_e93c236289da4c31825299bc |
+| 2026-12-13T20:56:43.486695174Z | circuit_probe |  | c6_e93c236289da4c31825299bc |
+| 2026-12-13T20:56:46.486962282Z | circuit_state | from=HALF_OPEN to=OPEN status=504 consecutiveFailures=5 | c6_e93c236289da4c31825299bc |
+| 2026-12-13T20:57:05.372141534Z | circuit_state | from=OPEN to=HALF_OPEN consecutiveFailures=5 | c6_6737a8da5c1c4d7a85d69b25 |
+| 2026-12-13T20:57:05.37218369Z | circuit_probe |  | c6_6737a8da5c1c4d7a85d69b25 |
+| 2026-12-13T20:57:05.373290056Z | circuit_state | from=HALF_OPEN to=CLOSED consecutiveFailures=0 | c6_6737a8da5c1c4d7a85d69b25 |
 
 Resultado global: APROBADO

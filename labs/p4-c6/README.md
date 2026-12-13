@@ -13,7 +13,7 @@ emisión real desde OBS llega por RTMPS a MediaMTX y se reproduce en HLS desde o
 | Circuit Breaker | `services/gateway/breaker.go` | Máquina de estados por réplica, clasificación de fallos y eventos JSON. |
 | Uso en Explorar | `services/gateway/screens.go` (`exploreScreen`) | Consulta el circuito antes de llamar a VOD y le informa el resultado. |
 | Configuración | `compose.yaml` (`GATEWAY_VOD_BREAKER_FAILURES`, `GATEWAY_VOD_BREAKER_OPEN`) | 5 fallos y 15 s por defecto en `gateway` y `gateway-2`. |
-| Pruebas | `services/gateway/breaker_test.go` | Umbral, una sola sonda con 20 visitas simultáneas, 4xx, tiempo agotado y contrato. |
+| Pruebas | `services/gateway/breaker_test.go` | Umbral, una sola sonda con 20 visitas simultáneas, 4xx, tiempo agotado, resultados tardíos de otra generación y contrato. |
 | Ensayo aislado | `aislado/` | Imagen real del Gateway (dos réplicas detrás de Caddy) con VOD y Core de prueba. |
 | Medición | `breaker.py` | Inyecta la falla, mantiene el tráfico, restaura VOD y arma la línea de tiempo de cada réplica. |
 | OBS | `obs_watch.py` | Mide de "Iniciar transmisión" al primer segmento HLS y del cierre a la salida del estado reproducible. |
@@ -44,8 +44,8 @@ Stack integrado (WSL, con `python3 infra/local/dev.py up` ya en marcha): el mism
 `--isolated`. Las lecturas entran por la entrada pública (WAF → Caddy → Gateway). Cada respuesta
 se atribuye a su réplica con el `requestId` que registra el Gateway en `gateway_request`. El
 programa restaura VOD aunque la ejecución falle. La evidencia queda en
-`test-results/p4-c6/<corrida>/`: `raw.json`, `evidence.json` y `timeline.md`. Para volver a
-analizar una corrida: `python3 labs/p4-c6/breaker.py --analyze <corrida>/raw.json`.
+`test-results/p4-c6/<corrida>/`: `raw.json` (registros filtrados, no se versiona), `evidence.json`
+y `timeline.md`. Para volver a analizar una corrida: `python3 labs/p4-c6/breaker.py --analyze <corrida>/raw.json`.
 
 La pertenencia de una visita al intervalo abierto se decide con la hora de llegada que registra
 el propio Gateway, que usa el mismo reloj que sus eventos del circuito. El reloj del cliente
@@ -53,24 +53,25 @@ el propio Gateway, que usa el mismo reloj que sus eventos del circuito. El reloj
 
 ### Resultados del ensayo aislado (13-dic-2026)
 
-Imagen del Gateway compilada desde la rama `p4/c6`. Umbral de 5 fallos, 15 s abierto,
-4 visitas por segundo durante la falla, 20 lecturas secuenciales antes y después.
+Imagen del Gateway compilada desde la rama `p4/c6`, con la corrección de generaciones de la
+revisión del PR #60. Umbral de 5 fallos, 15 s abierto, 4 visitas por segundo durante la falla y
+20 lecturas secuenciales antes y después.
 
 | Medida | VOD congelado · `gateway` | VOD congelado · `gateway-2` | VOD detenido · `gateway` | VOD detenido · `gateway-2` |
 | --- | --- | --- | --- | --- |
-| Visitas atendidas | 95 | 95 | 95 | 95 |
-| Visitas con el circuito abierto | 55 | 54 | 54 | 55 |
+| Visitas atendidas | 83 | 83 | 89 | 90 |
+| Visitas con el circuito abierto | 44 | 45 | 54 | 53 |
 | Llamadas ordinarias a VOD con el circuito abierto (Gateway / VOD) | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
 | Respuestas abiertas 200, parciales y con Discovery | 100 % | 100 % | 100 % | 100 % |
 | Aperturas · sondas | 2 · 2 | 2 · 2 | 2 · 2 | 2 · 2 |
-| Mediana sana · fallando · abierta (ms) | 50 · 2986 · 10 | 12 · 2987 · 9 | 48 · 2988 · 9 | 5 · 2984 · 6 |
-| De la falla a la apertura | 5,2 s | 5,4 s | 6,4 s | 6,6 s |
-| De VOD sano al circuito cerrado | 6,3 s | 7,0 s | 6,4 s | 7,1 s |
+| Mediana sana · fallando · abierta (ms) | 46 · 2960 · 8 | 7 · 2958 · 9 | 6 · 2477 · 6 | 49 · 3007 · 6 |
+| De la falla a la apertura | 5,5 s | 5,2 s | 5,7 s | 6,5 s |
+| De VOD sano al circuito cerrado | 8,0 s | 9,9 s | 5,7 s | 5,9 s |
 
 En cada réplica: la apertura ocurrió con exactamente 5 fallos consecutivos. La primera sonda
 llegó con VOD todavía caído, falló por tiempo agotado (504) y volvió a abrir el circuito. La
 segunda llegó con VOD sano y lo cerró. Las siguientes visitas fueron completas. Con VOD detenido,
-cada lectura fallida también agotó los 3 s. Al reanudar VOD después de la pausa, VOD procesó
+las lecturas fallidas tardaron entre 2,5 y 3 s. Al reanudar VOD después de la pausa, VOD procesó
 6 lecturas que el Gateway había abandonado antes de abrir el circuito. Se enviaron antes de la
 apertura y no cuentan como llamadas con el circuito abierto. Detalle por evento en
 [`resultados/aislado-pausa/timeline.md`](resultados/aislado-pausa/timeline.md) y
@@ -107,19 +108,32 @@ falló y que el circuito pudo abrirse. En los registros del Gateway aparece `cir
 
 1. Con Nube, acordar la dirección RTMPS real del candidato. En local es
    `rtmps://localhost:11938/live`; el Estudio muestra el valor exacto.
+   OBS valida el certificado del receptor y por defecto no confía en la CA del ensayo. Confiar
+   en ella solo durante la prueba (Windows, PowerShell, usuario actual) y retirarla al terminar:
+   ```powershell
+   $ca = Import-Certificate -FilePath <estado>\ca.crt -CertStoreLocation Cert:\CurrentUser\Root
+   # ... prueba con OBS (reiniciar OBS después de importar) ...
+   Remove-Item "Cert:\CurrentUser\Root\$($ca.Thumbprint)"
+   ```
+   No desactivar la verificación TLS en OBS. `ca.crt` no se publica ni se adjunta a la evidencia.
 2. Entrar con la cuenta del creador a `/studio` → "Credenciales de emisión". Copiar
    "Servidor" y "Clave de retransmisión" en OBS (Ajustes → Emisión → Servicio personalizado).
    La clave solo se muestra una vez.
 3. En OBS, armar una escena reconocible: un reloj o cronómetro en pantalla y audio
    (micrófono o un tono).
 4. Abrir la emisión en otra ventana privada del navegador (sin sesión) en `/watch/<streamId>`.
-5. En WSL: `python3 labs/p4-c6/obs_watch.py <streamId o dirección /watch/...> --rounds 2`
-   y seguir las indicaciones: Enter al iniciar en OBS, Enter al ver la imagen y Enter al
-   detener.
-6. Guardar una captura o grabación de pantalla corta con OBS y el reproductor lado a lado.
+5. En WSL, desde el checkout del commit final del PR y sin cambios locales:
+   `python3 labs/p4-c6/obs_watch.py <streamId o dirección /watch/...> --rounds 2`.
+   Seguir las indicaciones: Enter al iniciar en OBS, Enter al ver la imagen y Enter al detener.
+   Entre rondas, detener OBS y volver a emitir: cada ronda debe tener un `sessionId` distinto.
+   El programa falla de forma explícita si se vence el plazo (`--timeout`, 180 s) sin sesión,
+   sin segmento HLS, sin confirmación del espectador o sin que la emisión deje de ser reproducible.
+6. Guardar una captura de OBS y del reproductor lado a lado, sin la ventana de ajustes de
+   emisión ni la clave visible.
 
-El resultado queda en `test-results/p4-c6/<fecha>-obs/obs.json`. La grabación y el VOD se
-registran aparte, solo si se validaron.
+El resultado queda en `test-results/p4-c6/<fecha>-obs/obs.json`, con los `sessionId`, los
+tiempos y el SHA del checkout (`commit.dirty=true` si había cambios sin commit). La grabación
+y el VOD se registran aparte, solo si se validaron.
 
 ## Transferencia
 

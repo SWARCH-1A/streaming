@@ -266,13 +266,13 @@ func (g gateway) exploreScreen(ctx context.Context, w http.ResponseWriter, r *ht
 		defer wg.Done()
 		// While the circuit is open VOD is not called: the list section is unavailable at once and
 		// Discovery still answers. A single probe decides when the full screen comes back (ADR-038).
-		allowed, probe := g.vodBreaker.admit(correlation(r))
+		allowed, admitted := g.vodBreaker.admit(correlation(r))
 		if !allowed {
 			code = http.StatusServiceUnavailable
 			return
 		}
 		raw, code = g.read(ctx, r, g.vod, "/api/vods?"+vquery.Encode(), true)
-		g.vodBreaker.record(correlation(r), probe, classify(r, code), code)
+		g.vodBreaker.record(correlation(r), admitted, classify(r, code), code)
 	}()
 	go func() { defer wg.Done(); live, liveCode = g.discovery(ctx, r) }()
 	if presentsIdentity(r) {
