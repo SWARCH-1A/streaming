@@ -117,6 +117,10 @@ certificados y secretos privados, con hashes SHA-256, directorio 0700 y archivos
 nunca se incluye en Git. La restauración verifica todos los hashes antes de crear volúmenes
 nuevos y rechaza destinos existentes; entrega un mapa Compose de esos volúmenes. No modifica
 la instalación original ni confunde conservar un volumen con restaurarlo desde un archivo.
+Al arrancar un respaldo P3/P4 anterior al clúster, la copia aislada completa el cookie, las
+credenciales/definiciones y los certificados RabbitMQ que falten, reutiliza la imagen histórica
+`broker` para los tres miembros para mantener compatibilidad de versión y reconcilia el clúster
+antes de levantar sus consumidores.
 
 Ningún almacén interno acepta clientes anónimos. El Redis de Chat usa el ACL `chat-redis.acl` y
 `CHAT_REDIS_PASSWORD`, que genera `init` sin rotar los demás secretos (ADR-029); una instalación

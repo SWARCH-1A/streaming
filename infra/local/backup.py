@@ -191,6 +191,27 @@ def ensure_catalog_cache(state, env):
     cache['initialize'](env, state, openssl)
 
 
+def ensure_broker_cluster(state, env):
+    """Provision broker credentials and TLS material missing from older P3/P4 backups."""
+    def openssl(args, **kwargs):
+        result = subprocess.run(args, capture_output=True, text=True, **kwargs)
+        if result.returncode:
+            raise RuntimeError('Cannot provision the RabbitMQ cluster in the restored copy')
+
+    broker = runpy.run_path(str(ROOT / 'infra/broker/bootstrap.py'))
+    broker['initialize'](env, state, openssl)
+
+
+def restore_images(manifest):
+    """Translate the old single-broker image to the three current cluster services."""
+    images = dict(manifest['images'])
+    legacy = images.pop('broker', None)
+    if legacy:
+        for node in ('broker-1', 'broker-2', 'broker-3'):
+            images.setdefault(node, legacy)
+    return images
+
+
 def start_restored(source, prefix, manifest):
     """Launch only fresh restored volumes on a separate network and unused loopback ports."""
     if not (source / 'config/Caddyfile').is_file() or not manifest.get('images'):
@@ -206,6 +227,7 @@ def start_restored(source, prefix, manifest):
     env = dict(line.split('=', 1) for line in (state / 'environment.env').read_text().splitlines() if '=' in line)
     ensure_chat_redis_credential(state, env)
     ensure_catalog_cache(state, env)
+    ensure_broker_cluster(state, env)
     ensure_waf_trust(state)
     networks = docker('network', 'ls', '-q').split()
     occupied = [ipaddress.ip_network(config['Subnet']) for network in json.loads(docker('network', 'inspect', *networks))
@@ -235,7 +257,8 @@ def start_restored(source, prefix, manifest):
     (state / 'environment.env').write_text(''.join(f'{key}={value}\n' for key, value in sorted(env.items())))
     (state / 'environment.env').chmod(0o600)
     override = json.loads((source / (prefix + '.compose.json')).read_text())
-    override['services'] = {name: {'image': image, 'pull_policy': 'never'} for name, image in manifest['images'].items()}
+    images = restore_images(manifest)
+    override['services'] = {name: {'image': image, 'pull_policy': 'never'} for name, image in images.items()}
     # A restore is a durable-data check. The disposable cache starts empty and use is opt-in.
     override['services'].setdefault('core', {})['environment'] = {
         'CATALOG_CACHE_ENABLED': 'false',
@@ -248,9 +271,23 @@ def start_restored(source, prefix, manifest):
         overlays += ['-f', str(ROOT / 'infra/local/compose.restore-p3.yaml')]
     if 'audit' in manifest['images']:
         overlays += ['-f', str(ROOT / 'infra/audit/compose.yaml')]
-    docker('compose', '--env-file', str(state / 'environment.env'), '-p', prefix,
-           *overlays, '-f', str(runtime), 'up', '-d', '--scale',
-           'gateway-2=' + ('1' if 'gateway-2' in manifest['images'] else '0'), '--wait', '--wait-timeout', '240', timeout=360)
+    compose = ('compose', '--env-file', str(state / 'environment.env'), '-p', prefix,
+               *overlays, '-f', str(runtime))
+    # Form and provision the restored cluster before starting applications whose healthchecks
+    # require its vhost, credentials, ACLs and quorum queues. The runtime override maps only
+    # the new recovery volumes, so both phases must use the same Compose model.
+    docker(*compose, 'config', '--quiet')
+    docker(*compose, 'up', '-d', '--wait', '--wait-timeout', '180',
+           'broker-1', 'broker-2', 'broker-3', timeout=360)
+    manager = runpy.run_path(str(ROOT / 'infra/p1/manage.py'))
+
+    def recovery_compose(*args, timeout=180):
+        return docker(*compose, *args, timeout=timeout)
+
+    manager['reconcile_broker_cluster'](env, runner=recovery_compose)
+    docker(*compose, 'up', '-d', '--scale',
+           'gateway-2=' + ('1' if 'gateway-2' in images else '0'),
+           '--wait', '--wait-timeout', '240', timeout=360)
     print('Recovery stack ready: ' + env['WEB_ORIGIN'] + '; original installation remains independent')
 
 

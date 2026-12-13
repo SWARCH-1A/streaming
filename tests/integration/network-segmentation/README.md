@@ -4,6 +4,7 @@ Desde la raíz, con Python 3.12+ y Docker Compose:
 
 ```sh
 python3 -m unittest discover -s infra/local -p test_network_policy.py
+python3 -m unittest discover -s tests/integration/network-segmentation -p 'test_*.py'
 python3 tests/integration/network-segmentation/run.py --static-only
 python3 tests/integration/network-segmentation/run.py
 python3 tests/integration/network-segmentation/run.py --upgrade
@@ -12,26 +13,30 @@ python3 tests/integration/network-segmentation/smoke.py
 python3 tests/integration/network-segmentation/smoke.py --skip-build
 ```
 
-El fixture reserva un bloque privado libre para sus bridges auxiliares y deja en marcha la instalación local.
+El fixture reserva los bloques privados libres que necesite para sus bridges auxiliares y deja en marcha la instalación local.
 
 Las dos primeras verificaciones resuelven los Compose reales con secretos ficticios y no
 requieren daemon. Rechazan conexiones extra de almacenes, puertos publicados inesperados,
 red de host, contenedores privilegiados, pérdida de redes internas y acceso amplio a Auditor.
 
 `run.py` copia las conexiones/IPAM del modelo completo, incluido el perfil `tools`, a un proyecto
-aleatorio de 27 contenedores y 19 bridges. Sustituye procesos por listeners TCP Python 3.13 Alpine
+aleatorio de 30 contenedores y 20 bridges. Los 17 bridges auxiliares se asignan a subredes /28
+tomadas de tantos bloques privados /24 libres como hagan falta. Sustituye procesos por listeners TCP Python 3.13 Alpine
 en sus puertos reales, sin credenciales ni volúmenes de instalación. Comprueba cada almacén desde
 todos los otros servicios por DNS e IP directa, acceso de sus propietarios, dependencias API,
 medios, SMTP y AMQP, exclusión del Gateway/SSR/proxy del broker, aislamiento de SSR y Caddy
 respecto de los servicios de dominio, acceso exclusivo de Core
-a la API de Auditor entre aplicaciones y aislamiento de `waf-relay` (solo broker, ADR-032). Espera a los listeners antes de verificar los bloqueos.
+a la API de Auditor entre aplicaciones y aislamiento de `waf-relay` (solo broker, ADR-032). Prueba
+el alias `broker`, el endpoint `broker-lb` y que los miembros RabbitMQ no sean alcanzables desde
+redes de aplicación. Espera a los listeners antes de verificar los bloqueos. La ejecución imprime
+los totales de conexiones permitidas y bloqueadas para el modelo vigente.
 Comprueba los tres puertos publicados mediante puertos loopback aleatorios y elimina solo su proyecto.
-Salida de la matriz base: 124 conexiones permitidas y 647 bloqueadas. Acredita la política de red con tráfico real;
-no acredita protocolos de aplicación, grabación ni carga.
+Acredita la política de red con tráfico real; no acredita protocolos de aplicación, grabación ni carga.
 
 `--upgrade` inicia primero esos mismos fixtures en la antigua red única y aplica después
 la segmentación con `up`, sin `down` previo. Comprueba la reutilización de la subred e IP
-fijas de la zona API y vuelve a verificar los mismos accesos y bloqueos.
+fijas de la zona API y vuelve a verificar los mismos accesos y bloqueos, incluidos los miembros
+privados del clúster y su balanceador.
 
 `smoke.py` construye las imágenes desde el checkout, inicializa certificados/CA y credenciales
 nuevos y arranca el Compose completo con datos desechables, otra subred y puertos loopback

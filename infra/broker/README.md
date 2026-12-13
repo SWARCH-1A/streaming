@@ -34,8 +34,10 @@ El perfil añade tres nodos RabbitMQ con nombres estables y un volumen distinto 
 nodo conserva `rabbit@broker` y `broker-data` para facilitar la migración desde la instalación
 anterior. HAProxy presenta el destino privado `broker` por AMQPS y distribuye conexiones nuevas
 entre nodos; los clientes reconectan con sus políticas actuales. Los nodos solo comparten la red
-interna `broker-cluster`; los productores llegan por redes de aplicación separadas. broker-ops es
-una herramienta efímera con perfil tools; no cuenta como componente de negocio. No publica AMQP ni
+interna `broker-cluster`; los productores llegan por redes de aplicación separadas. HAProxy resuelve
+las direcciones de los tres nodos mediante el DNS interno de Docker y vuelve a consultarlas cada
+cinco segundos en los backends AMQPS y management HTTPS; recrear un nodo con otra IP no requiere
+reiniciar el balanceador. broker-ops es una herramienta efímera con perfil tools; no cuenta como componente de negocio. No publica AMQP ni
 administración en el host. Cada dominio conserva su almacén privado. HTTP sigue para
 contexto/reconstrucción, WebSocket para mensajes al cliente y HLS para video.
 `dev.py up` inicia primero los tres nodos, espera la membresía, importa usuarios/vhost/ACL y
@@ -57,7 +59,7 @@ un arranque lento.
 
 Para revisar el arranque y las conexiones:
 
-    docker compose --env-file infra/p1/.state-local/environment.env -f compose.yaml -f infra/broker/compose.yaml logs --tail=100 broker live core chat
+    docker compose --env-file infra/p1/.state-local/environment.env -f compose.yaml -f infra/broker/compose.yaml logs --tail=100 broker-1 broker-2 broker-3 broker-lb live core chat
 
 ## Fallos, métricas y DLQ
 
@@ -102,7 +104,10 @@ la pérdida del host, su disco o su zona.
 Para backup consistente, detener productores/consumidores y los tres nodos, respaldar
 `broker-data`, `broker-data-2`, `broker-data-3`, `broker-audit` y los almacenes de cada servicio
 junto al estado privado/certificados. Restaurar los tres nombres, cookie, secretos y versión
-compatible; arrancar el clúster antes de los servicios. No copiar en caliente el directorio de
+compatible; arrancar el clúster antes de los servicios. `backup.py restore --start` también adapta
+respaldos P3/P4 de antes del clúster: genera cookie/credenciales y material TLS que falten en la
+copia aislada, traduce la imagen histórica `broker` a los tres miembros con la misma versión y
+reconcilia la topología/quórum antes de iniciar productores. No copia en caliente el directorio de
 datos de un nodo como garantía de recuperación.
 
 Los inbox P2 guardan identidad/hash sin TTL automático, separados de los inbox P1 de una hora/
@@ -114,6 +119,7 @@ ejecuta mediante captura RTMPS/replay y retirada con proveedores reales, además
     python3 contracts/check_p2.py
     python3 contracts/check_p2.py --event /ruta/a/envelope.json
     python3 -m unittest discover -s infra/p1 -p 'test_*.py'
+    python3 -m unittest discover -s infra/broker -p 'test_*.py'
     python3 infra/broker/smoke_test.py
     python3 infra/broker/cluster_recovery_test.py --output /tmp/c5-rabbit-recovery.json
 
@@ -172,4 +178,5 @@ audit.core / audit.vod / audit.waf. El usuario `waf` (relay del WAF, ADR-032) so
 Core y VOD solo publican su propia routing key; la identidad audit consume ambas suscripciones
 y escribe únicamente sus retry/dead exchanges. No administra topología ni lee otras colas.
 `init` genera la identidad nueva y actualiza definiciones sin rotar credenciales existentes;
-reiniciar broker aplica las definiciones al nodo existente. [SPEC-25](../../docs/spec-p3/spec_25_security_audit.md).
+`dev.py up` reconcilia el clúster y aplica las definiciones antes de arrancar sus consumidores.
+[SPEC-25](../../docs/spec-p3/spec_25_security_audit.md).

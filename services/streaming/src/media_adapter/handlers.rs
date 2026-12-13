@@ -53,10 +53,7 @@ async fn preview(State(state): State<Arc<MediaState>>, Path(session): Path<Strin
     let bytes = state.previews.read().ok().and_then(|cache| {
         cache
             .get(&session)
-            .filter(|preview| {
-                preview.publisher == source.publisher_id
-                    && preview.captured.elapsed() < std::time::Duration::from_secs(3)
-            })
+            .filter(|preview| preview.publisher == source.publisher_id && preview.is_fresh())
             .map(|preview| Arc::clone(&preview.bytes))
     });
     match bytes {

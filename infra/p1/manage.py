@@ -355,11 +355,13 @@ def upgrade_audit_store(env):
             "-c", AUDIT_UPGRADE, broker=True)
 
 
-def reconcile_broker_cluster(env, timeout=150):
+def reconcile_broker_cluster(env, timeout=150, *, runner=None):
     """Wait for three persistent nodes, import the current topology, and heal queue membership."""
     required = ("rabbit@broker", "rabbit@broker-2", "rabbit@broker-3")
 
     def broker_cli(*args):
+        if runner is not None:
+            return runner("exec", "-T", "--user", "rabbitmq", "broker-1", *args, timeout=120)
         return command(env, "exec", "-T", "--user", "rabbitmq", "broker-1", *args,
                        broker=True, timeout=120)
 

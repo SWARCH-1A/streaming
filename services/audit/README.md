@@ -16,13 +16,9 @@ python3 infra/local/dev.py up
 ```
 
 El gestor incorpora infra/audit/compose.yaml, genera certificados/secretos nuevos conservando
-los existentes, y añade audit/audit-db. Reiniciar broker después de init aplica usuarios,
-bindings y ACL nuevas. En una instalación ya iniciada, ejecutar `docker compose` con los tres
-manifests y `restart broker` antes de comprobar la primera entrega a auditoría:
-
-```sh
-docker compose --env-file infra/p1/.state-local/environment.env -f compose.yaml -f infra/broker/compose.yaml -f infra/audit/compose.yaml restart broker
-```
+los existentes, y añade audit/audit-db. En una instalación ya iniciada, ejecutar `init` para
+aprovisionar credenciales y `up` para formar/reconciliar el clúster y aplicar usuarios, bindings
+y ACL antes de arrancar Auditoría. No reiniciar un nodo aislado desde Compose.
 No ejecutar reset para habilitar auditoría: elimina los datos de desarrollo.
 
 Una sesión ADMIN consulta GET `/api/admin/audit-events?targetId=vod_example&limit=20`

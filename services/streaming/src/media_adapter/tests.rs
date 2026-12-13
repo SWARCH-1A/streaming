@@ -627,6 +627,7 @@ async fn previews_are_cached_public_images_bound_to_the_active_publisher() -> Re
                 bytes: Arc::clone(&jpeg),
                 captured: Instant::now(),
                 publisher,
+                ttl: super::previews::cache_ttl(1),
             },
         );
     let response = client.get(&url).send().await?;
