@@ -1,0 +1,19 @@
+{
+  "sha": "66062d797e78b6ab799f566edd0ccba458d00e55",
+  "origin": "https://localhost:3545",
+  "dirty": true,
+  "dataset": "catalogo-semilla",
+  "dataset_sha256": "6198c4ce50cb191b6ee734a59fdf32ee002cf848e2b31736bb66c0302899c323",
+  "generator_os": "Darwin",
+  "generator_cpu": 14,
+  "same_host": true,
+  "replicas": 2,
+  "ttl_s": 5,
+  "k6_version": "k6 v2.4.0 (commit/dd9395906d, go1.26.11, darwin/arm64)",
+  "warmup_s": 30,
+  "duration_s": 60,
+  "pause_ms": 500,
+  "mode": "hot",
+  "vus": 1,
+  "repeat": 1
+}

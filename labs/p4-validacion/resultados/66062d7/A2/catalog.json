@@ -1,0 +1,82 @@
+{
+  "catalogVersion": 1,
+  "categories": [
+    {
+      "id": "cat_00000000000000000000000000000004",
+      "name": "Arte",
+      "active": true
+    },
+    {
+      "id": "cat_00000000000000000000000000000006",
+      "name": "Ciencia y tecnología",
+      "active": true
+    },
+    {
+      "id": "cat_00000000000000000000000000000001",
+      "name": "Conversación",
+      "active": true
+    },
+    {
+      "id": "cat_00000000000000000000000000000007",
+      "name": "Deportes",
+      "active": true
+    },
+    {
+      "id": "cat_00000000000000000000000000000005",
+      "name": "Educación",
+      "active": true
+    },
+    {
+      "id": "cat_00000000000000000000000000000003",
+      "name": "Música",
+      "active": true
+    },
+    {
+      "id": "cat_00000000000000000000000000000002",
+      "name": "Videojuegos",
+      "active": true
+    }
+  ],
+  "tags": [
+    {
+      "id": "tag_00000000000000000000000000000005",
+      "name": "Casual",
+      "active": true
+    },
+    {
+      "id": "tag_00000000000000000000000000000004",
+      "name": "Competitivo",
+      "active": true
+    },
+    {
+      "id": "tag_00000000000000000000000000000003",
+      "name": "Educativo",
+      "active": true
+    },
+    {
+      "id": "tag_00000000000000000000000000000001",
+      "name": "Español",
+      "active": true
+    },
+    {
+      "id": "tag_00000000000000000000000000000002",
+      "name": "Inglés",
+      "active": true
+    },
+    {
+      "id": "tag_00000000000000000000000000000008",
+      "name": "IRL",
+      "active": true
+    },
+    {
+      "id": "tag_00000000000000000000000000000006",
+      "name": "Principiantes",
+      "active": true
+    },
+    {
+      "id": "tag_00000000000000000000000000000007",
+      "name": "Programación",
+      "active": true
+    }
+  ]
+}
