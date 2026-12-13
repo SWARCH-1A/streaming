@@ -91,7 +91,7 @@ def prepare(path):
     config = path / "compose.json"
     config.touch(mode=0o600)
     save(config, model)
-    return Project(path), env["WEB_ORIGIN"], pull
+    return Project(path), env["WEB_ORIGIN"], pull, manage, env
 
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -344,7 +344,7 @@ def main():
     probe.check_returncode()
     revision = probe.stdout.strip()
     dirty = bool(subprocess.check_output([*git, "status", "--porcelain"], cwd=ROOT, text=True).strip())
-    project, origin, pull = prepare(path)
+    project, origin, pull, manage, env = prepare(path)
     try:
         print("Preparando imágenes y dependencias fijadas por el repositorio", flush=True)
         project.compose("pull", "--policy", "missing", *pull, timeout=900, reserve=True)
@@ -352,6 +352,9 @@ def main():
         if args.prepare_only:
             return
         print("Arrancando el despliegue aislado", flush=True)
+        project.compose("up", "-d", "--wait", "--wait-timeout", "180",
+                        "broker-1", "broker-2", "broker-3", timeout=240)
+        manage.reconcile_broker_cluster(env)
         project.compose("up", "-d", "--wait", "--wait-timeout", "210", timeout=280)
         project.compose("create", "--no-build", "web-spare", reserve=True)
         client = Client(project, origin)
