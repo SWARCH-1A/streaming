@@ -572,6 +572,8 @@ services:
       dockerfile: services/gateway/Dockerfile
     environment: &gateway-env
       GATEWAY_INSTANCE_ID: gateway
+      GATEWAY_VOD_BREAKER_FAILURES: ${GATEWAY_VOD_BREAKER_FAILURES:-5}
+      GATEWAY_VOD_BREAKER_OPEN: ${GATEWAY_VOD_BREAKER_OPEN:-15s}
       GATEWAY_WEB_URL: ${GATEWAY_WEB_URL:-https://web:3443}
       GATEWAY_PUBLIC_ORIGIN: ${WEB_ORIGIN:?Run init}
       GATEWAY_VOD_TOKEN: ${VOD_GATEWAY_SERVICE_TOKEN:?Run init}
