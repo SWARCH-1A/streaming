@@ -29,6 +29,7 @@ type gateway struct {
 	queriesFile     string
 	budget          time.Duration // zero means screenBudget
 	webActiveFile   string
+	vodBreaker      *breaker // Explore's VOD read; nil admits every call (ADR-038)
 }
 
 type section struct {
@@ -249,6 +250,12 @@ func main() {
 		queriesFile:   env("GATEWAY_QUERIES_FILE", "/app/graphql-queries.json"),
 		webActiveFile: os.Getenv("GATEWAY_WEB_ACTIVE_FILE"),
 	}
+	threshold, openFor, e := breakerSettings(os.Getenv("GATEWAY_VOD_BREAKER_FAILURES"), os.Getenv("GATEWAY_VOD_BREAKER_OPEN"))
+	if e != nil {
+		fmt.Fprintln(os.Stderr, e)
+		os.Exit(2)
+	}
+	g.vodBreaker = newBreaker("vod-explore", env("GATEWAY_INSTANCE_ID", "gateway"), threshold, openFor, os.Stdout)
 	var handler http.Handler = g.routes()
 	webURL, spareURL := os.Getenv("GATEWAY_WEB_URL"), os.Getenv("GATEWAY_WEB_SPARE_URL")
 	if webURL != "" || spareURL != "" || g.webActiveFile != "" {

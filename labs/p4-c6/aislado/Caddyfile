@@ -1,0 +1,10 @@
+{
+	admin off
+	auto_https off
+}
+
+:8080 {
+	reverse_proxy gateway:8097 gateway-2:8097 {
+		lb_policy round_robin
+	}
+}

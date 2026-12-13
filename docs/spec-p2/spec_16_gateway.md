@@ -81,7 +81,10 @@ oculta la pantalla con 404. Como todas sus secciones son públicas y Core solo i
 rutas públicas, una credencial presentada se comprueba en paralelo con `GET /api/profile/me`; si
 Core la rechaza, la pantalla da 401 (CA-03). `explore` aplica la misma comprobación: Discovery es
 anónimo y la lista VOD es pública, así que una credencial que Core o VOD rechazan da 401 y nunca
-la vista de visitante; si Core no responde, la pantalla pública se conserva.
+la vista de visitante; si Core no responde, la pantalla pública se conserva. En P4, la lectura de
+VOD de `explore` pasa por un Circuit Breaker por instancia ([ADR-038](../adr/ADR-038-circuit-breaker-vod-explorar.md)):
+con el circuito abierto no se llama a VOD y la sección `vods` queda `UNAVAILABLE` con
+`VOD_UNAVAILABLE`, igual que con VOD caído, sin esperar el presupuesto.
 
 ## 8. Dependencias y contratos de integración
 
@@ -109,7 +112,8 @@ los schemas por sí solos no acreditan proxy de streaming correcto.
 
 Evidencia: `services/gateway/main_test.go` (fallos parciales y esenciales, concurrencia, identidades,
 401, headers privados, proxies de confianza, presupuesto 504 con cancelación, desconexión del
-cliente, cuerpos acotados y retirada sin reintento); sus respuestas se validan contra
+cliente, cuerpos acotados y retirada sin reintento) y `breaker_test.go` (umbral, una sonda con
+visitas simultáneas, 4xx, tiempo agotado y resultados tardíos de otra generación); sus respuestas se validan contra
 `contracts/p2.json` en el workflow Gateway. [Borde](../../tests/integration/p2-gateway-edge/run.py):
 Caddyfile real con upstreams simulados para rutas, `/internal`, headers falsificados, Range/206,
 subrutas VOD, streaming con cancelación, Upgrade/cierre y backpressure WS. [Stack local](../../tests/integration/p2-gateway/run.py):

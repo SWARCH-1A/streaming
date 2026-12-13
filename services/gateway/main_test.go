@@ -85,6 +85,7 @@ type fixture struct {
 	log             recorded
 	proxies         string
 	budget          time.Duration
+	vodBreaker      *breaker
 }
 
 func newFixture() *fixture {
@@ -127,6 +128,7 @@ func (f *fixture) server(t *testing.T) *httptest.Server {
 		proxies:     proxies,
 		queriesFile: queries,
 		budget:      f.budget,
+		vodBreaker:  f.vodBreaker,
 	}
 	server := httptest.NewServer(g.routes())
 	t.Cleanup(server.Close)
