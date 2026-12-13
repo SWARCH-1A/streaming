@@ -38,6 +38,9 @@ interna `broker-cluster`; los productores llegan por redes de aplicación separa
 una herramienta efímera con perfil tools; no cuenta como componente de negocio. No publica AMQP ni
 administración en el host. Cada dominio conserva su almacén privado. HTTP sigue para
 contexto/reconstrucción, WebSocket para mensajes al cliente y HLS para video.
+`dev.py up` inicia primero los tres nodos, espera la membresía, importa usuarios/vhost/ACL y
+completa las réplicas de cuórum antes de iniciar los productores. Usa el gestor para el primer
+arranque; un `docker compose up` directo omite ese paso de provisión.
 build prepara también la imagen de operación para que esté disponible antes de una caída.
 Core/Streaming/Chat/VOD/Notificaciones reintentan conexión de forma independiente. Cuentas
 publica trabajos de recuperación sin depender de SMTP; Notificaciones persiste sus intentos

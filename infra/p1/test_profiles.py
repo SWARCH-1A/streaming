@@ -285,8 +285,40 @@ class Profiles(unittest.TestCase):
                 command.assert_any_call(env, "up", "-d", "--remove-orphans", "--wait", "--wait-timeout", "180",
                                         "--scale", "gateway-2=1", "--scale", "core=1", "--scale", "chat=1",
                                         s3=False, broker=True, timeout=360)
+                command.assert_any_call(env, "up", "-d", "--wait", "--wait-timeout", "180",
+                                        "broker-1", "broker-2", "broker-3",
+                                        s3=False, broker=True, timeout=360)
                 command.assert_any_call(env, "ps", s3=False, broker=True)
                 command.assert_any_call(env, "down", "--remove-orphans", s3=False, broker=True)
+
+    def test_local_up_provisions_broker_cluster_before_dependent_services(self):
+        local = module("local")
+        events = []
+        with tempfile.TemporaryDirectory() as directory:
+            local.HERE = Path(directory)
+            local.STATE = local.HERE / ".state-local"
+            local.STATE.mkdir()
+            env = {"P1_STATE": str(local.STATE), "WEB_ORIGIN": "https://localhost:3445"}
+
+            def command(_env, *args, **_kwargs):
+                events.append(("command", args))
+                return ""
+
+            with patch.object(local, "environment", return_value=env), \
+                    patch.object(local, "render_proxy", return_value="fixture proxy"), \
+                    patch.object(local, "command", side_effect=command), \
+                    patch.object(local, "reconcile_broker_cluster",
+                                 side_effect=lambda _env: events.append(("reconcile", None))), \
+                    patch.object(local, "upgrade_audit_store",
+                                 side_effect=lambda _env: events.append(("audit", None))), \
+                    patch.object(local, "wait_local", side_effect=lambda _env: events.append(("wait", None))), \
+                    patch("sys.argv", ["dev.py", "up"]), patch("builtins.print"):
+                local.main()
+
+        self.assertEqual([kind for kind, _ in events], ["command", "reconcile", "command", "audit", "wait"])
+        self.assertEqual(events[0][1], ("up", "-d", "--wait", "--wait-timeout", "180",
+                                        "broker-1", "broker-2", "broker-3"))
+        self.assertEqual(events[2][1][:5], ("up", "-d", "--remove-orphans", "--wait", "--wait-timeout"))
 
     def test_local_service_discovery_up_validates_overlay_and_keeps_it_for_cleanup(self):
         local = module("local")

@@ -489,6 +489,12 @@ def main():
                 env = setup["initialize"](env, STATE, run)
                 model = command(env, "--profile", "tools", "config", "--format", "json", **compose_options)
                 runpy.run_path(str(ROOT / "infra/local/network_policy.py"))["validate"](json.loads(model))
+            if PROFILE == "local" and args.broker:
+                # Dependents need the vhost, accounts, ACLs and three-member quorum queues
+                # before their own healthchecks can pass. Form and provision RabbitMQ first.
+                command(env, "up", "-d", "--wait", "--wait-timeout", "180",
+                        "broker-1", "broker-2", "broker-3", **compose_options, timeout=360)
+                reconcile_broker_cluster(env)
             (STATE / "Caddyfile").write_text(render_proxy(args.gateway_replicas or 2))
             up_args = ("up", "-d", "--remove-orphans", "--wait", "--wait-timeout", "180") if PROFILE == "local" else ("up", "-d")
             if PROFILE == "local":
@@ -497,7 +503,6 @@ def main():
                     **compose_options, timeout=360 if PROFILE == "local" else 180)
             if PROFILE == "local":
                 if args.broker:
-                    reconcile_broker_cluster(env)
                     upgrade_audit_store(env)
                 wait_local(env)
                 print(f"Ready {PROJECT}: {env['WEB_ORIGIN']} (local CA required in the browser)")
