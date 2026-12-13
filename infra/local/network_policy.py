@@ -22,10 +22,11 @@ GROUPS = {
     'gateway-ingress': {'proxy', 'gateway', 'gateway-2'},
     'presentation': {'gateway', 'gateway-2', 'web'},
     'default': {'gateway', 'gateway-2', 'core', 'live', 'chat', 'vod', 'notifications'},
-    'messaging': {'broker', 'core', 'live', 'chat', 'vod', 'notifications', 'media-recorder', 'broker-ops'},
-    'audit-messaging': {'audit', 'broker'},
+    'messaging': {'broker-lb', 'core', 'live', 'chat', 'vod', 'notifications', 'media-recorder', 'broker-ops'},
+    'broker-cluster': {'broker-lb', 'broker-1', 'broker-2', 'broker-3'},
+    'audit-messaging': {'audit', 'broker-lb'},
     # ADR-032: the WAF relay reaches only the broker, never another producer's API.
-    'waf-messaging': {'waf-relay', 'broker'},
+    'waf-messaging': {'waf-relay', 'broker-lb'},
     'audit-query': {'core', 'audit'},
     'media': {'live', 'media-server', 'media-recorder', 'vod'},
     'smtp': {'notifications', 'mailpit'},
@@ -72,6 +73,10 @@ def validate(model):
             assert definition.get('internal') is True, f'{network}: requires internal isolation'
     for store, (network, _) in STORES.items():
         assert networks(services[store]) == {network}, f'{store}: datastore attached elsewhere'
+    for name in ('broker-1', 'broker-2', 'broker-3'):
+        assert networks(services[name]) == {'broker-cluster'}, f'{name}: RabbitMQ member must stay on the private cluster network'
+    assert networks(services['broker-lb']) == {'broker-cluster', 'messaging', 'audit-messaging', 'waf-messaging'}, \
+        'broker endpoint must connect the private cluster only to the established producer networks'
     if "discovery" in expected:
         for name in REGISTRY:
             assert networks(services[name]) == {'discovery'}, f'{name}: registry attached beyond discovery'
@@ -81,8 +86,8 @@ def validate(model):
     spool = {name for name, service in services.items()
              if any(v.get('type') == 'volume' and v.get('source') == 'waf-audit' for v in service.get('volumes', []))}
     assert spool == {'waf', 'waf-relay'}, f'waf-audit spool shared with {sorted(spool)}'
-    assert not (networks(services['gateway']) & networks(services['broker'])), 'Gateway reaches broker'
-    assert not (networks(services['web']) & networks(services['broker'])), 'SSR reaches broker'
+    assert not (networks(services['gateway']) & networks(services['broker-lb'])), 'Gateway reaches broker'
+    assert not (networks(services['web']) & networks(services['broker-lb'])), 'SSR reaches broker'
     # A common broker network would otherwise expose Audit HTTP to every producer.
     for name in {'web', 'proxy', 'gateway', 'gateway-2', 'chat', 'live', 'vod', 'notifications', 'media-recorder', 'waf-relay'}:
         assert not (networks(services[name]) & networks(services['audit'])), f'{name}: reaches private Auditor'

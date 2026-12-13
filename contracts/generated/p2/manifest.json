@@ -2,10 +2,10 @@
   "base": "contracts/p1.json",
   "sha256": {
     "events.json": "55eb4bf9fc19405e7670150bb3aea17e9242c3142bf6fc392db5300de43472a2",
-    "index.d.ts": "d7417eece4714f5197ee8addaa5157c35667faef9c45bc5953d69f26ebb54b2d",
+    "index.d.ts": "4e387fa51dd63fd407a5a06eb1ed623176323a63cd3bf10b0f828cdca9c800fc",
     "operations.json": "c4275c3181e834c057fcc0ec5a47c28a0dc30aeae96f80abf67624a8af7d16f9",
     "protocol-extensions.json": "f4ced1d55c7a20384ce99911c6db7a8829ee905043f5ab997968d10f57b54bbd",
-    "schema.json": "8b4e44a974b644138f86462eea6fc9fb9b8b68fef97bb93c9ab30b741575e4b1"
+    "schema.json": "5ee4d590bc516dc18cc52961c53d3505e68257495ed147e84ce0ff72d09c037d"
   },
   "source": "contracts/p2.json",
   "version": 2

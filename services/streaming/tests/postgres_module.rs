@@ -89,6 +89,7 @@ async fn config(pool: &PgPool, seed: u8) -> Result<(), TestError> {
 }
 fn authorization(seed: u8) -> AuthorizeIngestCommand {
     AuthorizeIngestCommand {
+        media_node_id: None,
         expected_stream_id: None,
         ingest_attempt_id: Uuid::new_v4(),
         stream_key_hash: [seed; 32],

@@ -29,19 +29,19 @@ Como broadcaster, quiero emitir una señal audiovisual desde mi canal; como espe
 
 ### Dentro de P1
 
-- El propietario prepara título y categoría requeridos y hasta cinco etiquetas opcionales; RTMP válido inicia automáticamente la sesión.
+- El propietario prepara título y categoría requeridos y hasta cinco etiquetas opcionales. Una publicación RTMP válida inicia automáticamente la sesión. El servidor RTMPS publicado en el Estudio permanece fijo entre emisiones.
 
-- Cada canal tiene una configuración persistente `streamId`; se reutiliza al terminar una emisión. Cada conexión RTMP aceptada abre una sesión con `sessionId` nuevo.
+- Cada canal tiene una configuración persistente `streamId` que se reutiliza al terminar una emisión. Una publicación nueva abre una sesión con `sessionId` nuevo. Una reconexión válida dentro de la gracia conserva ese identificador.
 
 - Cada emisión nueva incrementa `streamGeneration` monotónica por `streamId`; reconexión dentro de gracia reutiliza `sessionId`/generación y crea sourceGeneration nueva.
 
 - Crear y editar metadata tanto OFFLINE como LIVE; crear la configuración entrega una clave privada RTMP una vez y se puede rotar solo estando OFFLINE. Para OBS, el estudio entrega servidor base sin credenciales y únicamente la clave opaca `sk_...` como clave de retransmisión, sin streamId ni parámetros de usuario/contraseña; se usa Servicio: Personalizado con «Usar autenticación» desactivado. Streaming identifica la emisión por el hash único de la clave. El secreto permanece en memoria, no se persiste en texto claro ni aparece en logs del motor, HLS público o eventos, y conserva la entrega única/rotación existente.
 
-- Máximo una sesión no terminada por canal y cinco en plataforma contando PREPARING, LIVE y RECONNECT_GRACE; ENDED libera el slot.
+- Máximo una sesión no terminada por canal y un límite configurable de plataforma de cinco por defecto. PREPARING, LIVE y RECONNECT_GRACE ocupan cupo. ENDED lo libera.
 
 - LIVE solo tras confirmación de medio reproducible; HLS para playback anónimo.
 
-- Media produce vistas previas JPEG de emisiones LIVE/PLAYABLE en `/hls/{sessionId}/preview.jpg`: fotograma 640×360, hasta 512 KiB, renovado como máximo una vez cada 15 s por fuente. El adaptador reutiliza la lectura HLS validada y FFmpeg con plazo de 2 s; guarda como máximo cinco imágenes en memoria durante 45 s, ligadas al publisher vigente. GET solo lee esa caché, no ejecuta FFmpeg, no persiste vídeo y no crea leases. ENDED responde 410; ausencia, caducidad o señal no reproducible responde 503. Fallar la captura no cambia estado LIVE ni interrumpe ingest/playback.
+- Media produce vistas previas JPEG de emisiones LIVE/PLAYABLE en `/hls/{sessionId}/preview.jpg`: fotograma 640×360, hasta 512 KiB, renovado en segundo plano por fuente. El adaptador reutiliza la lectura HLS validada y FFmpeg con plazo de 2 s; guarda una imagen por sesión activa durante hasta tres segundos, ligada al publisher vigente. GET solo lee esa caché, no ejecuta FFmpeg, no persiste vídeo y no crea leases. ENDED responde 410; ausencia, caducidad o señal no reproducible responde 503. Fallar la captura no cambia estado LIVE ni interrumpe ingest/playback.
 
 - Desconexión: mantener la sesión/chat por 30 s; reconexión en ventana conserva sessionId; al expirar se finaliza y luego se crea nueva sesión.
 
@@ -81,7 +81,7 @@ Como broadcaster, quiero emitir una señal audiovisual desde mi canal; como espe
 
 - CA-01 — RTMP válido sin título o categoría no obtiene sesión; metadata completa inicia PREPARING y solo medio reproducible pasa a LIVE/PLAYABLE. Si no logra playback dentro de 30 s desde la autorización RTMP, pasa a ENDED/OFFLINE y libera el slot. Reintento de la misma autorización con ingestAttemptId devuelve sessionId/generaciones originales sin reservar otro slot.
 
-- CA-02 — intento de segunda fuente en un canal con una sesión PREPARING, LIVE o RECONNECT_GRACE se rechaza; nunca hay más de cinco sesiones no terminadas a nivel de plataforma.
+- CA-02 — intento de segunda fuente en un canal con una sesión PREPARING, LIVE o RECONNECT_GRACE se rechaza; la plataforma respeta el límite configurado de sesiones no terminadas, con cinco por defecto.
 
 - CA-03 — desde que el espectador solicita reproducir hasta el primer frame visible transcurren como máximo 5 s en el perfil de red/carga normal documentado por SPEC-13; el umbral es máximo, no percentil. Una pausa de cinco segundos no provoca error de reproducción; al reanudar se consume el búfer local disponible y, si se agotó o el punto pausado salió de la ventana HLS, se retoma desde una posición disponible de la señal.
 
@@ -105,7 +105,7 @@ Como broadcaster, quiero emitir una señal audiovisual desde mi canal; como espe
 
 Streaming es servicio Rust independiente según ADR-005. Posee StreamConfig/streamId, claves de ingesta, StreamSession/sessionId, cupos, reloj, generaciones, leases y versiones en PostgreSQL privado con pooling. Core conserva Cuentas, Canales, Catálogo y Discovery. Para cada comando protegido Streaming solicita un contexto Core nuevo con identidad, propiedad y validación tipada/activa de categoría/tags presentes; usa IDs opacos y snapshots de labels/tombstones, sin FK entre bases ni permiso cacheado. Una autorización en vuelo tiene presupuesto acotado explícito en contratos.
 
-P1 usa tres contenedores: PostgreSQL, MediaMTX y Streaming con adaptador técnico en el mismo runtime Tokio (ADR-011). El adaptador conserva base/rol y repositorio separados; comparte fallo/reinicio con Streaming. Los contratos técnicos internos usan HTTP loopback autenticado en desarrollo; el perfil persistente SPEC-13/ADR-014 usa HTTPS autenticado con CA explícita, sin contenedor adicional. MediaMTX transporta RTMP/LL-HLS; el adaptador Rust autoriza ingest y envía callbacks idempotentes con ACK durable, eventId/sourceGeneration y path HLS validado. Streaming verifica manifiesto/segmento y frame antes de LIVE. Stop confirma ENDED inmediatamente y ordena cortar la fuente. Cupos cinco global/uno por canal se reservan atómicamente en SQL.
+P1 usa tres contenedores: PostgreSQL, MediaMTX y Streaming con adaptador técnico en el mismo runtime Tokio (ADR-011). El adaptador conserva base/rol y repositorio separados; comparte fallo/reinicio con Streaming. Los contratos técnicos internos usan HTTP loopback autenticado en desarrollo; el perfil persistente SPEC-13/ADR-014 usa HTTPS autenticado con CA explícita, sin contenedor adicional. MediaMTX transporta RTMP/LL-HLS; el adaptador Rust autoriza ingest y envía callbacks idempotentes con ACK durable, eventId/sourceGeneration y path HLS validado. Streaming verifica manifiesto/segmento y frame antes de LIVE. Stop confirma ENDED inmediatamente y ordena cortar la fuente. Los cupos global y por canal se reservan atómicamente en SQL.
 
 El mismo commit conserva eventos de sesión para Chat y snapshots públicos para la proyección Discovery, con entregas independientes por consumidor. Discovery aplica en Core y combina con datos públicos locales; sus filas no autorizan comandos ni mensajes. Timeline se calcula al leer/contextualizar cada envío; no se replica como muestra periódica. Claves, secretos y datos de identidad privada nunca viajan en eventos.
 
@@ -117,7 +117,7 @@ Core publica contexto de owner/catálogo y recibe snapshots públicos en inbox; 
 
 ## 9. Decisiones y preguntas abiertas
 
-**Decisiones:** un streamId/configuración persistente por canal; nueva sessionId por emisión; RTMP/HLS, LIVE solo al confirmar playback, auto-start tras metadata, PREPARING máximo 30 s, máximo cinco sesiones no terminadas, estado/disponibilidad separados, gracia 30 s, lease por player/expiración 30 s; máximo 5 s al primer frame según RNF-012. Rust/SQLx/PostgreSQL y MediaMTX/LL-HLS aceptados en ADR-005.
+**Decisiones:** un streamId/configuración persistente por canal; nueva sessionId por emisión; RTMP/HLS, LIVE solo al confirmar playback, auto-start tras metadata, PREPARING máximo 30 s, cinco sesiones no terminadas por defecto, estado/disponibilidad separados, gracia 30 s, lease por player/expiración 30 s; máximo 5 s al primer frame según RNF-012. Rust/SQLx/PostgreSQL y MediaMTX/LL-HLS aceptados en ADR-005.
 
 **Abierto:** no hay preguntas de producto bloqueantes. ADR-005 fija la frontera y tecnología. La entrega durable y capacidad DLQ del adaptador se definen en la [ADR de callbacks Media](../../services/streaming/docs/adr/0001-media-callback-delivery.md); la aceptación de recuperación y latencia se rige por los criterios de esta SPEC y SPEC-13.
 
@@ -139,3 +139,15 @@ quinto stream y la exposición de claves de emisión.
 
 La entrega se limita a las capacidades de P1. Las opciones de calidad, VOD y subtítulos
 requieren trabajo en fases posteriores.
+
+## Perfil de varios orígenes C5
+
+Un balanceador TCP recibe todas las conexiones RTMPS por la misma URL. Streaming
+admite la publicación en el origen autenticado si dispone de cupo. HLS y fin de
+emisión usan la asignación de la generación vigente. Si OBS reconecta a otro origen
+en la ventana de gracia, conserva el `sessionId` y reclama una generación de fuente
+nueva con cupo en ese origen. Drenar un origen detiene las admisiones y deja las
+conexiones establecidas hasta su cierre. El caso de aceptación abre seis publicaciones
+con una sola URL, verifica HLS y reconexión cruzada, y reproduce en VOD la grabación
+del nodo adicional.
+Consulta [ADR-037](../adr/ADR-037-origenes-mediamtx.md) y el [perfil Kubernetes](../../infra/media/origin-pool/README.md).

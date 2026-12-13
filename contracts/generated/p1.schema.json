@@ -807,6 +807,7 @@
       ],
       "properties": {
         "ingestAttemptId": {"format": "uuid", "type": "string"},
+        "mediaNodeId": {"maxLength": 128, "minLength": 1, "pattern": "^[A-Za-z0-9_-]+$", "type": "string"},
         "streamId": {"maxLength": 128, "minLength": 1, "pattern": "^[A-Za-z0-9_-]+$", "type": "string"},
         "streamKey": {"maxLength": 4096, "minLength": 1, "type": "string"}
       },
@@ -955,6 +956,41 @@
       "examples": [{}],
       "properties": {},
       "required": [],
+      "type": "object"
+    },
+    "MediaOriginAcceptance": {
+      "additionalProperties": false,
+      "examples": [{"accepting": false}],
+      "properties": {"accepting": {"type": "boolean"}},
+      "required": ["accepting"],
+      "type": "object"
+    },
+    "MediaOriginCapacity": {
+      "additionalProperties": false,
+      "examples": [
+        {
+          "maxSessions": 10,
+          "origins": [{"accepting": true, "active": 4, "capacity": 5, "id": "media-origin-0", "ready": true}]
+        }
+      ],
+      "properties": {
+        "maxSessions": {"maximum": 100, "minimum": 1, "type": "integer"},
+        "origins": {"items": {"$ref": "#/$defs/MediaOriginStatus"}, "maxItems": 32, "type": "array"}
+      },
+      "required": ["maxSessions", "origins"],
+      "type": "object"
+    },
+    "MediaOriginStatus": {
+      "additionalProperties": false,
+      "examples": [{"accepting": false, "active": 0, "capacity": 5, "id": "media-origin-1", "ready": true}],
+      "properties": {
+        "accepting": {"type": "boolean"},
+        "active": {"minimum": 0, "type": "integer"},
+        "capacity": {"maximum": 100, "minimum": 1, "type": "integer"},
+        "id": {"maxLength": 128, "minLength": 1, "pattern": "^[A-Za-z0-9_-]+$", "type": "string"},
+        "ready": {"type": "boolean"}
+      },
+      "required": ["id", "capacity", "active", "ready", "accepting"],
       "type": "object"
     },
     "MediaPath": {

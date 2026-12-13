@@ -1,6 +1,7 @@
 package main
 
 import (
+	"crypto/tls"
 	"fmt"
 	"io"
 	"log"
@@ -80,6 +81,22 @@ func (t proxyTransport) RoundTrip(r *http.Request) (*http.Response, error) {
 	return t.commands.RoundTrip(r)
 }
 
+func newProxyTransport() proxyTransport {
+	reads := http.DefaultTransport.(*http.Transport).Clone()
+	reads.Proxy = nil
+	reads.Protocols = new(http.Protocols)
+	reads.Protocols.SetHTTP1(true) // WebSocket uses HTTP/1.1 Upgrade on the internal connection.
+	if reads.TLSClientConfig == nil {
+		reads.TLSClientConfig = &tls.Config{}
+	}
+	// The default transport can already have advertised HTTP/2 in its cloned TLS configuration.
+	reads.TLSClientConfig.NextProtos = []string{"http/1.1"}
+	reads.ResponseHeaderTimeout = 10 * time.Second
+	commands := reads.Clone()
+	commands.DisableKeepAlives = true
+	return proxyTransport{reads: reads, commands: commands}
+}
+
 func (g gateway) ingress(screens http.Handler, targets map[string]string, origin, instance string, logs io.Writer) (http.Handler, error) {
 	public, err := url.Parse(origin)
 	if err != nil || !validOrigin(public) {
@@ -90,14 +107,7 @@ func (g gateway) ingress(screens http.Handler, targets map[string]string, origin
 		(spare != "" && (public.Scheme != "https" || targets["web"] == "" || targets["web"] == spare)) {
 		return nil, fmt.Errorf("SSR reserve requires two different HTTPS origins and a selector file")
 	}
-	reads := http.DefaultTransport.(*http.Transport).Clone()
-	reads.Proxy = nil
-	reads.Protocols = new(http.Protocols)
-	reads.Protocols.SetHTTP1(true) // WebSocket uses HTTP/1.1 Upgrade on the internal connection.
-	reads.ResponseHeaderTimeout = 10 * time.Second
-	commands := reads.Clone()
-	commands.DisableKeepAlives = true
-	transport := proxyTransport{reads: reads, commands: commands}
+	transport := newProxyTransport()
 	backends := make(map[string]http.Handler, len(targets))
 	for name, address := range targets {
 		target, err := url.Parse(address)

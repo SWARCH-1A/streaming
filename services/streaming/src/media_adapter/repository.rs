@@ -12,6 +12,7 @@ pub(super) struct MediaRepository {
 #[derive(Clone, FromRow)]
 pub(super) struct Source {
     pub publisher_id: Uuid,
+    pub media_node_id: Option<String>,
     pub stream_id: String,
     pub session_id: String,
     pub stream_generation: i64,
@@ -46,27 +47,28 @@ impl MediaRepository {
         id: Uuid,
         hash: &[u8],
         authorization: &IngestAuthorization,
+        media_node_id: Option<&str>,
     ) -> Result<(), sqlx::Error> {
-        sqlx::query("INSERT INTO media_sources (publisher_id,stream_id,session_id,stream_generation,source_generation,ingest_path,request_hash) VALUES ($1,$2,$3,$4,$5,$6,$7) ON CONFLICT (publisher_id) DO NOTHING")
+        sqlx::query("INSERT INTO media_sources (publisher_id,stream_id,session_id,stream_generation,source_generation,ingest_path,request_hash,media_node_id) VALUES ($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT (publisher_id) DO NOTHING")
             .bind(id).bind(authorization.stream_id.as_str()).bind(authorization.session_id.as_str())
             .bind(authorization.stream_generation).bind(authorization.source_generation)
-            .bind(format!("live/{}", authorization.stream_id.as_str())).bind(hash)
+            .bind(format!("live/{}", authorization.stream_id.as_str())).bind(hash).bind(media_node_id)
             .execute(&self.pool).await?;
         Ok(())
     }
     pub async fn source(&self, id: Uuid) -> Result<Option<Source>, sqlx::Error> {
-        sqlx::query_as("SELECT publisher_id,stream_id,session_id,stream_generation,source_generation,ingest_path,request_hash,created_at,connected_at,playback_at,lost_at,retired_at FROM media_sources WHERE publisher_id=$1")
+        sqlx::query_as("SELECT publisher_id,media_node_id,stream_id,session_id,stream_generation,source_generation,ingest_path,request_hash,created_at,connected_at,playback_at,lost_at,retired_at FROM media_sources WHERE publisher_id=$1")
             .bind(id)
             .fetch_optional(&self.pool)
             .await
     }
     pub async fn binding(&self, session: &str) -> Result<Option<Source>, sqlx::Error> {
-        sqlx::query_as("SELECT publisher_id,stream_id,session_id,stream_generation,source_generation,ingest_path,request_hash,created_at,connected_at,playback_at,lost_at,retired_at FROM media_sources WHERE session_id=$1 ORDER BY source_generation DESC LIMIT 1")
+        sqlx::query_as("SELECT publisher_id,media_node_id,stream_id,session_id,stream_generation,source_generation,ingest_path,request_hash,created_at,connected_at,playback_at,lost_at,retired_at FROM media_sources WHERE session_id=$1 ORDER BY source_generation DESC LIMIT 1")
             .bind(session).fetch_optional(&self.pool).await
     }
     pub async fn active_sources(&self) -> Result<Vec<Source>, sqlx::Error> {
         sqlx::query_as(
-            "SELECT publisher_id,stream_id,session_id,stream_generation,source_generation,ingest_path,request_hash,created_at,connected_at,playback_at,lost_at,retired_at FROM media_sources WHERE retired_at IS NULL ORDER BY created_at LIMIT 100",
+            "SELECT publisher_id,media_node_id,stream_id,session_id,stream_generation,source_generation,ingest_path,request_hash,created_at,connected_at,playback_at,lost_at,retired_at FROM media_sources WHERE retired_at IS NULL ORDER BY created_at",
         )
         .fetch_all(&self.pool)
         .await

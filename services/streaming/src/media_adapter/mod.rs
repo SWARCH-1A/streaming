@@ -23,6 +23,8 @@ pub(crate) struct MediaState {
     config: MediaConfig,
     repository: MediaRepository,
     client: Client,
+    origin_probe_failures:
+        std::sync::Mutex<std::collections::HashMap<uuid::Uuid, std::time::Instant>>,
     previews: std::sync::RwLock<std::collections::HashMap<String, previews::Preview>>,
 }
 
@@ -102,6 +104,7 @@ async fn serve_inner(stopped: watch::Receiver<bool>) -> Result<(), MediaError> {
         config,
         repository: MediaRepository::new(pool),
         previews: Default::default(),
+        origin_probe_failures: Default::default(),
     });
     let (shutdown, worker_stopped) = watch::channel(false);
     let worker = tokio::spawn(workers::run(Arc::clone(&state), worker_stopped));

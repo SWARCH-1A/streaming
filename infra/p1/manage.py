@@ -324,14 +324,13 @@ def command(env, *args, s3=False, broker=None, discovery=False, timeout=180):
         # Containers keep a replaced web.crt through their bind mount; its fingerprint (a label in
         # compose.yaml) makes Compose recreate web, proxy and waf after lan reissues it.
         env = {**env, "WEB_CERT_SHA256": hashlib.sha256(certificate.read_bytes()).hexdigest()}
-    definitions = STATE / "broker-definitions.json"
-    if PROFILE == "local" and definitions.exists():
-        # RabbitMQ imports users, ACL and queues only at boot: new definitions recreate the broker.
-        env = {**env, "BROKER_DEFINITIONS_SHA256": hashlib.sha256(definitions.read_bytes()).hexdigest()}
     cmd = ["docker","compose","--env-file",str(STATE / "environment.env"),"-p",PROJECT,"-f",str(compose)]
     if broker:
         if PROFILE != "local": raise RuntimeError("The broker overlay currently targets the root local profile")
         if not env.get("BROKER_STREAMING_PASSWORD"): raise RuntimeError("Run python3 infra/local/dev.py init first")
+        definitions = STATE / "broker-definitions.json"
+        if definitions.is_file():
+            env = {**env, "BROKER_DEFINITIONS_SHA256": hashlib.sha256(definitions.read_bytes()).hexdigest()}
         cmd += ["-f",str(ROOT / "infra/broker/compose.yaml"),"-f",str(ROOT / "infra/audit/compose.yaml")]
     if discovery:
         cmd += ["-f", str(ROOT / "infra/local/compose.service-discovery.yaml")]
@@ -354,6 +353,44 @@ END $$;"""
 def upgrade_audit_store(env):
     command(env, "exec", "-T", "audit-db", "psql", "-v", "ON_ERROR_STOP=1", "-q", "-U", "audit_owner", "-d", "audit",
             "-c", AUDIT_UPGRADE, broker=True)
+
+
+def reconcile_broker_cluster(env, timeout=150):
+    """Wait for three persistent nodes, import the current topology, and heal queue membership."""
+    required = ("rabbit@broker", "rabbit@broker-2", "rabbit@broker-3")
+
+    def broker_cli(*args):
+        return command(env, "exec", "-T", "--user", "rabbitmq", "broker-1", *args,
+                       broker=True, timeout=120)
+
+    deadline = time.monotonic() + timeout
+    last = ""
+    while time.monotonic() < deadline:
+        try:
+            last = broker_cli("rabbitmq-diagnostics", "-q", "cluster_status")
+            running = last.split("Running Nodes", 1)[1] if "Running Nodes" in last else ""
+            running = re.split(r"\n\s*(?:Versions|Maintenance status|Feature flags|Cluster uptime)", running, maxsplit=1)[0]
+            if set(required).issubset(re.findall(r"rabbit@[A-Za-z0-9._-]+", running)):
+                break
+        except RuntimeError:
+            pass
+        time.sleep(2)
+    else:
+        raise RuntimeError("RabbitMQ did not form the three-node cluster; inspect private Compose diagnostics")
+
+    # Existing installations keep their original node/volume. Import after the peers have joined so
+    # new quorum queues are born with three members, then add replicas to queues created on one node.
+    broker_cli("rabbitmqctl", "import_definitions", "/run/secrets/broker-definitions.json")
+    for node in required[1:]:
+        broker_cli("rabbitmq-queues", "grow", node, "all", "--vhost-pattern", "^streaming-p2$")
+
+    raw = broker_cli("rabbitmqctl", "-q", "list_queues", "-p", "streaming-p2", "name", "type", "leader", "members", "--formatter", "json")
+    try:
+        queues = json.loads(raw)
+    except json.JSONDecodeError as exc:
+        raise RuntimeError("Could not verify RabbitMQ quorum membership") from exc
+    if not queues or any(q.get("type") != "quorum" or not q.get("leader") or len(q.get("members", [])) != 3 for q in queues):
+        raise RuntimeError("RabbitMQ queues are not all healthy three-member quorum queues")
 
 
 def wait_local(env, timeout=180):
@@ -460,6 +497,7 @@ def main():
                     **compose_options, timeout=360 if PROFILE == "local" else 180)
             if PROFILE == "local":
                 if args.broker:
+                    reconcile_broker_cluster(env)
                     upgrade_audit_store(env)
                 wait_local(env)
                 print(f"Ready {PROJECT}: {env['WEB_ORIGIN']} (local CA required in the browser)")

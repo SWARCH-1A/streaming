@@ -19,7 +19,7 @@ pub(super) struct Preview {
     pub publisher: uuid::Uuid,
 }
 
-// At most five active P1 streams. HTTP reads never start an encoder or create viewer leases.
+// HTTP reads never start an encoder or create viewer leases.
 pub(super) async fn run(state: Arc<MediaState>, mut shutdown: watch::Receiver<bool>) {
     let mut interval = tokio::time::interval(Duration::from_millis(500));
     interval.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
@@ -39,7 +39,6 @@ pub(super) async fn run(state: Arc<MediaState>, mut shutdown: watch::Receiver<bo
                     })
                 })
             })
-            .take(5)
             .cloned()
             .collect();
         let capture_state = Arc::clone(&state);
@@ -61,9 +60,7 @@ pub(super) async fn run(state: Arc<MediaState>, mut shutdown: watch::Receiver<bo
             }
             if let Ok(mut cache) = state.previews.write() {
                 cache.retain(|_, value| value.captured.elapsed() < Duration::from_secs(3));
-                if cache.len() < 5 || cache.contains_key(&source.session_id) {
-                    cache.insert(source.session_id.clone(), preview);
-                }
+                cache.insert(source.session_id.clone(), preview);
             }
         }
         if let Ok(mut cache) = state.previews.write() {
@@ -86,7 +83,7 @@ async fn capture(state: &MediaState, source: &Source) -> Result<Preview, ()> {
     }
     let path = state.source_path(source).await?.ok_or(())?;
     let mut url =
-        Url::parse(&format!("{}/{}/index.m3u8", state.config.hls_url, path)).map_err(|_| ())?;
+        Url::parse(&format!("{}/{}/index.m3u8", state.hls_url(source)?, path)).map_err(|_| ())?;
     let mut playlist = manifest(state, url.clone()).await?;
     if let Some(variant) = find_variant_uri(&playlist) {
         url = resolve_reference(&url, variant, ".m3u8").ok_or(())?;

@@ -56,7 +56,7 @@ async fn durable_media_observations_dedupe_and_do_not_revive_a_lost_source() -> 
         source_generation: 1,
     };
     repository
-        .save_source(publisher, &[1; 32], &authorization)
+        .save_source(publisher, &[1; 32], &authorization, None)
         .await?;
     let source = repository.source(publisher).await?.ok_or("source")?;
     repository.observe(&source, "source-connected").await?;
@@ -80,7 +80,9 @@ async fn durable_media_observations_dedupe_and_do_not_revive_a_lost_source() -> 
         source_generation: 2,
         ..authorization
     };
-    repository.save_source(second, &[2; 32], &next).await?;
+    repository
+        .save_source(second, &[2; 32], &next, None)
+        .await?;
     let source = repository.source(second).await?.ok_or("second source")?;
     repository.observe(&source, "source-connected").await?;
     repository.observe(&source, "source-lost").await?;
@@ -103,7 +105,7 @@ async fn expired_media_claim_cannot_ack_after_waiting_for_a_row_lock() -> Result
         source_generation: 1,
     };
     repository
-        .save_source(publisher, &[1; 32], &authorization)
+        .save_source(publisher, &[1; 32], &authorization, None)
         .await?;
     let source = repository.source(publisher).await?.ok_or("source")?;
     repository.observe(&source, "source-connected").await?;
@@ -145,6 +147,7 @@ async fn media_dead_letter_redrive_preserves_event_and_manual_close_does_not_ack
                 stream_generation: 1,
                 source_generation: 1,
             },
+            None,
         )
         .await?;
     let source = repository.source(publisher).await?.ok_or("source")?;
@@ -265,6 +268,7 @@ fn media_state(pool: PgPool, server: &TestServer) -> Result<super::MediaState, T
     Ok(super::MediaState {
         repository: MediaRepository::new(pool),
         previews: Default::default(),
+        origin_probe_failures: Default::default(),
         client: reqwest::Client::builder()
             .timeout(Duration::from_millis(200))
             .build()?,
@@ -283,6 +287,8 @@ fn media_state(pool: PgPool, server: &TestServer) -> Result<super::MediaState, T
             hls_url: server.url.clone(),
             hls_secret: "fixture".into(),
             auth_header: "fixture".into(),
+            origins: Vec::new(),
+            origin_auth_headers: Default::default(),
             max_open_dead_letters: 10000,
             recording_enabled: false,
         },
@@ -292,6 +298,7 @@ fn media_state(pool: PgPool, server: &TestServer) -> Result<super::MediaState, T
 #[test]
 fn native_recording_binding_is_private_and_uses_public_session_generation() {
     let source = super::repository::Source {
+        media_node_id: None,
         publisher_id: Uuid::new_v4(),
         stream_id: StreamId::new().as_str().to_owned(),
         session_id: SessionId::new().as_str().to_owned(),
@@ -356,8 +363,13 @@ async fn rtmps_publisher_is_found_and_kicked_after_rtmp_collection_returns_404()
     let pool = PgPoolOptions::new().connect_lazy("postgres://unused:unused@localhost/unused")?;
     let state = media_state(pool, &engine)?;
     let id = Uuid::new_v4();
-    assert!(state.publisher_exists(id).await.is_ok_and(|exists| exists));
-    assert!(state.kick(id).await.is_ok());
+    assert!(
+        state
+            .publisher_exists(id, None)
+            .await
+            .is_ok_and(|exists| exists)
+    );
+    assert!(state.kick(id, None).await.is_ok());
     assert_eq!(kicks.load(Ordering::Relaxed), 1);
     Ok(())
 }
@@ -382,7 +394,7 @@ async fn public_hls_waits_for_playable_while_private_reconnect_probe_can_read()
     let previous = Uuid::new_v4();
     state
         .repository
-        .save_source(previous, &[1; 32], &authorization)
+        .save_source(previous, &[1; 32], &authorization, None)
         .await?;
     let old_source = state
         .repository
@@ -402,6 +414,7 @@ async fn public_hls_waits_for_playable_while_private_reconnect_probe_can_read()
             publisher,
             Sha256::digest(FIXTURE_KEY.as_bytes()).as_slice(),
             &reconnect,
+            None,
         )
         .await?;
     let source = state.repository.source(publisher).await?.ok_or("source")?;
@@ -513,6 +526,7 @@ async fn control_api_faults_do_not_record_loss_or_retire_a_connected_publisher()
                 stream_generation: 1,
                 source_generation: 1,
             },
+            None,
         )
         .await?;
     let source = state.repository.source(publisher).await?.ok_or("source")?;
@@ -589,7 +603,7 @@ async fn previews_are_cached_public_images_bound_to_the_active_publisher() -> Re
     };
     state
         .repository
-        .save_source(publisher, &[1; 32], &authorization)
+        .save_source(publisher, &[1; 32], &authorization, None)
         .await?;
     let hls = serve(super::handlers::hls_router(Arc::clone(&state))).await?;
     let url = format!(

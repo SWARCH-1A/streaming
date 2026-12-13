@@ -206,3 +206,11 @@ La imagen MediaMTX fijada incluye inventario durable y cierre sincrónico por ge
 volumen usa sesión/generación, sin claves de ingesta. La captura H264/AAC de una calidad conserva
 el último archivo; SIGKILL sin sello no publica por ENDED. Las cuatro calidades reales y su
 aceptación audiovisual siguen en P2-08. Ver [ADR-022](../../docs/adr/ADR-022-vod-go-postgresql-minio.md).
+
+## Orígenes de ingesta en C5
+
+`STREAMING_MAX_LIVE_SESSIONS` configura el cupo global entre 1 y 100, con cinco por
+defecto. El perfil `STREAMING_MEDIA_ORIGINS` asigna cada generación al origen
+autenticado al publicar. El Estudio muestra siempre `STREAMING_RTMP_INGEST_BASE_URL`.
+La [guía Kubernetes](../../infra/media/origin-pool/README.md) incluye una entrada RTMPS,
+HAProxy, TLS, almacenamiento y escalado con drenaje.

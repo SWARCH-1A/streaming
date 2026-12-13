@@ -46,7 +46,7 @@ services:
     depends_on:
       audit-db:
         condition: service_healthy
-      broker:
+      broker-lb:
         condition: service_healthy
     restart: unless-stopped
   # ADR-032: publishes WAF blocks as security.audit.waf.v1. It shares only the spool volume with the
@@ -69,10 +69,10 @@ services:
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
     depends_on:
-      broker:
+      broker-lb:
         condition: service_healthy
     restart: unless-stopped
-  broker:
+  broker-lb:
     networks:
       audit-messaging: {}
       waf-messaging: {}

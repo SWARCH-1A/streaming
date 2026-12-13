@@ -222,7 +222,7 @@ class Profiles(unittest.TestCase):
                 local.command(env, "up")
         self.assertEqual(len(set(seen)), 2)
         broker = (local.ROOT / "infra/broker/compose.yaml").read_text()
-        service = broker.split("\n  broker:\n", 1)[1].split("\n  broker-ops:\n", 1)[0]
+        service = broker.split("\n  broker-1:\n", 1)[1].split("\n  broker-2:\n", 1)[0]
         self.assertIn("streaming.broker-definitions: ${BROKER_DEFINITIONS_SHA256:-}", service)
 
     def test_audit_store_upgrade_runs_as_owner_and_is_idempotent(self):
@@ -265,6 +265,8 @@ class Profiles(unittest.TestCase):
                     patch.object(local, "environment", return_value=env), \
                     patch.object(local, "render_proxy", return_value="fixture proxy"), \
                     patch.object(local, "wait_local") as ready, \
+                    patch.object(local, "reconcile_broker_cluster") as reconcile, \
+                    patch.object(local, "upgrade_audit_store") as audit_upgrade, \
                     patch.object(local, "command", return_value="") as command, \
                     patch("runpy.run_path", return_value={"initialize": bootstrap}) as load_initializer, \
                     patch("builtins.print"):
@@ -277,6 +279,8 @@ class Profiles(unittest.TestCase):
                 load_initializer.assert_any_call(str(local.ROOT / "infra/local/catalog_cache_config.py"))
                 bootstrap.assert_called_with(env, local.STATE, local.run)
                 ready.assert_called_once_with(env)
+                reconcile.assert_called_once_with(env)
+                audit_upgrade.assert_called_once_with(env)
                 command.assert_any_call(env, "--profile", "tools", "build", s3=False, broker=True, timeout=1800)
                 command.assert_any_call(env, "up", "-d", "--remove-orphans", "--wait", "--wait-timeout", "180",
                                         "--scale", "gateway-2=1", "--scale", "core=1", "--scale", "chat=1",
@@ -297,7 +301,8 @@ class Profiles(unittest.TestCase):
             validate = Mock()
             args = {"s3": False, "broker": True, "discovery": True}
             with patch.object(local, "environment", return_value=env), \
-                    patch.object(local, "wait_local"), patch.object(local, "upgrade_audit_store"), \
+                    patch.object(local, "wait_local"), patch.object(local, "reconcile_broker_cluster"), \
+                    patch.object(local, "upgrade_audit_store"), \
                     patch.object(local, "command", return_value="{}") as command, \
                     patch("runpy.run_path", side_effect=[{"initialize": provision}, {"validate": validate}]), \
                     patch("builtins.print"):

@@ -265,7 +265,7 @@ y una falla SQL devuelve GraphQL DISCOVERY_UNAVAILABLE/503 sin fallback local (A
 Streaming controla los estados PREPARING, LIVE, RECONNECT_GRACE y ENDED, y la disponibilidad
 PLAYABLE, RECONNECTING u OFFLINE. LIVE requiere HLS comprobado. PREPARING dura como máximo 30 s.
 
-El cupo se reserva atómicamente en SQL: una sesión por canal y cinco en toda la plataforma,
+El cupo se reserva atómicamente en SQL: una sesión por canal y cinco en toda la plataforma por defecto,
 contando PREPARING, LIVE y la gracia. La sexta solicitud recibe un rechazo controlado.
 Aunque P1 use una réplica Streaming, los temporizadores y callbacks pueden competir.
 Las transiciones se serializan con estado, generaciones y bloqueo o CAS SQL.
@@ -367,7 +367,7 @@ privada y verifica publisherId, hash y fuente antes de servir HLS. Playback púb
 HTTP por fila ni bytes de imagen en GraphQL. Media ofrece GET anónimo con `image/jpeg`,
 `Cache-Control: no-store`, resolución 640×360 y máximo 512 KiB. Un worker del adaptador captura
 un fotograma de HLS solo en LIVE/PLAYABLE, como máximo una vez cada 15 s por fuente. La caché
-es local en RAM, contiene hasta cinco imágenes, caduca a los 45 s y valida el publisher vigente.
+es local en RAM, contiene hasta una imagen por sesión activa, caduca a los tres segundos y valida el publisher vigente.
 La vista previa solo mantiene su caché de imágenes en RAM y no crea leases. La grabación VOD
 y sus trabajos usan su propio flujo de persistencia, independiente de esta captura.
 HTTP no dispara decodificación: 503 `PREVIEW_UNAVAILABLE` si falta una captura vigente o la señal
@@ -393,7 +393,7 @@ cada intento RTMP válido. Una
 clave válida reserva un cupo y crea (o reanuda dentro de RECONNECT_GRACE) un sessionId en PREPARING;
 Streaming asigna sourceGeneration monotónica por streamId y solo acepta eventos de la generación
 vigente. Clave inválida da `401 INVALID_STREAM_KEY`; otra fuente concurrente para el canal da `409
-CHANNEL_ALREADY_ACTIVE`; al alcanzar cinco sesiones reservadas da `409 LIVE_SESSION_LIMIT`. El body
+CHANNEL_ALREADY_ACTIVE`; al alcanzar el cupo global configurado da `409 LIVE_SESSION_LIMIT`. El body
 usa transporte interno autenticado y nunca se guarda en logs. Cada slot cuenta desde PREPARING hasta
 ENDED, incluyendo LIVE y RECONNECT_GRACE; al acabar PREPARING sin HLS en 30 s, Streaming finaliza la
 sesión y libera el cupo. Esto evita sesiones atascadas. `MediaSourceConnected` confirma conexión real

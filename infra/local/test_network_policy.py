@@ -61,6 +61,18 @@ class NetworkPolicy(unittest.TestCase):
             with self.subTest(service=service), self.assertRaises(AssertionError):
                 policy.validate(altered)
 
+    def test_rabbitmq_members_stay_private_behind_the_tls_endpoint(self):
+        services = self.model['services']
+        self.assertEqual(policy.networks(services['broker-lb']),
+                         {'broker-cluster', 'messaging', 'audit-messaging', 'waf-messaging'})
+        for name in ('broker-1', 'broker-2', 'broker-3'):
+            self.assertEqual(policy.networks(services[name]), {'broker-cluster'})
+            self.assertFalse(services[name].get('ports'))
+            altered = copy.deepcopy(self.model)
+            altered['services'][name]['networks']['messaging'] = {}
+            with self.subTest(node=name), self.assertRaises(AssertionError):
+                policy.validate(altered)
+
     def test_public_entry_reaches_only_the_reverse_proxy(self):
         # ADR-031: the WAF publishes the HTTPS entry and shares the edge zone only with Caddy.
         self.assertEqual(policy.networks(self.model['services']['waf']), {'edge'})
