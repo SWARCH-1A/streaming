@@ -21,7 +21,7 @@ services:
     networks:
       broker-cluster: {}
     healthcheck:
-      test: ["CMD", "gosu", "rabbitmq", "rabbitmq-diagnostics", "-q", "check_running"]
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "check_running"]
       interval: 10s
       timeout: 5s
       start_period: 30s
@@ -43,7 +43,7 @@ services:
     networks:
       broker-cluster: {}
     healthcheck:
-      test: ["CMD", "gosu", "rabbitmq", "rabbitmq-diagnostics", "-q", "check_running"]
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "check_running"]
       interval: 10s
       timeout: 5s
       start_period: 30s
@@ -65,7 +65,7 @@ services:
     networks:
       broker-cluster: {}
     healthcheck:
-      test: ["CMD", "gosu", "rabbitmq", "rabbitmq-diagnostics", "-q", "check_running"]
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "check_running"]
       interval: 10s
       timeout: 5s
       start_period: 30s
