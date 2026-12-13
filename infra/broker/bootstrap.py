@@ -10,6 +10,9 @@ import secrets
 def initialize(env, state, run):
     root = Path(__file__).resolve().parents[2]
     topology = runpy.run_path(str(root / "infra/broker/topology.py"))
+    env.setdefault("BROKER_ERLANG_COOKIE", secrets.token_urlsafe(48))
+    if not re.fullmatch(r"[A-Za-z0-9_-]{32,128}", env["BROKER_ERLANG_COOKIE"]):
+        raise RuntimeError("The RabbitMQ cluster cookie must be a URL-safe token of at least 32 characters")
     roles = ("streaming", "core", "chat", "vod", "notifications", "recovery-email", "audit", "waf", "operator")
     for role in roles:
         env.setdefault("BROKER_" + role.upper().replace("-", "_") + "_PASSWORD", secrets.token_urlsafe(36))
@@ -29,6 +32,7 @@ def initialize(env, state, run):
         os.chmod(state / name, 0o644)  # Individual read-only bind mounts; host parent is 0700.
     env_file = state / "environment.env"
     values = dict(line.split("=", 1) for line in env_file.read_text().splitlines())
+    values["BROKER_ERLANG_COOKIE"] = env["BROKER_ERLANG_COOKIE"]
     values.update({"BROKER_" + role.upper().replace("-", "_") + "_PASSWORD": env["BROKER_" + role.upper().replace("-", "_") + "_PASSWORD"] for role in roles})
     temporary = env_file.with_suffix(".broker.tmp")
     temporary.write_text("".join(f"{key}={value}\n" for key, value in sorted(values.items())))

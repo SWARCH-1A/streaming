@@ -1,26 +1,100 @@
 services:
-  broker:
-    networks:
-      messaging: {}
+  # Keep the established nodename and volume on the first member so an existing
+  # single-node installation can join the cluster without renaming its Mnesia DB.
+  broker-1:
+    user: rabbitmq
     image: rabbitmq:4.3.7-management@sha256:79fb281ef7e0a15e3c5e0e12e66e944cebbf14a129493ef464369abd2c48d01a
     hostname: broker
-    labels:
-      # Definitions load only at boot; their fingerprint (set by manage.py) recreates the broker on change.
-      streaming.broker-definitions: ${BROKER_DEFINITIONS_SHA256:-}
     environment:
       RABBITMQ_NODENAME: rabbit@broker
+      RABBITMQ_ERLANG_COOKIE: ${BROKER_ERLANG_COOKIE:?Run python3 infra/local/dev.py init}
+    labels:
+      # Definitions load only at boot; changing the fingerprint recreates this bootstrap node.
+      streaming.broker-definitions: ${BROKER_DEFINITIONS_SHA256:-}
     volumes:
       - broker-data:/var/lib/rabbitmq
-      - ./infra/broker/rabbitmq.conf:/etc/rabbitmq/rabbitmq.conf:ro
+      - ./infra/broker/rabbitmq-cluster.conf:/etc/rabbitmq/rabbitmq.conf:ro
       - ${P1_STATE}/broker-definitions.json:/run/secrets/broker-definitions.json:ro
       - ${P1_STATE}/broker.crt:/run/secrets/broker.crt:ro
       - ${P1_STATE}/broker.key:/run/secrets/broker.key:ro
       - ${P1_STATE}/ca.crt:/run/secrets/ca.crt:ro
+    networks:
+      broker-cluster: {}
     healthcheck:
-      test: ["CMD", "gosu", "rabbitmq", "rabbitmq-diagnostics", "-q", "check_running"]
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "check_running"]
       interval: 10s
       timeout: 5s
       start_period: 30s
+      retries: 12
+    restart: unless-stopped
+  broker-2:
+    user: rabbitmq
+    image: rabbitmq:4.3.7-management@sha256:79fb281ef7e0a15e3c5e0e12e66e944cebbf14a129493ef464369abd2c48d01a
+    hostname: broker-2
+    environment:
+      RABBITMQ_NODENAME: rabbit@broker-2
+      RABBITMQ_ERLANG_COOKIE: ${BROKER_ERLANG_COOKIE:?Run python3 infra/local/dev.py init}
+    volumes:
+      - broker-data-2:/var/lib/rabbitmq
+      - ./infra/broker/rabbitmq-cluster.conf:/etc/rabbitmq/rabbitmq.conf:ro
+      - ${P1_STATE}/broker.crt:/run/secrets/broker.crt:ro
+      - ${P1_STATE}/broker.key:/run/secrets/broker.key:ro
+      - ${P1_STATE}/ca.crt:/run/secrets/ca.crt:ro
+    networks:
+      broker-cluster: {}
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "check_running"]
+      interval: 10s
+      timeout: 5s
+      start_period: 30s
+      retries: 12
+    restart: unless-stopped
+  broker-3:
+    user: rabbitmq
+    image: rabbitmq:4.3.7-management@sha256:79fb281ef7e0a15e3c5e0e12e66e944cebbf14a129493ef464369abd2c48d01a
+    hostname: broker-3
+    environment:
+      RABBITMQ_NODENAME: rabbit@broker-3
+      RABBITMQ_ERLANG_COOKIE: ${BROKER_ERLANG_COOKIE:?Run python3 infra/local/dev.py init}
+    volumes:
+      - broker-data-3:/var/lib/rabbitmq
+      - ./infra/broker/rabbitmq-cluster.conf:/etc/rabbitmq/rabbitmq.conf:ro
+      - ${P1_STATE}/broker.crt:/run/secrets/broker.crt:ro
+      - ${P1_STATE}/broker.key:/run/secrets/broker.key:ro
+      - ${P1_STATE}/ca.crt:/run/secrets/ca.crt:ro
+    networks:
+      broker-cluster: {}
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "check_running"]
+      interval: 10s
+      timeout: 5s
+      start_period: 30s
+      retries: 12
+    restart: unless-stopped
+  # TLS passes through this private endpoint; a reconnect can land on any healthy node.
+  broker-lb:
+    image: haproxy:3.2-alpine
+    volumes:
+      - ./infra/broker/haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro
+    networks:
+      broker-cluster: {}
+      messaging:
+        aliases: [broker]
+      audit-messaging:
+        aliases: [broker]
+      waf-messaging:
+        aliases: [broker]
+    depends_on:
+      broker-1:
+        condition: service_healthy
+      broker-2:
+        condition: service_healthy
+      broker-3:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "nc -z 127.0.0.1 5671"]
+      interval: 5s
+      timeout: 3s
       retries: 12
     restart: unless-stopped
   core:
@@ -40,6 +114,9 @@ services:
       SPRING_RABBITMQ_SSL_TRUST_STORE_PASSWORD: changeit
       SPRING_RABBITMQ_SSL_TRUST_STORE_TYPE: PKCS12
       SPRING_RABBITMQ_DYNAMIC: "false"
+    depends_on:
+      broker-lb:
+        condition: service_healthy
   live:
     networks:
       messaging: {}
@@ -47,6 +124,9 @@ services:
       STREAMING_EVENTS_TRANSPORT: amqp
       STREAMING_BROKER_URL: amqps://streaming:${BROKER_STREAMING_PASSWORD:?Run python3 infra/local/dev.py init}@broker:5671/streaming-p2?heartbeat=30
       STREAMING_BROKER_CA_FILE: /run/secrets/ca.crt
+    depends_on:
+      broker-lb:
+        condition: service_healthy
   chat:
     networks:
       messaging: {}
@@ -54,6 +134,9 @@ services:
       CHAT_EVENTS_TRANSPORT: amqp
       CHAT_BROKER_URL: amqps://chat:${BROKER_CHAT_PASSWORD:?Run python3 infra/local/dev.py init}@broker:5671/streaming-p2?heartbeat=30
       CHAT_BROKER_CA_FILE: /run/secrets/ca.crt
+    depends_on:
+      broker-lb:
+        condition: service_healthy
   notifications:
     networks:
       messaging: {}
@@ -62,7 +145,7 @@ services:
       NOTIFICATIONS_RECOVERY_BROKER_URL: amqps://recovery-email:${BROKER_RECOVERY_EMAIL_PASSWORD:?Run python3 infra/local/dev.py init}@broker:5671/streaming-p2?heartbeat=30
       NOTIFICATIONS_RECOVERY_SERVICE_TOKEN: ${CORE_RECOVERY_SERVICE_TOKEN:?Run python3 infra/local/dev.py init}
     depends_on:
-      broker:
+      broker-lb:
         condition: service_healthy
   vod:
     networks:
@@ -71,13 +154,16 @@ services:
       VOD_BROKER_URL: amqps://vod:${BROKER_VOD_PASSWORD:?Run init}@broker:5671/streaming-p2?heartbeat=30
       VOD_BROKER_CA_FILE: /run/secrets/ca.crt
     depends_on:
-      broker:
+      broker-lb:
         condition: service_healthy
   media-recorder:
     networks:
       messaging: {}
     environment:
       RECORDER_BROKER_URL: amqps://streaming:${BROKER_STREAMING_PASSWORD:?Run init}@broker:5671/streaming-p2?heartbeat=30
+    depends_on:
+      broker-lb:
+        condition: service_healthy
   broker-ops:
     networks:
       messaging: {}
@@ -91,10 +177,15 @@ services:
       - ${P1_STATE}/ca.crt:/run/secrets/ca.crt:ro
       - broker-audit:/audit
 networks:
+  broker-cluster:
+    driver: bridge
+    internal: true
   messaging:
     driver: bridge
     internal: true
 
 volumes:
   broker-data:
+  broker-data-2:
+  broker-data-3:
   broker-audit:

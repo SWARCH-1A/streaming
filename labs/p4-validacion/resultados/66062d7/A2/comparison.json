@@ -1,0 +1,38 @@
+{
+  "rows": 27,
+  "inconsistent": 0,
+  "comparisons": [
+    {
+      "vus": 1,
+      "repeats": 3,
+      "sql_off": 1.0,
+      "sql_hot": 0.10256410256410256,
+      "reduction_percent": 89.74358974358975,
+      "target_50_percent": true
+    },
+    {
+      "vus": 3,
+      "repeats": 3,
+      "sql_off": 1.0,
+      "sql_hot": 0.039886039886039885,
+      "reduction_percent": 96.01139601139602,
+      "target_50_percent": true
+    },
+    {
+      "vus": 5,
+      "repeats": 3,
+      "sql_off": 1.0,
+      "sql_hot": 0.03389830508474576,
+      "reduction_percent": 96.61016949152543,
+      "target_50_percent": true
+    },
+    {
+      "vus": 10,
+      "repeats": 3,
+      "sql_off": 1.0,
+      "sql_hot": 0.02905982905982906,
+      "reduction_percent": 97.09401709401709,
+      "target_50_percent": true
+    }
+  ]
+}

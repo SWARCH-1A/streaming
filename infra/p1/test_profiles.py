@@ -222,7 +222,7 @@ class Profiles(unittest.TestCase):
                 local.command(env, "up")
         self.assertEqual(len(set(seen)), 2)
         broker = (local.ROOT / "infra/broker/compose.yaml").read_text()
-        service = broker.split("\n  broker:\n", 1)[1].split("\n  broker-ops:\n", 1)[0]
+        service = broker.split("\n  broker-1:\n", 1)[1].split("\n  broker-2:\n", 1)[0]
         self.assertIn("streaming.broker-definitions: ${BROKER_DEFINITIONS_SHA256:-}", service)
 
     def test_audit_store_upgrade_runs_as_owner_and_is_idempotent(self):
@@ -265,6 +265,8 @@ class Profiles(unittest.TestCase):
                     patch.object(local, "environment", return_value=env), \
                     patch.object(local, "render_proxy", return_value="fixture proxy"), \
                     patch.object(local, "wait_local") as ready, \
+                    patch.object(local, "reconcile_broker_cluster") as reconcile, \
+                    patch.object(local, "upgrade_audit_store") as audit_upgrade, \
                     patch.object(local, "command", return_value="") as command, \
                     patch("runpy.run_path", return_value={"initialize": bootstrap}) as load_initializer, \
                     patch("builtins.print"):
@@ -277,12 +279,46 @@ class Profiles(unittest.TestCase):
                 load_initializer.assert_any_call(str(local.ROOT / "infra/local/catalog_cache_config.py"))
                 bootstrap.assert_called_with(env, local.STATE, local.run)
                 ready.assert_called_once_with(env)
+                reconcile.assert_called_once_with(env)
+                audit_upgrade.assert_called_once_with(env)
                 command.assert_any_call(env, "--profile", "tools", "build", s3=False, broker=True, timeout=1800)
                 command.assert_any_call(env, "up", "-d", "--remove-orphans", "--wait", "--wait-timeout", "180",
                                         "--scale", "gateway-2=1", "--scale", "core=1", "--scale", "chat=1",
                                         s3=False, broker=True, timeout=360)
+                command.assert_any_call(env, "up", "-d", "--wait", "--wait-timeout", "180",
+                                        "broker-1", "broker-2", "broker-3",
+                                        s3=False, broker=True, timeout=360)
                 command.assert_any_call(env, "ps", s3=False, broker=True)
                 command.assert_any_call(env, "down", "--remove-orphans", s3=False, broker=True)
+
+    def test_local_up_provisions_broker_cluster_before_dependent_services(self):
+        local = module("local")
+        events = []
+        with tempfile.TemporaryDirectory() as directory:
+            local.HERE = Path(directory)
+            local.STATE = local.HERE / ".state-local"
+            local.STATE.mkdir()
+            env = {"P1_STATE": str(local.STATE), "WEB_ORIGIN": "https://localhost:3445"}
+
+            def command(_env, *args, **_kwargs):
+                events.append(("command", args))
+                return ""
+
+            with patch.object(local, "environment", return_value=env), \
+                    patch.object(local, "render_proxy", return_value="fixture proxy"), \
+                    patch.object(local, "command", side_effect=command), \
+                    patch.object(local, "reconcile_broker_cluster",
+                                 side_effect=lambda _env: events.append(("reconcile", None))), \
+                    patch.object(local, "upgrade_audit_store",
+                                 side_effect=lambda _env: events.append(("audit", None))), \
+                    patch.object(local, "wait_local", side_effect=lambda _env: events.append(("wait", None))), \
+                    patch("sys.argv", ["dev.py", "up"]), patch("builtins.print"):
+                local.main()
+
+        self.assertEqual([kind for kind, _ in events], ["command", "reconcile", "command", "audit", "wait"])
+        self.assertEqual(events[0][1], ("up", "-d", "--wait", "--wait-timeout", "180",
+                                        "broker-1", "broker-2", "broker-3"))
+        self.assertEqual(events[2][1][:5], ("up", "-d", "--remove-orphans", "--wait", "--wait-timeout"))
 
     def test_local_service_discovery_up_validates_overlay_and_keeps_it_for_cleanup(self):
         local = module("local")
@@ -297,7 +333,8 @@ class Profiles(unittest.TestCase):
             validate = Mock()
             args = {"s3": False, "broker": True, "discovery": True}
             with patch.object(local, "environment", return_value=env), \
-                    patch.object(local, "wait_local"), patch.object(local, "upgrade_audit_store"), \
+                    patch.object(local, "wait_local"), patch.object(local, "reconcile_broker_cluster"), \
+                    patch.object(local, "upgrade_audit_store"), \
                     patch.object(local, "command", return_value="{}") as command, \
                     patch("runpy.run_path", side_effect=[{"initialize": provision}, {"validate": validate}]), \
                     patch("builtins.print"):

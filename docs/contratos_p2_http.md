@@ -388,3 +388,9 @@ red general de APIs ni a la mensajería de los dominios. Su conexión al mismo b
 `audit-messaging` y su PostgreSQL, `audit-data`. Esta frontera de red complementa los
 permisos anteriores sin cambiar rutas, schemas, credenciales ni códigos de respuesta;
 ver [ADR-030](adr/ADR-030-segmentacion-red.md).
+
+## URL de ingesta en el perfil C5
+
+`GET /api/channels/{channelId}/streams` devuelve en `rtmpUrl` la URL estable del
+balanceador RTMPS. El propietario puede conservar esa dirección en OBS entre emisiones.
+La asignación se realiza al conectar y autorizar la publicación.

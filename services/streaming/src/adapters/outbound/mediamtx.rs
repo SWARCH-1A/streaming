@@ -1,4 +1,7 @@
+use futures_util::stream::{FuturesUnordered, StreamExt};
 use reqwest::{Client, StatusCode, Url};
+
+use crate::media_origins::{MediaOrigin, control_reachable};
 
 mod renditions;
 
@@ -11,6 +14,7 @@ const MAX_MEDIA_BYTES: usize = 8 * 1024 * 1024;
 
 pub struct MediaMtxHlsGateway {
     client: Client,
+    origins: Vec<MediaOrigin>,
     media_node_id: Option<String>,
     control_api_url: Option<String>,
     control_api_username: Option<String>,
@@ -31,6 +35,7 @@ impl MediaMtxHlsGateway {
     ) -> Self {
         Self {
             client,
+            origins: Vec::new(),
             media_node_id,
             control_api_url,
             control_api_username,
@@ -38,6 +43,11 @@ impl MediaMtxHlsGateway {
             hls_internal_base_url,
             adapter_service_token,
         }
+    }
+
+    pub(crate) fn with_origins(mut self, origins: Vec<MediaOrigin>) -> Self {
+        self.origins = origins;
+        self
     }
 
     async fn check_control_api(&self) -> Result<(), MediaServerError> {
@@ -52,19 +62,24 @@ impl MediaMtxHlsGateway {
             .control_api_password
             .as_deref()
             .ok_or(MediaServerError::ControlApiUnavailable)?;
-        let url = format!("{}/v3/info", base_url.trim_end_matches('/'));
-        let response = self
-            .client
-            .get(url)
-            .basic_auth(username, Some(password))
-            .send()
-            .await
-            .map_err(|_| MediaServerError::ControlApiUnavailable)?;
-        if response.status() == StatusCode::OK {
-            Ok(())
+        let urls: Vec<&str> = if self.origins.is_empty() {
+            vec![base_url]
         } else {
-            Err(MediaServerError::ControlApiUnavailable)
+            self.origins
+                .iter()
+                .map(|origin| origin.control_url.as_str())
+                .collect()
+        };
+        let mut checks = FuturesUnordered::new();
+        for url in urls {
+            checks.push(control_reachable(&self.client, url, username, password));
         }
+        while let Some(ready) = checks.next().await {
+            if ready {
+                return Ok(());
+            }
+        }
+        Err(MediaServerError::ControlApiUnavailable)
     }
 
     async fn verify(&self, playback_path: String) -> Result<PlaybackEvidence, MediaServerError> {
@@ -168,7 +183,9 @@ impl MediaServerGateway for MediaMtxHlsGateway {
         playback_path: String,
     ) -> impl std::future::Future<Output = Result<PlaybackEvidence, MediaServerError>> + Send {
         async move {
-            if self.media_node_id.as_deref() != Some(media_node_id.as_str()) {
+            if self.media_node_id.as_deref() != Some(media_node_id.as_str())
+                && !self.origins.iter().any(|origin| origin.id == media_node_id)
+            {
                 return Err(MediaServerError::NodeUnavailable);
             }
             self.verify(playback_path).await

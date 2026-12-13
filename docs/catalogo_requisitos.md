@@ -184,7 +184,7 @@ Si el usuario no sube una imagen, se muestra el recurso predeterminado.
 
 ## Decisiones transversales relacionadas
 
-- Una sesión activa por canal y máximo cinco emisiones simultáneas; las rendiciones comparten sesión y cupo.
+- Una sesión activa por canal y cinco emisiones simultáneas por defecto. El perfil C5 configura el límite global y el de cada origen. Las rendiciones comparten sesión y cupo.
 - LIVE requiere evidencia de medio reproducible. La gracia de reconexión conserva sesión y chat durante 30 segundos.
 - Mirar contenido público no requiere login; escribir en chat requiere identidad válida y ausencia de bloqueo.
 - Chat conserva mensajes durables para replay y aplica las mismas supresiones en vivo y en VOD.

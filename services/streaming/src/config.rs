@@ -34,6 +34,7 @@ pub struct AppConfig {
     pub web_origin: Option<String>,
     pub rtmp_ingest_base_url: Option<String>,
     pub dependency_timeout: Duration,
+    pub max_live_sessions: i64,
     pub media_node_id: Option<String>,
     pub media_control_api_url: Option<String>,
     pub media_control_api_username: Option<String>,
@@ -155,6 +156,13 @@ impl AppConfig {
         let media_control_api_url = optional("STREAMING_MEDIAMTX_CONTROL_API_URL");
         let media_control_api_username = optional("STREAMING_MEDIAMTX_CONTROL_API_USERNAME");
         let media_control_api_password = optional("STREAMING_MEDIAMTX_CONTROL_API_PASSWORD");
+        let max_live_sessions = parse_or("STREAMING_MAX_LIVE_SESSIONS", "5")?;
+        if !(1..=100).contains(&max_live_sessions) {
+            return Err(ConfigError::InvalidValue {
+                name: "STREAMING_MAX_LIVE_SESSIONS",
+                reason: "must be between 1 and 100",
+            });
+        }
         let media_node_id = optional("STREAMING_MEDIAMTX_NODE_ID");
         let mediamtx_hls_internal_base_url = optional("STREAMING_MEDIAMTX_HLS_INTERNAL_BASE_URL");
         let public_hls_base_url = optional("STREAMING_PUBLIC_HLS_BASE_URL");
@@ -341,6 +349,7 @@ impl AppConfig {
             web_origin,
             rtmp_ingest_base_url,
             dependency_timeout,
+            max_live_sessions,
             media_node_id,
             media_control_api_url,
             media_control_api_username,
@@ -540,7 +549,7 @@ fn normalize_web_origin(value: &str) -> Option<String> {
     Some(url.origin().ascii_serialization())
 }
 
-fn valid_media_node_id(node_id: &str) -> bool {
+pub(crate) fn valid_media_node_id(node_id: &str) -> bool {
     !node_id.is_empty()
         && node_id.len() <= 128
         && node_id

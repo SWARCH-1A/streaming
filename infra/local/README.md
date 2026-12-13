@@ -252,8 +252,11 @@ El contenedor auxiliar no recibe red ni socket Docker. Los volúmenes ajenos se 
 Restaurar verifica todos los hashes antes de crear volúmenes nuevos y rechaza nombres existentes.
 No sobrescribe ni borra el original. `--start` usa las imágenes locales exactas del snapshot y
 levanta otra instalación con red y tres puertos loopback libres; muestra su URL HTTPS. Conservar
-las imágenes del snapshot hasta validar la recuperación. La CA recuperada sigue siendo la del
-backup. Sin `--start`, solo se crean volúmenes y el mapa `*.compose.json` para operación manual.
+las imágenes del snapshot hasta validar la recuperación. Para snapshots P3/P4 anteriores al clúster,
+provisiona en la copia el cookie, las credenciales/definiciones y TLS que falten, asigna la imagen
+antigua `broker` a los tres miembros y forma/reconcilia RabbitMQ antes de iniciar los consumidores.
+La CA recuperada sigue siendo la del backup. Sin `--start`, solo se crean volúmenes y el mapa
+`*.compose.json` para operación manual.
 
 Se generan un archivo `PREFIJO.runtime.json`, un mapa `PREFIJO.json` y configuración privada en
 `PREFIJO-state`. Para parar la copia recuperada conservando sus volúmenes:

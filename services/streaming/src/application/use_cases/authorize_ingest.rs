@@ -51,6 +51,23 @@ where
         stream_key: String,
         expected_stream_id: Option<StreamId>,
     ) -> Result<IngestAuthorization, IngestAuthorizationError> {
+        self.execute_from_origin(ingest_attempt_id, stream_key, expected_stream_id, None)
+            .await
+    }
+
+    pub async fn execute_from_origin(
+        &self,
+        ingest_attempt_id: Uuid,
+        stream_key: String,
+        expected_stream_id: Option<StreamId>,
+        media_node_id: Option<String>,
+    ) -> Result<IngestAuthorization, IngestAuthorizationError> {
+        if media_node_id
+            .as_deref()
+            .is_some_and(|id| !crate::config::valid_media_node_id(id))
+        {
+            return Err(IngestAuthorizationError::MediaNodeUnavailable);
+        }
         if stream_key.is_empty() || stream_key.len() > 512 {
             return Err(IngestAuthorizationError::InvalidStreamKey);
         }
@@ -63,6 +80,10 @@ where
         if let Some(stream_id) = expected_stream_id.as_ref() {
             fingerprint.update(stream_id.as_str().as_bytes());
         }
+        if let Some(origin) = &media_node_id {
+            fingerprint.update(b"\0media-origin\0");
+            fingerprint.update(origin.as_bytes());
+        }
         let request_fingerprint: [u8; 32] = fingerprint.finalize().into();
 
         let result = self
@@ -70,6 +91,7 @@ where
             .authorize(
                 AuthorizeIngestCommand {
                     ingest_attempt_id,
+                    media_node_id,
                     expected_stream_id,
                     stream_key_hash,
                     request_fingerprint,

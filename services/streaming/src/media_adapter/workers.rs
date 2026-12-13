@@ -42,6 +42,13 @@ async fn delivery_loop(state: Arc<MediaState>, mut shutdown: watch::Receiver<boo
 
 pub(super) async fn observe_sources(state: &MediaState) -> Result<(), ()> {
     let sources = state.repository.active_sources().await.map_err(|_| ())?;
+    if let Ok(mut failures) = state.origin_probe_failures.lock() {
+        failures.retain(|id, _| {
+            sources
+                .iter()
+                .any(|source| source.publisher_id == *id && source.lost_at.is_none())
+        });
+    }
     let observations = futures_util::stream::iter(sources)
         .map(|source| async move {
             match state.session_status(&source.session_id).await {
@@ -53,7 +60,9 @@ pub(super) async fn observe_sources(state: &MediaState) -> Result<(), ()> {
                             .await
                             .map_err(|_| ())?;
                     }
-                    state.kick(source.publisher_id).await?;
+                    state
+                        .kick(source.publisher_id, source.media_node_id.as_deref())
+                        .await?;
                     state
                         .repository
                         .retire(source.publisher_id)
@@ -70,7 +79,9 @@ pub(super) async fn observe_sources(state: &MediaState) -> Result<(), ()> {
                             .await
                             .map_err(|_| ())?;
                     }
-                    state.kick(source.publisher_id).await?;
+                    state
+                        .kick(source.publisher_id, source.media_node_id.as_deref())
+                        .await?;
                     state
                         .repository
                         .retire(source.publisher_id)
@@ -81,7 +92,9 @@ pub(super) async fn observe_sources(state: &MediaState) -> Result<(), ()> {
                 _ => {}
             }
             if source.lost_at.is_some() {
-                state.kick(source.publisher_id).await?;
+                state
+                    .kick(source.publisher_id, source.media_node_id.as_deref())
+                    .await?;
                 state
                     .repository
                     .retire(source.publisher_id)
@@ -89,7 +102,35 @@ pub(super) async fn observe_sources(state: &MediaState) -> Result<(), ()> {
                     .map_err(|_| ())?;
                 return Ok::<(), ()>(());
             }
-            match state.source_path(&source).await {
+            let path = state.source_path(&source).await;
+            if source.media_node_id.is_some() {
+                let lost = {
+                    let mut failures = state.origin_probe_failures.lock().map_err(|_| ())?;
+                    if path.is_ok() {
+                        failures.remove(&source.publisher_id);
+                        false
+                    } else {
+                        let first_failure = failures
+                            .entry(source.publisher_id)
+                            .or_insert_with(std::time::Instant::now);
+                        first_failure.elapsed() >= Duration::from_secs(3)
+                    }
+                };
+                if lost {
+                    state
+                        .repository
+                        .observe(&source, "source-lost")
+                        .await
+                        .map_err(|_| ())?;
+                    state
+                        .origin_probe_failures
+                        .lock()
+                        .map_err(|_| ())?
+                        .remove(&source.publisher_id);
+                    return Ok(());
+                }
+            }
+            match path {
                 Ok(Some(ingest_path)) => {
                     if source.connected_at.is_none() {
                         state
@@ -103,7 +144,8 @@ pub(super) async fn observe_sources(state: &MediaState) -> Result<(), ()> {
                             .client
                             .get(format!(
                                 "{}/{}/index.m3u8",
-                                state.config.hls_url, ingest_path
+                                state.hls_url(&source)?,
+                                ingest_path
                             ))
                             .bearer_auth(&state.config.hls_secret)
                             .send()
@@ -136,7 +178,9 @@ pub(super) async fn observe_sources(state: &MediaState) -> Result<(), ()> {
                 Ok(None)
                     if time::OffsetDateTime::now_utc() - source.created_at
                         > time::Duration::seconds(2)
-                        && !state.publisher_exists(source.publisher_id).await? =>
+                        && !state
+                            .publisher_exists(source.publisher_id, source.media_node_id.as_deref())
+                            .await? =>
                 {
                     // Authentication reserves a source before the engine has a playable path.
                     // A disconnected publisher must release that reservation even without Ready.

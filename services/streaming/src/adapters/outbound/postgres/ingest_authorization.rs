@@ -18,11 +18,13 @@ use crate::{
     domain::ids::{SessionId, StreamId},
 };
 
-const PLATFORM_LIVE_SESSION_LIMIT: i64 = 5;
+const DEFAULT_LIVE_SESSION_LIMIT: i64 = 5;
 const OWNER_LEASE: Duration = Duration::from_secs(15);
 
 pub struct PostgresIngestAuthorizationRepository {
     pool: PgPool,
+    max_live_sessions: i64,
+    origin_pool_enabled: bool,
     channel_access:
         Option<Arc<dyn crate::application::ports::channel_access::ChannelAccessGateway>>,
     media_node_assignment: Arc<dyn MediaNodeAssignmentPolicy>,
@@ -32,9 +34,21 @@ impl PostgresIngestAuthorizationRepository {
     pub fn new(pool: PgPool, media_node_assignment: Arc<dyn MediaNodeAssignmentPolicy>) -> Self {
         Self {
             pool,
+            max_live_sessions: DEFAULT_LIVE_SESSION_LIMIT,
+            origin_pool_enabled: false,
             channel_access: None,
             media_node_assignment,
         }
+    }
+
+    pub fn with_live_session_limit(mut self, limit: i64) -> Self {
+        self.max_live_sessions = limit;
+        self
+    }
+
+    pub fn with_origin_pool(mut self, enabled: bool) -> Self {
+        self.origin_pool_enabled = enabled;
+        self
     }
 
     pub fn with_channel_access(
@@ -50,6 +64,9 @@ impl PostgresIngestAuthorizationRepository {
         command: AuthorizeIngestCommand,
         session_clock: &dyn SessionMonotonicClock,
     ) -> Result<AuthorizeIngestResult, IngestAuthorizationError> {
+        if self.origin_pool_enabled != command.media_node_id.is_some() {
+            return Err(IngestAuthorizationError::MediaNodeUnavailable);
+        }
         let mut transaction = self.pool.begin().await.map_err(persistence_error)?;
         sqlx::query("SELECT position FROM discovery_commit_position WHERE singleton FOR UPDATE")
             .execute(&mut *transaction)
@@ -136,7 +153,7 @@ impl PostgresIngestAuthorizationRepository {
         }
 
         let active_session = sqlx::query_as::<_, ActiveSession>(
-            "SELECT session_id, stream_id, channel_id, stream_generation, source_generation, source_claimed, owner_account_version, status, session_version, owner_instance_id, owner_lease_expires_at, count_version, timeline_position_ms FROM stream_sessions WHERE channel_id = $1 AND status <> 'ENDED' FOR UPDATE",
+            "SELECT session_id, stream_id, channel_id, stream_generation, source_generation, source_claimed, owner_account_version, media_node_id, status, session_version, owner_instance_id, owner_lease_expires_at, count_version, timeline_position_ms FROM stream_sessions WHERE channel_id = $1 AND status <> 'ENDED' FOR UPDATE",
         )
         .bind(&stream_config.channel_id)
         .fetch_optional(&mut *transaction)
@@ -225,6 +242,14 @@ impl PostgresIngestAuthorizationRepository {
                         if active.source_claimed {
                             return Err(IngestAuthorizationError::ChannelAlreadyActive);
                         }
+                        if let Some(origin) = command.media_node_id.as_deref()
+                            && active.media_node_id.as_deref() != Some(origin)
+                            && !super::media_origins::can_admit(&mut transaction, origin)
+                                .await
+                                .map_err(persistence_error)?
+                        {
+                            return Err(IngestAuthorizationError::MediaNodeUnavailable);
+                        }
                         let source_generation = stream_config
                             .source_generation
                             .checked_add(1)
@@ -233,12 +258,13 @@ impl PostgresIngestAuthorizationRepository {
                         // Recheck expiry in the write itself. The lease could expire after the
                         // earlier clock sample while this transaction waited or did other work.
                         let renewed_session = sqlx::query(
-                            "UPDATE stream_sessions SET source_generation = $2, source_claimed = TRUE, owner_lease_expires_at = clock_timestamp() + ($3 * INTERVAL '1 second'), updated_at = clock_timestamp() WHERE session_id = $1 AND status = 'RECONNECT_GRACE' AND source_claimed = FALSE AND owner_instance_id = $4 AND owner_lease_expires_at > clock_timestamp()",
+                            "UPDATE stream_sessions SET source_generation = $2, source_claimed = TRUE, owner_lease_expires_at = clock_timestamp() + ($3 * INTERVAL '1 second'), updated_at = clock_timestamp(), media_node_id = COALESCE($5, media_node_id) WHERE session_id = $1 AND status = 'RECONNECT_GRACE' AND source_claimed = FALSE AND owner_instance_id = $4 AND owner_lease_expires_at > clock_timestamp()",
                         )
                         .bind(&active.session_id)
                         .bind(source_generation)
                         .bind(OWNER_LEASE.as_secs() as f64)
                         .bind(&command.owner_instance_id)
+                        .bind(command.media_node_id.as_deref())
                         .execute(&mut *transaction)
                         .await
                         .map_err(persistence_error)?;
@@ -297,7 +323,7 @@ impl PostgresIngestAuthorizationRepository {
         .fetch_one(&mut *transaction)
         .await
         .map_err(persistence_error)?;
-        if active_count >= PLATFORM_LIVE_SESSION_LIMIT {
+        if active_count >= self.max_live_sessions {
             return Err(IngestAuthorizationError::LiveSessionLimit);
         }
 
@@ -313,19 +339,31 @@ impl PostgresIngestAuthorizationRepository {
             .ok_or(IngestAuthorizationError::InvalidStoredData)?;
         let stream_id = StreamId::parse(stream_config.stream_id.clone())
             .ok_or(IngestAuthorizationError::InvalidStoredData)?;
-        let available_media_nodes = sqlx::query_as::<_, MediaNodeLoadRow>(
-            "SELECT n.media_node_id, COUNT(s.session_id)::BIGINT AS active_sessions FROM media_nodes n LEFT JOIN stream_sessions s ON s.media_node_id = n.media_node_id AND s.status <> 'ENDED' WHERE n.enabled = TRUE GROUP BY n.media_node_id ORDER BY n.media_node_id",
-        )
-        .fetch_all(&mut *transaction)
-        .await
-        .map_err(persistence_error)?
-        .into_iter()
-        .map(Into::into)
-        .collect::<Vec<_>>();
-        let media_node_id = self
-            .media_node_assignment
-            .select_node(&stream_id, &available_media_nodes)
-            .map_err(|_| IngestAuthorizationError::MediaNodeUnavailable)?;
+        let media_node_id = if let Some(origin) = command.media_node_id.as_ref() {
+            if !super::media_origins::can_admit(&mut transaction, origin)
+                .await
+                .map_err(persistence_error)?
+            {
+                return Err(IngestAuthorizationError::MediaNodeUnavailable);
+            }
+            Some(origin.clone())
+        } else {
+            let available_media_nodes = sqlx::query_as::<_, MediaNodeLoadRow>(
+                "SELECT n.media_node_id, COUNT(s.session_id)::BIGINT AS active_sessions
+                 FROM media_nodes n LEFT JOIN stream_sessions s
+                      ON s.media_node_id=n.media_node_id AND s.status <> 'ENDED'
+                 WHERE n.enabled GROUP BY n.media_node_id ORDER BY n.media_node_id",
+            )
+            .fetch_all(&mut *transaction)
+            .await
+            .map_err(persistence_error)?
+            .into_iter()
+            .map(Into::into)
+            .collect::<Vec<_>>();
+            self.media_node_assignment
+                .select_node(&stream_id, &available_media_nodes)
+                .map_err(|_| IngestAuthorizationError::MediaNodeUnavailable)?
+        };
         let session_id = SessionId::new();
         let preparing_deadline_at =
             now + TimeDuration::seconds(crate::domain::session::PREPARING_TIMEOUT.as_secs() as i64);
@@ -569,6 +607,7 @@ impl From<MediaNodeLoadRow> for MediaNodeLoad {
 
 #[derive(FromRow)]
 struct ActiveSession {
+    media_node_id: Option<String>,
     owner_account_version: i64,
     session_id: String,
     stream_id: String,

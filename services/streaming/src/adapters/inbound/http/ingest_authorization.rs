@@ -69,10 +69,11 @@ where
 
     match state
         .authorize_ingest
-        .execute_for_stream(
+        .execute_from_origin(
             request.ingest_attempt_id,
             request.stream_key,
             request.stream_id,
+            request.media_node_id,
         )
         .await
     {
@@ -143,6 +144,7 @@ struct AuthorizeIngestRequest {
     #[serde(default)]
     stream_id: Option<crate::domain::ids::StreamId>,
     stream_key: String,
+    media_node_id: Option<String>,
 }
 
 #[derive(Serialize)]

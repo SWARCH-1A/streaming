@@ -3,6 +3,8 @@ package main
 import (
 	"bufio"
 	"bytes"
+	"crypto/tls"
+	"crypto/x509"
 	"fmt"
 	"io"
 	"net"
@@ -75,6 +77,40 @@ func TestIngressForwardsRangeAndPublicCredentials(t *testing.T) {
 	}
 	if !strings.Contains(logs.String(), `"origin":"edge"`) || !strings.Contains(logs.String(), `"instance":"gateway-2"`) || strings.Contains(logs.String(), "stream_session") {
 		t.Fatal("invalid attribution or sensitive log")
+	}
+}
+
+func TestIngressTLSNegotiatesHTTP1WithHTTP2Upstream(t *testing.T) {
+	upstream := httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.ProtoMajor != 1 || r.TLS.NegotiatedProtocol != "http/1.1" {
+			t.Errorf("unexpected protocol: %s over %q", r.Proto, r.TLS.NegotiatedProtocol)
+		}
+		w.WriteHeader(http.StatusNoContent)
+	}))
+	upstream.EnableHTTP2 = true
+	upstream.TLS = &tls.Config{NextProtos: []string{"h2", "http/1.1"}}
+	upstream.StartTLS()
+	defer upstream.Close()
+
+	transport := newProxyTransport()
+	roots := x509.NewCertPool()
+	roots.AddCert(upstream.Certificate())
+	transport.reads.TLSClientConfig.RootCAs = roots
+	transport.commands.TLSClientConfig.RootCAs = roots
+	client := &http.Client{Transport: transport, Timeout: 5 * time.Second}
+	for _, method := range []string{http.MethodGet, http.MethodPost} {
+		req, err := http.NewRequest(method, upstream.URL+"/api/vods", nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		res, err := client.Do(req)
+		if err != nil {
+			t.Fatalf("%s: %v", method, err)
+		}
+		res.Body.Close()
+		if res.StatusCode != http.StatusNoContent {
+			t.Errorf("%s got status %d, want 204", method, res.StatusCode)
+		}
 	}
 }
 

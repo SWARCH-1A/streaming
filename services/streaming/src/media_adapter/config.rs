@@ -1,4 +1,9 @@
-use std::{env, net::SocketAddr};
+use std::{collections::HashMap, env, net::SocketAddr};
+
+use hmac::{Hmac, KeyInit, Mac};
+use sha2::Sha256;
+
+use crate::media_origins::{self, MediaOrigin};
 
 pub(super) struct MediaConfig {
     pub database_url: String,
@@ -15,6 +20,8 @@ pub(super) struct MediaConfig {
     pub hls_url: String,
     pub hls_secret: String,
     pub auth_header: String,
+    pub origins: Vec<MediaOrigin>,
+    pub origin_auth_headers: HashMap<String, String>,
     pub max_open_dead_letters: i64,
     pub recording_enabled: bool,
 }
@@ -50,16 +57,23 @@ impl MediaConfig {
         {
             return Err("MEDIA_AUTH_TOKEN must use URL-safe letters, digits, '-' or '_'".into());
         }
-        let request = reqwest::Client::new()
-            .get("http://localhost/")
-            .basic_auth("mediamtx", Some(auth_token))
-            .build()?;
-        let auth_header = request
-            .headers()
-            .get(reqwest::header::AUTHORIZATION)
-            .ok_or("cannot configure authentication")?
-            .to_str()?
-            .to_owned();
+        let origins = media_origins::from_env()?;
+        let auth_header = basic_header(&auth_token)?;
+        let origin_auth_headers = origins
+            .iter()
+            .map(|origin| {
+                let mut mac = Hmac::<Sha256>::new_from_slice(auth_token.as_bytes())?;
+                mac.update(b"vault-tv/media-origin/v1:");
+                mac.update(origin.id.as_bytes());
+                let token: String = mac
+                    .finalize()
+                    .into_bytes()
+                    .iter()
+                    .map(|byte| format!("{byte:02x}"))
+                    .collect();
+                Ok((origin.id.clone(), basic_header(&token)?))
+            })
+            .collect::<Result<_, Box<dyn std::error::Error + Send + Sync>>>()?;
         let db_max_connections = value("MEDIA_DB_MAX_CONNECTIONS", "8").parse()?;
         let max_open_dead_letters = value("MEDIA_MAX_OPEN_DEAD_LETTERS", "10000").parse()?;
         if db_max_connections == 0 || max_open_dead_letters <= 0 {
@@ -84,10 +98,25 @@ impl MediaConfig {
             hls_url,
             hls_secret,
             auth_header,
+            origins,
+            origin_auth_headers,
             max_open_dead_letters,
             recording_enabled: value("MEDIA_RECORDING_ENABLED", "false").parse()?,
         })
     }
+}
+
+fn basic_header(token: &str) -> Result<String, Box<dyn std::error::Error + Send + Sync>> {
+    let request = reqwest::Client::new()
+        .get("http://localhost/")
+        .basic_auth("mediamtx", Some(token))
+        .build()?;
+    Ok(request
+        .headers()
+        .get(reqwest::header::AUTHORIZATION)
+        .ok_or("cannot configure authentication")?
+        .to_str()?
+        .to_owned())
 }
 
 fn value(name: &str, default: &str) -> String {

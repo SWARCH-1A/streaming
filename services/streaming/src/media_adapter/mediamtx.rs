@@ -35,10 +35,32 @@ pub(super) struct SessionStatus {
 }
 
 impl MediaState {
-    pub(super) async fn media_path(&self, path: &str) -> Result<Option<PathInfo>, ()> {
+    fn origin(&self, id: &str) -> Result<&crate::media_origins::MediaOrigin, ()> {
+        self.config
+            .origins
+            .iter()
+            .find(|origin| origin.id == id)
+            .ok_or(())
+    }
+
+    fn control_url(&self, id: Option<&str>) -> Result<&str, ()> {
+        Ok(match id {
+            Some(id) => self.origin(id)?.control_url.trim_end_matches('/'),
+            None => &self.config.control_url,
+        })
+    }
+
+    pub(super) fn hls_url(&self, source: &Source) -> Result<&str, ()> {
+        Ok(match source.media_node_id.as_deref() {
+            Some(id) => self.origin(id)?.hls_url.trim_end_matches('/'),
+            None => &self.config.hls_url,
+        })
+    }
+
+    async fn media_path(&self, path: &str, control_url: &str) -> Result<Option<PathInfo>, ()> {
         let response = self
             .client
-            .get(format!("{}/v3/paths/get/{}", self.config.control_url, path))
+            .get(format!("{control_url}/v3/paths/get/{path}"))
             .basic_auth(
                 &self.config.control_user,
                 Some(&self.config.control_password),
@@ -63,12 +85,13 @@ impl MediaState {
     pub(super) async fn source_path(&self, source: &Source) -> Result<Option<String>, ()> {
         // The secret path lives only in MediaMTX and transient request memory.
         // Recover it through the private Control API, bound to the authorized publisher/hash.
+        let control_url = self.control_url(source.media_node_id.as_deref())?;
         for protocol in ["rtmp", "rtmps"] {
             let response = self
                 .client
                 .get(format!(
                     "{}/v3/{protocol}/conns/get/{}",
-                    self.config.control_url, source.publisher_id
+                    control_url, source.publisher_id
                 ))
                 .basic_auth(
                     &self.config.control_user,
@@ -104,7 +127,7 @@ impl MediaState {
                 return Ok(None);
             }
             return Ok(self
-                .media_path(&publisher.path)
+                .media_path(&publisher.path, control_url)
                 .await?
                 .filter(|path| {
                     (path.online || path.ready)
@@ -120,14 +143,18 @@ impl MediaState {
     pub(super) async fn matches_source(&self, source: &Source) -> Result<bool, ()> {
         self.source_path(source).await.map(|path| path.is_some())
     }
-    pub(super) async fn publisher_exists(&self, id: Uuid) -> Result<bool, ()> {
+    pub(super) async fn publisher_exists(
+        &self,
+        id: Uuid,
+        origin: Option<&str>,
+    ) -> Result<bool, ()> {
         // MediaMTX keeps RTMP and RTMPS connections in separate API collections.
         for protocol in ["rtmp", "rtmps"] {
             let response = self
                 .client
                 .get(format!(
                     "{}/v3/{protocol}/conns/get/{id}",
-                    self.config.control_url
+                    self.control_url(origin)?
                 ))
                 .basic_auth(
                     &self.config.control_user,
@@ -144,13 +171,13 @@ impl MediaState {
         }
         Ok(false)
     }
-    pub(super) async fn kick(&self, id: Uuid) -> Result<(), ()> {
+    pub(super) async fn kick(&self, id: Uuid, origin: Option<&str>) -> Result<(), ()> {
         for protocol in ["rtmp", "rtmps"] {
             let response = self
                 .client
                 .post(format!(
                     "{}/v3/{protocol}/conns/kick/{id}",
-                    self.config.control_url
+                    self.control_url(origin)?
                 ))
                 .basic_auth(
                     &self.config.control_user,

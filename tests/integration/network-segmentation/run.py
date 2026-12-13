@@ -22,9 +22,13 @@ PORTS = {
     'live': [8080, 8091, 8090, 8888], 'vod': [8098, 8099],
     'notifications': [8095], 'audit': [8096], 'gateway': [8097], 'gateway-2': [8097], 'web': [3443],
     'proxy': [3443], 'waf': [8443], 'media-server': [1936, 9997, 8888],
-    'media-recorder': [8890], 'mailpit': [1025, 8025], 'broker': [5671, 15671], 'waf-relay': [],
+    'media-recorder': [8890], 'mailpit': [1025, 8025],
+    'broker-lb': [5671, 15671], 'broker-1': [5671, 15671],
+    'broker-2': [5671, 15671], 'broker-3': [5671, 15671], 'waf-relay': [],
     'minio-init': [], 'broker-ops': [],
 }
+BROKER_NODES = ('broker-1', 'broker-2', 'broker-3')
+BROKER_AMQP_CLIENTS = (policy.GROUPS['messaging'] - {'broker-lb', 'broker-ops'}) | {'audit', 'waf-relay'}
 SERVER = '''import json, socket, sys, threading, time
 def serve(port):
     s = socket.socket(); s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
@@ -67,6 +71,16 @@ def unused_subnet(exclude=()):
     raise RuntimeError('No unused fixture subnet available')
 
 
+def fixture_bridge_subnets(count, exclude=()):
+    """Allocate enough disposable /28s across free /24 blocks for every auxiliary bridge."""
+    roots, result = [], []
+    while len(result) < count:
+        root = unused_subnet((*exclude, *roots))
+        roots.append(root)
+        result.extend(str(network) for network in ipaddress.ip_network(root).subnets(new_prefix=28))
+    return result[:count]
+
+
 def dependencies():
     edges = []
     for service in ('gateway', 'gateway-2'):
@@ -75,14 +89,16 @@ def dependencies():
                              ('vod', 8098), ('vod', 8099), ('notifications', 8095), ('web', 3443)]:
             edges.append((service, target, port))
     edges.append(('waf', 'proxy', 3443))
-    edges.append(('waf-relay', 'broker', 5671))
+    edges.append(('waf-relay', 'broker-lb', 5671))
+    edges.append(('broker-ops', 'broker-lb', 15671))
+    edges += [('broker-lb', node, port) for node in BROKER_NODES for port in (5671, 15671)]
     edges += [(source, 'core', 8082) for source in ('chat', 'live', 'vod', 'notifications')]
     edges += [('core', 'live', 8091), ('chat', 'vod', 8099), ('vod', 'media-recorder', 8890),
               ('media-recorder', 'vod', 8099), ('media-recorder', 'live', 8091),
               ('media-recorder', 'live', 8888), ('live', 'media-server', 9997),
               ('live', 'media-server', 8888), ('media-server', 'live', 8090),
               ('notifications', 'mailpit', 1025), ('core', 'audit', 8096)]
-    edges += [(source, 'broker', 5671) for source in policy.GROUPS['messaging'] - {'broker'} | {'audit'}]
+    edges += [(source, 'broker-lb', 5671) for source in BROKER_AMQP_CLIENTS]
     return edges
 
 
@@ -114,13 +130,20 @@ def exercise(model, ids):
     for source in ('web', 'proxy'):
         for target in ('core', 'live', 'chat', 'vod', 'notifications'):
             add(source, target, PORTS[target][0], False)
+    for source in cases.keys() - set(BROKER_NODES) - {'broker-lb'}:
+        for node in BROKER_NODES:
+            add(source, node, 5671, False)
     for source in ('gateway', 'gateway-2', 'web', 'proxy'):
-        add(source, 'broker', 5671, False)
+        add(source, 'broker-lb', 5671, False)
+        cases[source].append(['broker', 5671, False, f'{source}->broker:5671 (DNS alias)'])
+    for source in BROKER_AMQP_CLIENTS:
+        cases[source].append(['broker', 5671, True, f'{source}->broker:5671 (DNS alias)'])
+    cases['broker-ops'].append(['broker', 15671, True, 'broker-ops->broker:15671 (DNS alias)'])
     for source in ('gateway', 'gateway-2', 'web', 'proxy', 'chat', 'live', 'vod', 'notifications', 'media-recorder', 'waf', 'waf-relay'):
         add(source, 'audit', 8096, False)
     # ADR-031: the public entry reaches only Caddy, never a service or the broker directly.
     # Published ports (RTMPS 1936) are public by design and stay reachable by IP from any bridge.
-    for target in ('core', 'chat', 'live', 'vod', 'notifications', 'gateway', 'gateway-2', 'web', 'media-server', 'broker'):
+    for target in ('core', 'chat', 'live', 'vod', 'notifications', 'gateway', 'gateway-2', 'web', 'media-server', 'broker-lb'):
         port = next(p for p in PORTS[target] if p not in policy.PUBLIC.get(target, ()))
         add('waf', target, port, False)
     # ADR-032: the relay publishes to the broker and reaches no service, store, Caddy or Auditor.
@@ -162,7 +185,8 @@ def main():
         # No installation volumes, credentials, ports or configuration files are reused.
         fixture = {'services': {}, 'networks': model['networks']}
         # Fit the disposable bridges in one free block instead of exhausting Docker's address pools.
-        bridge_subnets = iter(ipaddress.ip_network(unused_subnet((subnet, edge, ingress))).subnets(new_prefix=28))
+        bridge_count = sum(not definition.get('ipam') for definition in fixture['networks'].values())
+        bridge_subnets = iter(fixture_bridge_subnets(bridge_count, (subnet, edge, ingress)))
         for definition in fixture['networks'].values():
             if not definition.get('ipam'):
                 definition['ipam'] = {'config': [{'subnet': str(next(bridge_subnets))}]}

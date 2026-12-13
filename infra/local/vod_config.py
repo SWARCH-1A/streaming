@@ -11,7 +11,9 @@ def initialize(env, state, run):
             "VOD_CHAT_SERVICE_TOKEN", "VOD_GATEWAY_SERVICE_TOKEN", "MINIO_ROOT_USER", "MINIO_ROOT_PASSWORD",
             "VOD_S3_PASSWORD", "MEDIA_S3_PASSWORD", "MEDIA_VOD_DELIVERY_TOKEN")
     for key in keys:
-        env.setdefault(key, secrets.token_urlsafe(36))
+        # Several MinIO client operations receive these values as positional CLI arguments.
+        # Prefix generated values so a token beginning with '-' is not parsed as an option.
+        env.setdefault(key, "S" + secrets.token_urlsafe(36))
         if not re.fullmatch(r"[A-Za-z0-9_-]{32,128}", env[key]):
             raise RuntimeError(key + " requires a private URL-safe value")
     certificate = runpy.run_path(str(Path(__file__).with_name("notifications_config.py")))["certificate"]
