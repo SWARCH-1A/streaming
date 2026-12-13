@@ -57,10 +57,11 @@ flowchart LR
 | `consul` | `hashicorp/consul:2.1.1` fijada por digest | `discovery` | 8501 HTTPS, sin publicar |
 | `discovery-provision` | misma imagen, usuario 100 | `discovery` | ninguno |
 | `discovery-registrar` | misma imagen, usuario 100, sistema de archivos de solo lectura | `discovery` | ninguno |
-| `gateway`, `gateway-2` | imagen del Gateway | `gateway-ingress`, `default`, `discovery` | 8097, sin publicar |
-| `web`, `web-spare` | imagen de Web | `default`, `discovery` | 3443, sin publicar |
+| `gateway`, `gateway-2` | imagen del Gateway | `gateway-ingress`, `default`, `presentation`, `discovery` | 8097, sin publicar |
+| `web`, `web-spare` | imagen de Web | `presentation`, `discovery` | 3443, sin publicar |
 
-La red `discovery` es interna y solo une esos siete contenedores. `network_policy.py`
+SSR no pertenece a la zona de APIs `default`: llega a los Gateways por `presentation`
+y, para las lecturas de pantallas, por `discovery`. La red `discovery` es interna y solo une esos siete contenedores. `network_policy.py`
 falla si otro servicio entra o si el registro se conecta a otra red. Todo corre en un
 solo anfitrión, así que el ensayo cubre fallas de procesos y contenedores, no la pérdida
 del anfitrión. El servidor único de Consul es un punto de falla del registro. La vigencia

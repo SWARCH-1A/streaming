@@ -26,7 +26,11 @@ PORTS = {
     'broker-lb': [5671, 15671], 'broker-1': [5671, 15671],
     'broker-2': [5671, 15671], 'broker-3': [5671, 15671], 'waf-relay': [],
     'minio-init': [], 'broker-ops': [],
+    # P4 opt-in profiles: B3 cold spare (ADR-035) and B4 Consul registry (ADR-036).
+    'web-spare': [3443], 'consul': [8501], 'discovery-provision': [], 'discovery-registrar': [],
 }
+P4_PROFILES = ('tools', 'cold-spare')
+P4_OVERLAYS = ('infra/local/compose.ssr-cold-spare.yaml', policy.DISCOVERY_OVERLAY)
 BROKER_NODES = ('broker-1', 'broker-2', 'broker-3')
 BROKER_AMQP_CLIENTS = (policy.GROUPS['messaging'] - {'broker-lb', 'broker-ops'}) | {'audit', 'waf-relay'}
 SERVER = '''import json, socket, sys, threading, time
@@ -81,8 +85,19 @@ def fixture_bridge_subnets(count, exclude=()):
     return result[:count]
 
 
-def dependencies():
+def dependencies(services=()):
+    """Required connections of the model; P4 edges only when their profile is present."""
     edges = []
+    if 'web-spare' in services:
+        # B3: the spare reads the Gateways and both Gateways can select it as the page target.
+        for service in ('gateway', 'gateway-2'):
+            edges += [('web-spare', service, 8097), (service, 'web-spare', 3443)]
+    if 'consul' in services:
+        # B4: SSR reads the registry, the jobs write it and Consul checks each Gateway's /healthz.
+        edges += [(source, 'consul', 8501) for source in ('web', 'discovery-provision', 'discovery-registrar')]
+        edges += [('consul', service, 8097) for service in ('gateway', 'gateway-2')]
+        if 'web-spare' in services:
+            edges.append(('web-spare', 'consul', 8501))
     for service in ('gateway', 'gateway-2'):
         edges += [('proxy', service, 8097), ('web', service, 8097)]
         for target, port in [('core', 8081), ('chat', 8085), ('live', 8080), ('live', 8888),
@@ -117,7 +132,7 @@ def exercise(model, ids):
     for store, (_, owners) in policy.STORES.items():
         for source in cases.keys() - {store}:
             add(source, store, PORTS[store][0], source in owners)
-    for source, target, port in dependencies():
+    for source, target, port in dependencies(model['services']):
         # Multi-homed targets may have unreachable private interfaces. DNS must resolve
         # through a shared network; positive literal-IP probes use only shared interfaces.
         shared = policy.networks(model['services'][source]) & policy.networks(model['services'][target])
@@ -127,30 +142,47 @@ def exercise(model, ids):
         for name in shared:
             ip = target_info['NetworkSettings']['Networks'][model['networks'][name]['name']]['IPAddress']
             cases[source].append([ip, port, True, f'{source}->{target}:{port} ({name})'])
-    for source in ('web', 'proxy'):
+    # SSR includes the B3 spare when its profile is present; it inherits the primary's limits.
+    ssr = tuple(name for name in ('web', 'web-spare') if name in cases)
+    p4_targets = tuple(name for name in ('web-spare', 'consul') if name in cases)
+    for source in (*ssr, 'proxy'):
         for target in ('core', 'live', 'chat', 'vod', 'notifications'):
             add(source, target, PORTS[target][0], False)
     for source in cases.keys() - set(BROKER_NODES) - {'broker-lb'}:
         for node in BROKER_NODES:
             add(source, node, 5671, False)
-    for source in ('gateway', 'gateway-2', 'web', 'proxy'):
+    for source in ('gateway', 'gateway-2', *ssr, 'proxy'):
         add(source, 'broker-lb', 5671, False)
         cases[source].append(['broker', 5671, False, f'{source}->broker:5671 (DNS alias)'])
     for source in BROKER_AMQP_CLIENTS:
         cases[source].append(['broker', 5671, True, f'{source}->broker:5671 (DNS alias)'])
     cases['broker-ops'].append(['broker', 15671, True, 'broker-ops->broker:15671 (DNS alias)'])
-    for source in ('gateway', 'gateway-2', 'web', 'proxy', 'chat', 'live', 'vod', 'notifications', 'media-recorder', 'waf', 'waf-relay'):
+    for source in ('gateway', 'gateway-2', *ssr, 'proxy', 'chat', 'live', 'vod', 'notifications', 'media-recorder', 'waf', 'waf-relay'):
         add(source, 'audit', 8096, False)
     # ADR-031: the public entry reaches only Caddy, never a service or the broker directly.
     # Published ports (RTMPS 1936) are public by design and stay reachable by IP from any bridge.
-    for target in ('core', 'chat', 'live', 'vod', 'notifications', 'gateway', 'gateway-2', 'web', 'media-server', 'broker-lb'):
+    for target in ('core', 'chat', 'live', 'vod', 'notifications', 'gateway', 'gateway-2', 'web', 'media-server', 'broker-lb',
+                   *p4_targets):
         port = next(p for p in PORTS[target] if p not in policy.PUBLIC.get(target, ()))
         add('waf', target, port, False)
     # ADR-032: the relay publishes to the broker and reaches no service, store, Caddy or Auditor.
     # (The WAF only listens on its published port, public by design like RTMPS.)
-    for target in ('core', 'chat', 'live', 'vod', 'notifications', 'gateway', 'gateway-2', 'web', 'proxy', 'core-db', 'minio'):
+    for target in ('core', 'chat', 'live', 'vod', 'notifications', 'gateway', 'gateway-2', 'web', 'proxy', 'core-db', 'minio',
+                   *p4_targets):
         port = next(p for p in PORTS[target] if p not in policy.PUBLIC.get(target, ()))
         add('waf-relay', target, port, False)
+    if 'consul' in cases:
+        # ADR-036: only the members of the internal discovery bridge reach the registry API.
+        discovery = {name for name, service in model['services'].items() if 'discovery' in policy.networks(service)}
+        for source in cases.keys() - discovery:
+            add(source, 'consul', 8501, False)
+        # The registry and its jobs reach no domain service, broker, Caddy, Auditor or SMTP
+        # (stores and RabbitMQ members are already denied to every non-owner above).
+        for source in policy.REGISTRY:
+            for target in ('core', 'chat', 'live', 'vod', 'notifications', 'proxy', 'media-server',
+                           'broker-lb', 'audit', 'mailpit'):
+                port = next(p for p in PORTS[target] if p not in policy.PUBLIC.get(target, ()))
+                add(source, target, port, False)
 
     def probe(source):
         return json.loads(run('docker', 'exec', ids[source], 'python', '-c', PROBE, json.dumps(cases[source])))
@@ -168,18 +200,23 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--static-only', action='store_true', help='Validate merged manifests without a Docker daemon')
     parser.add_argument('--upgrade', action='store_true', help='First start the old single-network graph, then apply segmentation')
+    parser.add_argument('--p4', action='store_true',
+                        help='Also include the B3 cold spare (cold-spare profile) and the B4 Consul overlay')
     args = parser.parse_args()
     if args.static_only and args.upgrade:
         parser.error('--upgrade requires Docker')
+    if args.p4 and args.upgrade:
+        parser.error('--upgrade verifies the P3 migration of the base model; run --p4 separately')
     project = 'segmentation-test-' + uuid.uuid4().hex[:10]
     with tempfile.TemporaryDirectory(prefix=project) as folder:
         subnet = '192.168.254.0/24' if args.static_only else unused_subnet()
         edge = '192.168.253.0/24' if args.static_only else unused_subnet((subnet,))
         ingress = '192.168.252.0/24' if args.static_only else unused_subnet((subnet, edge))
-        model = policy.configuration(folder, project=project, subnet=subnet, edge=edge, ingress=ingress)
+        p4 = {'overlays': P4_OVERLAYS, 'profiles': P4_PROFILES} if args.p4 else {}
+        model = policy.configuration(folder, project=project, subnet=subnet, edge=edge, ingress=ingress, **p4)
         policy.validate(model)
         if args.static_only:
-            print('PASS: merged Compose network policy')
+            print('PASS: merged Compose network policy' + (' with the P4 cold spare and Consul overlay' if args.p4 else ''))
             return
         # Copy the actual attachment/IPAM graph, replace processes with TCP listeners.
         # No installation volumes, credentials, ports or configuration files are reused.
@@ -219,8 +256,8 @@ def main():
             ids = {c['Service']: c['ID'] for c in containers}
             assert set(ids) == set(model['services']), 'Missing fixture containers'
             # Wait for every listener before testing denials, avoiding false positives.
-            for name, ports in PORTS.items():
-                checks = [['127.0.0.1', port, True, name] for port in ports]
+            for name in model['services']:
+                checks = [['127.0.0.1', port, True, name] for port in PORTS[name]]
                 deadline = time.monotonic() + 20
                 while checks:
                     results = json.loads(run('docker', 'exec', ids[name], 'python', '-c', PROBE, json.dumps(checks)))
@@ -236,7 +273,7 @@ def main():
                         pass
             print(json.dumps({'result': 'PASS', 'networks': len(model['networks']),
                               'services': len(ids), 'tcp': result, 'published_ports': 3,
-                              'upgraded_single_network': args.upgrade}))
+                              'upgraded_single_network': args.upgrade, 'p4_overlays': args.p4}))
         finally:
             run(*command, 'down', '--volumes', '--remove-orphans')
 
