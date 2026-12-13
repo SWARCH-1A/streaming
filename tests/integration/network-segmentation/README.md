@@ -39,7 +39,7 @@ fijas de la zona API y vuelve a verificar los mismos accesos y bloqueos, incluid
 privados del clúster y su balanceador.
 
 `smoke.py` construye las imágenes desde el checkout, inicializa certificados/CA y credenciales
-nuevos y arranca el Compose completo con datos desechables, otra subred y puertos loopback
+nuevos y arranca el Compose completo con datos desechables, subredes privadas libres y puertos loopback
 libres. Requiere OpenSSL y la imagen JDK 25 para el inicializador. Comprueba readiness configurada,
 SSR, taxonomía HTTPS, registro/login reales, consulta de auditoría 401/403 y consulta ADMIN
 Core–Auditor bajo TLS. Provisiona el rol ADMIN explícitamente mediante SQL solo para su cuenta
