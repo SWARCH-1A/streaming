@@ -157,12 +157,19 @@ def failback(project, check_public, event):
     with project.operator() as locked:
         if not locked or project.selected() != "spare":
             raise RuntimeError("Failback needs the active reserve and an exclusive operator")
+        deadline = time.monotonic() + RECOVERY_BUDGET
         project.compose("start", SERVICES["primary"])
-        if not ready_before(project, "primary", time.monotonic() + RECOVERY_BUDGET):
+        if not ready_before(project, "primary", deadline):
             raise RuntimeError("Primary has not recovered")
         project.select("primary")
         try:
-            if not check_public():
+            valid = False
+            while time.monotonic() < deadline:
+                if check_public():
+                    valid = True
+                    break
+                time.sleep(min(SAMPLE_INTERVAL, max(0, deadline - time.monotonic())))
+            if not valid:
                 raise RuntimeError("Public validation of the primary failed")
         except BaseException:
             project.select("spare")
