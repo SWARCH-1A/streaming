@@ -1,0 +1,258 @@
+{
+  "marks": {
+    "start": "2026-12-13T18:07:24.585+00:00",
+    "fault": "2026-12-13T18:07:25.084+00:00",
+    "restore": "2026-12-13T18:07:57.065+00:00",
+    "restored": "2026-12-13T18:07:58.573+00:00",
+    "end": "2026-12-13T18:08:08.316+00:00"
+  },
+  "replicas": {
+    "gateway": {
+      "checks": {
+        "baselineComplete": true,
+        "opensAtThreshold": true,
+        "zeroOrdinaryVodCallsWhileOpen": true,
+        "partialWhileOpenWithDiscovery": true,
+        "oneProbePerHalfOpen": true,
+        "returnsToComplete": true,
+        "vodReceivedNothingWhileOpen": true
+      },
+      "requests": 95,
+      "requestsWhileOpen": 54,
+      "ordinaryVodCallsWhileOpen": 0,
+      "vodSideCallsWhileOpen": 0,
+      "openings": 2,
+      "probes": 2,
+      "firstOpening": "2026-12-13T18:07:31.494095232Z",
+      "msFromFaultToOpening": 6409,
+      "closed": "2026-12-13T18:08:04.967595956Z",
+      "msFromRestoreToClosed": 6395,
+      "firstCompleteAfterClose": {
+        "requestId": "c6_e7dbcc9828bf42cabf8090e5",
+        "arrived": "2026-12-13T18:08:04.963+00:00"
+      },
+      "latencyMedianMs": {
+        "baseline": 48,
+        "failingBeforeOpen": 2988,
+        "shortCircuited": 9
+      },
+      "timeline": [
+        {
+          "t": "2026-12-13T18:07:29.450189361Z",
+          "event": "circuit_failure",
+          "requestId": "c6_3cbd68cae4494cfe8b63b376",
+          "status": 504,
+          "consecutiveFailures": 1
+        },
+        {
+          "t": "2026-12-13T18:07:29.962873024Z",
+          "event": "circuit_failure",
+          "requestId": "c6_1c4df449e8264b229dc8cccf",
+          "status": 504,
+          "consecutiveFailures": 2
+        },
+        {
+          "t": "2026-12-13T18:07:30.474576124Z",
+          "event": "circuit_failure",
+          "requestId": "c6_5406636bd22843ff8caafb16",
+          "status": 504,
+          "consecutiveFailures": 3
+        },
+        {
+          "t": "2026-12-13T18:07:30.969470169Z",
+          "event": "circuit_failure",
+          "requestId": "c6_32827b37ebfc4a708c5413a2",
+          "status": 504,
+          "consecutiveFailures": 4
+        },
+        {
+          "t": "2026-12-13T18:07:31.494020895Z",
+          "event": "circuit_failure",
+          "requestId": "c6_6be93924fd8c488aae55398d",
+          "status": 504,
+          "consecutiveFailures": 5
+        },
+        {
+          "t": "2026-12-13T18:07:31.494095232Z",
+          "event": "circuit_state",
+          "requestId": "c6_6be93924fd8c488aae55398d",
+          "from": "CLOSED",
+          "to": "OPEN",
+          "consecutiveFailures": 5
+        },
+        {
+          "t": "2026-12-13T18:07:46.49365639Z",
+          "event": "circuit_state",
+          "requestId": "c6_6960400090994023a3270053",
+          "from": "OPEN",
+          "to": "HALF_OPEN",
+          "consecutiveFailures": 5
+        },
+        {
+          "t": "2026-12-13T18:07:46.49372966Z",
+          "event": "circuit_probe",
+          "requestId": "c6_6960400090994023a3270053"
+        },
+        {
+          "t": "2026-12-13T18:07:49.494635316Z",
+          "event": "circuit_state",
+          "requestId": "c6_6960400090994023a3270053",
+          "from": "HALF_OPEN",
+          "to": "OPEN",
+          "status": 504,
+          "consecutiveFailures": 5
+        },
+        {
+          "t": "2026-12-13T18:08:04.964369981Z",
+          "event": "circuit_state",
+          "requestId": "c6_e7dbcc9828bf42cabf8090e5",
+          "from": "OPEN",
+          "to": "HALF_OPEN",
+          "consecutiveFailures": 5
+        },
+        {
+          "t": "2026-12-13T18:08:04.964443742Z",
+          "event": "circuit_probe",
+          "requestId": "c6_e7dbcc9828bf42cabf8090e5"
+        },
+        {
+          "t": "2026-12-13T18:08:04.967595956Z",
+          "event": "circuit_state",
+          "requestId": "c6_e7dbcc9828bf42cabf8090e5",
+          "from": "HALF_OPEN",
+          "to": "CLOSED",
+          "consecutiveFailures": 0
+        }
+      ]
+    },
+    "gateway-2": {
+      "checks": {
+        "baselineComplete": true,
+        "opensAtThreshold": true,
+        "zeroOrdinaryVodCallsWhileOpen": true,
+        "partialWhileOpenWithDiscovery": true,
+        "oneProbePerHalfOpen": true,
+        "returnsToComplete": true,
+        "vodReceivedNothingWhileOpen": true
+      },
+      "requests": 95,
+      "requestsWhileOpen": 55,
+      "ordinaryVodCallsWhileOpen": 0,
+      "vodSideCallsWhileOpen": 0,
+      "openings": 2,
+      "probes": 2,
+      "firstOpening": "2026-12-13T18:07:31.724596323Z",
+      "msFromFaultToOpening": 6640,
+      "closed": "2026-12-13T18:08:05.681891531Z",
+      "msFromRestoreToClosed": 7109,
+      "firstCompleteAfterClose": {
+        "requestId": "c6_e8da89c1b26b46cb8296d849",
+        "arrived": "2026-12-13T18:08:05.679+00:00"
+      },
+      "latencyMedianMs": {
+        "baseline": 5,
+        "failingBeforeOpen": 2984,
+        "shortCircuited": 6
+      },
+      "timeline": [
+        {
+          "t": "2026-12-13T18:07:29.696044819Z",
+          "event": "circuit_failure",
+          "requestId": "c6_88e10d325d4741daaa467c04",
+          "status": 504,
+          "consecutiveFailures": 1
+        },
+        {
+          "t": "2026-12-13T18:07:30.207401002Z",
+          "event": "circuit_failure",
+          "requestId": "c6_64c566767997478488204ccb",
+          "status": 504,
+          "consecutiveFailures": 2
+        },
+        {
+          "t": "2026-12-13T18:07:30.71122567Z",
+          "event": "circuit_failure",
+          "requestId": "c6_9ee71e09b5a1467e92410893",
+          "status": 504,
+          "consecutiveFailures": 3
+        },
+        {
+          "t": "2026-12-13T18:07:31.221508848Z",
+          "event": "circuit_failure",
+          "requestId": "c6_4d86ac9423374445953d9ed9",
+          "status": 504,
+          "consecutiveFailures": 4
+        },
+        {
+          "t": "2026-12-13T18:07:31.724558902Z",
+          "event": "circuit_failure",
+          "requestId": "c6_e4d6738a0ae541e9a54bfac6",
+          "status": 504,
+          "consecutiveFailures": 5
+        },
+        {
+          "t": "2026-12-13T18:07:31.724596323Z",
+          "event": "circuit_state",
+          "requestId": "c6_e4d6738a0ae541e9a54bfac6",
+          "from": "CLOSED",
+          "to": "OPEN",
+          "consecutiveFailures": 5
+        },
+        {
+          "t": "2026-12-13T18:07:46.735456193Z",
+          "event": "circuit_state",
+          "requestId": "c6_541acd014e4144dfb4ffd6b6",
+          "from": "OPEN",
+          "to": "HALF_OPEN",
+          "consecutiveFailures": 5
+        },
+        {
+          "t": "2026-12-13T18:07:46.735497843Z",
+          "event": "circuit_probe",
+          "requestId": "c6_541acd014e4144dfb4ffd6b6"
+        },
+        {
+          "t": "2026-12-13T18:07:49.735556302Z",
+          "event": "circuit_state",
+          "requestId": "c6_541acd014e4144dfb4ffd6b6",
+          "from": "HALF_OPEN",
+          "to": "OPEN",
+          "status": 504,
+          "consecutiveFailures": 5
+        },
+        {
+          "t": "2026-12-13T18:08:05.679817312Z",
+          "event": "circuit_state",
+          "requestId": "c6_e8da89c1b26b46cb8296d849",
+          "from": "OPEN",
+          "to": "HALF_OPEN",
+          "consecutiveFailures": 5
+        },
+        {
+          "t": "2026-12-13T18:08:05.679882154Z",
+          "event": "circuit_probe",
+          "requestId": "c6_e8da89c1b26b46cb8296d849"
+        },
+        {
+          "t": "2026-12-13T18:08:05.681891531Z",
+          "event": "circuit_state",
+          "requestId": "c6_e8da89c1b26b46cb8296d849",
+          "from": "HALF_OPEN",
+          "to": "CLOSED",
+          "consecutiveFailures": 0
+        }
+      ]
+    }
+  },
+  "checks": {
+    "allReplicasPass": true
+  },
+  "settings": {
+    "failures": 5,
+    "openSeconds": "15s",
+    "instance": "gateway",
+    "fault": "stop",
+    "rate": 4.0,
+    "project": "vaulttv-c6"
+  }
+}

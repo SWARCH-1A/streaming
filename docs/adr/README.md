@@ -42,6 +42,7 @@ y cuáles fueron sustituidos. Las fechas conservan el momento de cada decisión.
 | [ADR-035](ADR-035-reserva-ssr.md) | En revisión en B3 | Reserva fría de Web SSR, activación y selección privada en Gateway. |
 | [ADR-036](ADR-036-descubrimiento-gateway-consul.md) | Propuesta para revisión de B4 | Consul registra los Gateways; ambos SSR leen las instancias saludables con TLS, ACL y una vigencia acotada. |
 | [ADR-037](ADR-037-origenes-mediamtx.md) | Perfil optativo de C5 | Reserva y afinidad de ingesta por origen MediaMTX, con escalado y drenaje por cupos. |
+| [ADR-038](ADR-038-circuit-breaker-vod-explorar.md) | Propuesta para revisión de C6 | Circuit Breaker por réplica del Gateway en la lectura de VOD de Explorar: 5 fallos, 15 s abierto y una sola sonda. |
 
 Chat conserva Go; ADR-010 describe su perfil efímero P1 y ADR-024 su almacenamiento P2 (Redis + PostgreSQL); las herramientas pendientes de operación y despliegue se registran conforme
 a la [política ADR](../politica_ADR.md). Las alternativas candidatas requieren decisión del responsable.

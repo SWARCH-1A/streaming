@@ -1,0 +1,5221 @@
+{
+ "settings": {
+  "failures": 5,
+  "openSeconds": "15s",
+  "instance": "gateway",
+  "fault": "stop",
+  "rate": 4.0,
+  "project": "vaulttv-c6"
+ },
+ "marks": {
+  "start": 1797185244.5851924,
+  "fault": 1797185245.084989,
+  "restore": 1797185277.0654705,
+  "restored": 1797185278.5730145,
+  "end": 1797185288.3166413
+ },
+ "responses": [
+  {
+   "phase": "baseline",
+   "sent": 1797185244.5851924,
+   "status": 200,
+   "latencyMs": 13,
+   "requestId": "c6_39f30cf705014fc0985bc4ff",
+   "partial": false,
+   "vods": "AVAILABLE",
+   "vodsCode": null,
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "baseline",
+   "sent": 1797185244.598535,
+   "status": 200,
+   "latencyMs": 12,
+   "requestId": "c6_e064680d4dba4c7587bd69b8",
+   "partial": false,
+   "vods": "AVAILABLE",
+   "vodsCode": null,
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "baseline",
+   "sent": 1797185244.6108305,
+   "status": 200,
+   "latencyMs": 52,
+   "requestId": "c6_85f2067eb6ef43a28d1284fd",
+   "partial": false,
+   "vods": "AVAILABLE",
+   "vodsCode": null,
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "baseline",
+   "sent": 1797185244.6624944,
+   "status": 200,
+   "latencyMs": 5,
+   "requestId": "c6_81fb3cd49e714fc2afd48c24",
+   "partial": false,
+   "vods": "AVAILABLE",
+   "vodsCode": null,
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "baseline",
+   "sent": 1797185244.6678767,
+   "status": 200,
+   "latencyMs": 50,
+   "requestId": "c6_245867a7d92249bc9345e1b0",
+   "partial": false,
+   "vods": "AVAILABLE",
+   "vodsCode": null,
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "baseline",
+   "sent": 1797185244.7183657,
+   "status": 200,
+   "latencyMs": 5,
+   "requestId": "c6_48f59978132342cdb3c3ddd1",
+   "partial": false,
+   "vods": "AVAILABLE",
+   "vodsCode": null,
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "baseline",
+   "sent": 1797185244.7235131,
+   "status": 200,
+   "latencyMs": 50,
+   "requestId": "c6_cc438cbc476a42ac8cf70d73",
+   "partial": false,
+   "vods": "AVAILABLE",
+   "vodsCode": null,
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "baseline",
+   "sent": 1797185244.773744,
+   "status": 200,
+   "latencyMs": 5,
+   "requestId": "c6_149dcc277a444340a14d1335",
+   "partial": false,
+   "vods": "AVAILABLE",
+   "vodsCode": null,
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "baseline",
+   "sent": 1797185244.7787745,
+   "status": 200,
+   "latencyMs": 48,
+   "requestId": "c6_da5c145c630942568b5b67f7",
+   "partial": false,
+   "vods": "AVAILABLE",
+   "vodsCode": null,
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "baseline",
+   "sent": 1797185244.8272517,
+   "status": 200,
+   "latencyMs": 4,
+   "requestId": "c6_cc8b84221bca4a63929264cd",
+   "partial": false,
+   "vods": "AVAILABLE",
+   "vodsCode": null,
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "baseline",
+   "sent": 1797185244.8315477,
+   "status": 200,
+   "latencyMs": 45,
+   "requestId": "c6_b06d1a2ad6fb49a2bd9d1bb6",
+   "partial": false,
+   "vods": "AVAILABLE",
+   "vodsCode": null,
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "baseline",
+   "sent": 1797185244.8765655,
+   "status": 200,
+   "latencyMs": 4,
+   "requestId": "c6_415b3a4e18384edab26098a5",
+   "partial": false,
+   "vods": "AVAILABLE",
+   "vodsCode": null,
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "baseline",
+   "sent": 1797185244.880238,
+   "status": 200,
+   "latencyMs": 45,
+   "requestId": "c6_37ad07c4e8d341eba40c6b5e",
+   "partial": false,
+   "vods": "AVAILABLE",
+   "vodsCode": null,
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "baseline",
+   "sent": 1797185244.9252932,
+   "status": 200,
+   "latencyMs": 5,
+   "requestId": "c6_f53f074383714f2bae1bd90c",
+   "partial": false,
+   "vods": "AVAILABLE",
+   "vodsCode": null,
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "baseline",
+   "sent": 1797185244.93047,
+   "status": 200,
+   "latencyMs": 47,
+   "requestId": "c6_4d75a285e4ab44aca89400b0",
+   "partial": false,
+   "vods": "AVAILABLE",
+   "vodsCode": null,
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "baseline",
+   "sent": 1797185244.9770772,
+   "status": 200,
+   "latencyMs": 5,
+   "requestId": "c6_871ac009bff247e99cb12f78",
+   "partial": false,
+   "vods": "AVAILABLE",
+   "vodsCode": null,
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "baseline",
+   "sent": 1797185244.982219,
+   "status": 200,
+   "latencyMs": 46,
+   "requestId": "c6_104d0bd9b88c4ab6bd25dd1c",
+   "partial": false,
+   "vods": "AVAILABLE",
+   "vodsCode": null,
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "baseline",
+   "sent": 1797185245.0284622,
+   "status": 200,
+   "latencyMs": 4,
+   "requestId": "c6_48db89a4253446b6b91bfce7",
+   "partial": false,
+   "vods": "AVAILABLE",
+   "vodsCode": null,
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "baseline",
+   "sent": 1797185245.0326958,
+   "status": 200,
+   "latencyMs": 48,
+   "requestId": "c6_3661815971174f529ab49a5a",
+   "partial": false,
+   "vods": "AVAILABLE",
+   "vodsCode": null,
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "baseline",
+   "sent": 1797185245.0806162,
+   "status": 200,
+   "latencyMs": 4,
+   "requestId": "c6_1855911cc8784acdbc0ebb9b",
+   "partial": false,
+   "vods": "AVAILABLE",
+   "vodsCode": null,
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "fault",
+   "sent": 1797185246.4780462,
+   "status": 200,
+   "latencyMs": 2990,
+   "requestId": "c6_3cbd68cae4494cfe8b63b376",
+   "partial": true,
+   "vods": "UNAVAILABLE",
+   "vodsCode": "VOD_UNAVAILABLE",
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "fault",
+   "sent": 1797185246.7289016,
+   "status": 200,
+   "latencyMs": 2987,
+   "requestId": "c6_88e10d325d4741daaa467c04",
+   "partial": true,
+   "vods": "UNAVAILABLE",
+   "vodsCode": "VOD_UNAVAILABLE",
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "fault",
+   "sent": 1797185246.9798589,
+   "status": 200,
+   "latencyMs": 2996,
+   "requestId": "c6_1c4df449e8264b229dc8cccf",
+   "partial": true,
+   "vods": "UNAVAILABLE",
+   "vodsCode": "VOD_UNAVAILABLE",
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "fault",
+   "sent": 1797185247.2340717,
+   "status": 200,
+   "latencyMs": 2983,
+   "requestId": "c6_64c566767997478488204ccb",
+   "partial": true,
+   "vods": "UNAVAILABLE",
+   "vodsCode": "VOD_UNAVAILABLE",
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "fault",
+   "sent": 1797185247.4851618,
+   "status": 200,
+   "latencyMs": 2997,
+   "requestId": "c6_5406636bd22843ff8caafb16",
+   "partial": true,
+   "vods": "UNAVAILABLE",
+   "vodsCode": "VOD_UNAVAILABLE",
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "fault",
+   "sent": 1797185247.7358642,
+   "status": 200,
+   "latencyMs": 2981,
+   "requestId": "c6_9ee71e09b5a1467e92410893",
+   "partial": true,
+   "vods": "UNAVAILABLE",
+   "vodsCode": "VOD_UNAVAILABLE",
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "fault",
+   "sent": 1797185247.9868789,
+   "status": 200,
+   "latencyMs": 2987,
+   "requestId": "c6_32827b37ebfc4a708c5413a2",
+   "partial": true,
+   "vods": "UNAVAILABLE",
+   "vodsCode": "VOD_UNAVAILABLE",
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "fault",
+   "sent": 1797185248.2384312,
+   "status": 200,
+   "latencyMs": 2984,
+   "requestId": "c6_4d86ac9423374445953d9ed9",
+   "partial": true,
+   "vods": "UNAVAILABLE",
+   "vodsCode": "VOD_UNAVAILABLE",
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "fault",
+   "sent": 1797185248.4893322,
+   "status": 200,
+   "latencyMs": 3004,
+   "requestId": "c6_6be93924fd8c488aae55398d",
+   "partial": true,
+   "vods": "UNAVAILABLE",
+   "vodsCode": "VOD_UNAVAILABLE",
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "fault",
+   "sent": 1797185251.49782,
+   "status": 200,
+   "latencyMs": 3,
+   "requestId": "c6_fd0fe6b33ab84e60a619702a",
+   "partial": true,
+   "vods": "UNAVAILABLE",
+   "vodsCode": "VOD_UNAVAILABLE",
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "fault",
+   "sent": 1797185248.7405312,
+   "status": 200,
+   "latencyMs": 2981,
+   "requestId": "c6_e4d6738a0ae541e9a54bfac6",
+   "partial": true,
+   "vods": "UNAVAILABLE",
+   "vodsCode": "VOD_UNAVAILABLE",
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "fault",
+   "sent": 1797185251.7483678,
+   "status": 200,
+   "latencyMs": 5,
+   "requestId": "c6_976384bff4264c57aac6387d",
+   "partial": true,
+   "vods": "UNAVAILABLE",
+   "vodsCode": "VOD_UNAVAILABLE",
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "fault",
+   "sent": 1797185248.9917877,
+   "status": 200,
+   "latencyMs": 2978,
+   "requestId": "c6_4b52a5feb0094ffabb873a2e",
+   "partial": true,
+   "vods": "UNAVAILABLE",
+   "vodsCode": "VOD_UNAVAILABLE",
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "fault",
+   "sent": 1797185251.9984925,
+   "status": 200,
+   "latencyMs": 4,
+   "requestId": "c6_286b0dec0212432db1de4570",
+   "partial": true,
+   "vods": "UNAVAILABLE",
+   "vodsCode": "VOD_UNAVAILABLE",
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "fault",
+   "sent": 1797185249.2428734,
+   "status": 200,
+   "latencyMs": 2990,
+   "requestId": "c6_d3470a6eff6a46b387e07409",
+   "partial": true,
+   "vods": "UNAVAILABLE",
+   "vodsCode": "VOD_UNAVAILABLE",
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "fault",
+   "sent": 1797185252.248664,
+   "status": 200,
+   "latencyMs": 4,
+   "requestId": "c6_992fa60e126f4633bdd9aafb",
+   "partial": true,
+   "vods": "UNAVAILABLE",
+   "vodsCode": "VOD_UNAVAILABLE",
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "fault",
+   "sent": 1797185249.4939864,
+   "status": 200,
+   "latencyMs": 2988,
+   "requestId": "c6_13dffbd198324ca5b06b46b5",
+   "partial": true,
+   "vods": "UNAVAILABLE",
+   "vodsCode": "VOD_UNAVAILABLE",
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "fault",
+   "sent": 1797185252.4990597,
+   "status": 200,
+   "latencyMs": 4,
+   "requestId": "c6_181775c9d0774658ac8d77e9",
+   "partial": true,
+   "vods": "UNAVAILABLE",
+   "vodsCode": "VOD_UNAVAILABLE",
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "fault",
+   "sent": 1797185249.7447977,
+   "status": 200,
+   "latencyMs": 2981,
+   "requestId": "c6_12135233d36d425d84599ccb",
+   "partial": true,
+   "vods": "UNAVAILABLE",
+   "vodsCode": "VOD_UNAVAILABLE",
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "fault",
+   "sent": 1797185252.7495384,
+   "status": 200,
+   "latencyMs": 4,
+   "requestId": "c6_ae9df42d67bf477ba9bd8d63",
+   "partial": true,
+   "vods": "UNAVAILABLE",
+   "vodsCode": "VOD_UNAVAILABLE",
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "fault",
+   "sent": 1797185249.9950316,
+   "status": 200,
+   "latencyMs": 2975,
+   "requestId": "c6_c890543adc4d4795ae15e0e3",
+   "partial": true,
+   "vods": "UNAVAILABLE",
+   "vodsCode": "VOD_UNAVAILABLE",
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "fault",
+   "sent": 1797185252.9997911,
+   "status": 200,
+   "latencyMs": 5,
+   "requestId": "c6_fd53e857ce444e038d43f573",
+   "partial": true,
+   "vods": "UNAVAILABLE",
+   "vodsCode": "VOD_UNAVAILABLE",
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "fault",
+   "sent": 1797185250.2452962,
+   "status": 200,
+   "latencyMs": 3001,
+   "requestId": "c6_61f2974ed118410b8d76f178",
+   "partial": true,
+   "vods": "UNAVAILABLE",
+   "vodsCode": "VOD_UNAVAILABLE",
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "fault",
+   "sent": 1797185253.2499986,
+   "status": 200,
+   "latencyMs": 3,
+   "requestId": "c6_c3557421de484bf89dfc82c4",
+   "partial": true,
+   "vods": "UNAVAILABLE",
+   "vodsCode": "VOD_UNAVAILABLE",
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "fault",
+   "sent": 1797185250.4955568,
+   "status": 200,
+   "latencyMs": 2979,
+   "requestId": "c6_24e8358bd9f846448bde5cc6",
+   "partial": true,
+   "vods": "UNAVAILABLE",
+   "vodsCode": "VOD_UNAVAILABLE",
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "fault",
+   "sent": 1797185253.5004103,
+   "status": 200,
+   "latencyMs": 10,
+   "requestId": "c6_0d2eba8bb6774f1db9e3c205",
+   "partial": true,
+   "vods": "UNAVAILABLE",
+   "vodsCode": "VOD_UNAVAILABLE",
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "fault",
+   "sent": 1797185250.7461715,
+   "status": 200,
+   "latencyMs": 2979,
+   "requestId": "c6_22614f9fb1ec419f8af52c15",
+   "partial": true,
+   "vods": "UNAVAILABLE",
+   "vodsCode": "VOD_UNAVAILABLE",
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "fault",
+   "sent": 1797185253.7508433,
+   "status": 200,
+   "latencyMs": 11,
+   "requestId": "c6_9a29b3b20553444a9108ef64",
+   "partial": true,
+   "vods": "UNAVAILABLE",
+   "vodsCode": "VOD_UNAVAILABLE",
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "fault",
+   "sent": 1797185250.9966156,
+   "status": 200,
+   "latencyMs": 2975,
+   "requestId": "c6_6a81fccbd1304657a3016641",
+   "partial": true,
+   "vods": "UNAVAILABLE",
+   "vodsCode": "VOD_UNAVAILABLE",
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "fault",
+   "sent": 1797185254.0013387,
+   "status": 200,
+   "latencyMs": 26,
+   "requestId": "c6_08f0e7a960404bd3a1f1c5bf",
+   "partial": true,
+   "vods": "UNAVAILABLE",
+   "vodsCode": "VOD_UNAVAILABLE",
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "fault",
+   "sent": 1797185251.2473927,
+   "status": 200,
+   "latencyMs": 3004,
+   "requestId": "c6_e95c0e1731ab4c2985853f4d",
+   "partial": true,
+   "vods": "UNAVAILABLE",
+   "vodsCode": "VOD_UNAVAILABLE",
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "fault",
+   "sent": 1797185254.2521539,
+   "status": 200,
+   "latencyMs": 7,
+   "requestId": "c6_20886042e14b40729c697680",
+   "partial": true,
+   "vods": "UNAVAILABLE",
+   "vodsCode": "VOD_UNAVAILABLE",
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "fault",
+   "sent": 1797185254.502151,
+   "status": 200,
+   "latencyMs": 7,
+   "requestId": "c6_25520bdd24ec406f9e83ffdb",
+   "partial": true,
+   "vods": "UNAVAILABLE",
+   "vodsCode": "VOD_UNAVAILABLE",
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "fault",
+   "sent": 1797185254.7528563,
+   "status": 200,
+   "latencyMs": 13,
+   "requestId": "c6_7e055e0c63014de8bc00ccc2",
+   "partial": true,
+   "vods": "UNAVAILABLE",
+   "vodsCode": "VOD_UNAVAILABLE",
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "fault",
+   "sent": 1797185255.0035272,
+   "status": 200,
+   "latencyMs": 6,
+   "requestId": "c6_6029db3188884adea424455b",
+   "partial": true,
+   "vods": "UNAVAILABLE",
+   "vodsCode": "VOD_UNAVAILABLE",
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "fault",
+   "sent": 1797185255.2541149,
+   "status": 200,
+   "latencyMs": 5,
+   "requestId": "c6_4e56a25a125a4b92b50cb458",
+   "partial": true,
+   "vods": "UNAVAILABLE",
+   "vodsCode": "VOD_UNAVAILABLE",
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "fault",
+   "sent": 1797185255.5043738,
+   "status": 200,
+   "latencyMs": 6,
+   "requestId": "c6_c1adf7b25171414a86a8ef0b",
+   "partial": true,
+   "vods": "UNAVAILABLE",
+   "vodsCode": "VOD_UNAVAILABLE",
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "fault",
+   "sent": 1797185255.7547567,
+   "status": 200,
+   "latencyMs": 5,
+   "requestId": "c6_f829a99807d74a88a60032f4",
+   "partial": true,
+   "vods": "UNAVAILABLE",
+   "vodsCode": "VOD_UNAVAILABLE",
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "fault",
+   "sent": 1797185256.005295,
+   "status": 200,
+   "latencyMs": 6,
+   "requestId": "c6_114dee55103b45759feb1e9e",
+   "partial": true,
+   "vods": "UNAVAILABLE",
+   "vodsCode": "VOD_UNAVAILABLE",
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "fault",
+   "sent": 1797185256.255923,
+   "status": 200,
+   "latencyMs": 26,
+   "requestId": "c6_f559dfbc4e1b412d8f4262fa",
+   "partial": true,
+   "vods": "UNAVAILABLE",
+   "vodsCode": "VOD_UNAVAILABLE",
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "fault",
+   "sent": 1797185256.506517,
+   "status": 200,
+   "latencyMs": 6,
+   "requestId": "c6_bc491856008d49f1b16d5cb3",
+   "partial": true,
+   "vods": "UNAVAILABLE",
+   "vodsCode": "VOD_UNAVAILABLE",
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "fault",
+   "sent": 1797185256.7572663,
+   "status": 200,
+   "latencyMs": 4,
+   "requestId": "c6_7cf5750e5f2b44b18578ef44",
+   "partial": true,
+   "vods": "UNAVAILABLE",
+   "vodsCode": "VOD_UNAVAILABLE",
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "fault",
+   "sent": 1797185257.0076041,
+   "status": 200,
+   "latencyMs": 16,
+   "requestId": "c6_4d1d40a3a4fc43cba3736ff9",
+   "partial": true,
+   "vods": "UNAVAILABLE",
+   "vodsCode": "VOD_UNAVAILABLE",
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "fault",
+   "sent": 1797185257.2581933,
+   "status": 200,
+   "latencyMs": 9,
+   "requestId": "c6_7b0fcb20d90a4b53b3c7b26d",
+   "partial": true,
+   "vods": "UNAVAILABLE",
+   "vodsCode": "VOD_UNAVAILABLE",
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "fault",
+   "sent": 1797185257.5087185,
+   "status": 200,
+   "latencyMs": 10,
+   "requestId": "c6_72c190c8d1b44fe2a2f8243d",
+   "partial": true,
+   "vods": "UNAVAILABLE",
+   "vodsCode": "VOD_UNAVAILABLE",
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "fault",
+   "sent": 1797185257.7590346,
+   "status": 200,
+   "latencyMs": 27,
+   "requestId": "c6_2f7b071f11d7444da5e9daa1",
+   "partial": true,
+   "vods": "UNAVAILABLE",
+   "vodsCode": "VOD_UNAVAILABLE",
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "fault",
+   "sent": 1797185258.0094843,
+   "status": 200,
+   "latencyMs": 29,
+   "requestId": "c6_277bde7d50934e6e9fe0eaff",
+   "partial": true,
+   "vods": "UNAVAILABLE",
+   "vodsCode": "VOD_UNAVAILABLE",
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "fault",
+   "sent": 1797185258.2602022,
+   "status": 200,
+   "latencyMs": 8,
+   "requestId": "c6_87aab0b2f324482293056ae5",
+   "partial": true,
+   "vods": "UNAVAILABLE",
+   "vodsCode": "VOD_UNAVAILABLE",
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "fault",
+   "sent": 1797185258.5110254,
+   "status": 200,
+   "latencyMs": 13,
+   "requestId": "c6_468efe83673740c683307980",
+   "partial": true,
+   "vods": "UNAVAILABLE",
+   "vodsCode": "VOD_UNAVAILABLE",
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "fault",
+   "sent": 1797185258.7617693,
+   "status": 200,
+   "latencyMs": 4,
+   "requestId": "c6_8880f0087a1045eda561c91c",
+   "partial": true,
+   "vods": "UNAVAILABLE",
+   "vodsCode": "VOD_UNAVAILABLE",
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "fault",
+   "sent": 1797185259.0121396,
+   "status": 200,
+   "latencyMs": 5,
+   "requestId": "c6_5da1d2cc8a7f4ccaa7a6dc42",
+   "partial": true,
+   "vods": "UNAVAILABLE",
+   "vodsCode": "VOD_UNAVAILABLE",
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "fault",
+   "sent": 1797185259.2623544,
+   "status": 200,
+   "latencyMs": 15,
+   "requestId": "c6_4f3f6747bc334fdc91671b16",
+   "partial": true,
+   "vods": "UNAVAILABLE",
+   "vodsCode": "VOD_UNAVAILABLE",
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "fault",
+   "sent": 1797185259.5127776,
+   "status": 200,
+   "latencyMs": 17,
+   "requestId": "c6_4362c25928cd46d5899a26bb",
+   "partial": true,
+   "vods": "UNAVAILABLE",
+   "vodsCode": "VOD_UNAVAILABLE",
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "fault",
+   "sent": 1797185259.7633057,
+   "status": 200,
+   "latencyMs": 5,
+   "requestId": "c6_973c68cd505a4187aae233ad",
+   "partial": true,
+   "vods": "UNAVAILABLE",
+   "vodsCode": "VOD_UNAVAILABLE",
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "fault",
+   "sent": 1797185260.0134563,
+   "status": 200,
+   "latencyMs": 4,
+   "requestId": "c6_cfd065b9ddec4d1ba91609f7",
+   "partial": true,
+   "vods": "UNAVAILABLE",
+   "vodsCode": "VOD_UNAVAILABLE",
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "fault",
+   "sent": 1797185260.2639813,
+   "status": 200,
+   "latencyMs": 26,
+   "requestId": "c6_11ea915146ff436e9812a26f",
+   "partial": true,
+   "vods": "UNAVAILABLE",
+   "vodsCode": "VOD_UNAVAILABLE",
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "fault",
+   "sent": 1797185260.514764,
+   "status": 200,
+   "latencyMs": 7,
+   "requestId": "c6_5d3cc188301940e28df1859b",
+   "partial": true,
+   "vods": "UNAVAILABLE",
+   "vodsCode": "VOD_UNAVAILABLE",
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "fault",
+   "sent": 1797185260.765361,
+   "status": 200,
+   "latencyMs": 5,
+   "requestId": "c6_16c0f79c83e143be818d8ac9",
+   "partial": true,
+   "vods": "UNAVAILABLE",
+   "vodsCode": "VOD_UNAVAILABLE",
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "fault",
+   "sent": 1797185261.015714,
+   "status": 200,
+   "latencyMs": 5,
+   "requestId": "c6_b6f1df3abed6406f9f5ea2c7",
+   "partial": true,
+   "vods": "UNAVAILABLE",
+   "vodsCode": "VOD_UNAVAILABLE",
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "fault",
+   "sent": 1797185261.266032,
+   "status": 200,
+   "latencyMs": 11,
+   "requestId": "c6_d9cc978157bc4efe8e700d43",
+   "partial": true,
+   "vods": "UNAVAILABLE",
+   "vodsCode": "VOD_UNAVAILABLE",
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "fault",
+   "sent": 1797185261.5167987,
+   "status": 200,
+   "latencyMs": 7,
+   "requestId": "c6_05216eb751d24296b412a5b2",
+   "partial": true,
+   "vods": "UNAVAILABLE",
+   "vodsCode": "VOD_UNAVAILABLE",
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "fault",
+   "sent": 1797185261.767405,
+   "status": 200,
+   "latencyMs": 7,
+   "requestId": "c6_a82d98819a26441196ecf8ba",
+   "partial": true,
+   "vods": "UNAVAILABLE",
+   "vodsCode": "VOD_UNAVAILABLE",
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "fault",
+   "sent": 1797185262.0235002,
+   "status": 200,
+   "latencyMs": 12,
+   "requestId": "c6_5580ff9d4c674b9880c2b89a",
+   "partial": true,
+   "vods": "UNAVAILABLE",
+   "vodsCode": "VOD_UNAVAILABLE",
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "fault",
+   "sent": 1797185262.27458,
+   "status": 200,
+   "latencyMs": 20,
+   "requestId": "c6_57a705dac9ca4457a72ff256",
+   "partial": true,
+   "vods": "UNAVAILABLE",
+   "vodsCode": "VOD_UNAVAILABLE",
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "fault",
+   "sent": 1797185262.5247154,
+   "status": 200,
+   "latencyMs": 4,
+   "requestId": "c6_5553bb23b63240b684e34fb6",
+   "partial": true,
+   "vods": "UNAVAILABLE",
+   "vodsCode": "VOD_UNAVAILABLE",
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "fault",
+   "sent": 1797185262.7749913,
+   "status": 200,
+   "latencyMs": 5,
+   "requestId": "c6_3eb21981cdef47349f636858",
+   "partial": true,
+   "vods": "UNAVAILABLE",
+   "vodsCode": "VOD_UNAVAILABLE",
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "fault",
+   "sent": 1797185263.025345,
+   "status": 200,
+   "latencyMs": 14,
+   "requestId": "c6_22104ac8423e460c88d04026",
+   "partial": true,
+   "vods": "UNAVAILABLE",
+   "vodsCode": "VOD_UNAVAILABLE",
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "fault",
+   "sent": 1797185263.2760239,
+   "status": 200,
+   "latencyMs": 5,
+   "requestId": "c6_fea4ae3d67ba422193ed69cb",
+   "partial": true,
+   "vods": "UNAVAILABLE",
+   "vodsCode": "VOD_UNAVAILABLE",
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "fault",
+   "sent": 1797185263.526405,
+   "status": 200,
+   "latencyMs": 10,
+   "requestId": "c6_8527acace7bb47859648060c",
+   "partial": true,
+   "vods": "UNAVAILABLE",
+   "vodsCode": "VOD_UNAVAILABLE",
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "fault",
+   "sent": 1797185263.777019,
+   "status": 200,
+   "latencyMs": 28,
+   "requestId": "c6_3c95c9f343f542b99ec02965",
+   "partial": true,
+   "vods": "UNAVAILABLE",
+   "vodsCode": "VOD_UNAVAILABLE",
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "fault",
+   "sent": 1797185264.0276434,
+   "status": 200,
+   "latencyMs": 16,
+   "requestId": "c6_e3d3931826aa40a8bef9b566",
+   "partial": true,
+   "vods": "UNAVAILABLE",
+   "vodsCode": "VOD_UNAVAILABLE",
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "fault",
+   "sent": 1797185264.278353,
+   "status": 200,
+   "latencyMs": 14,
+   "requestId": "c6_fc3e3e5ffc404f48bd40e78a",
+   "partial": true,
+   "vods": "UNAVAILABLE",
+   "vodsCode": "VOD_UNAVAILABLE",
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "fault",
+   "sent": 1797185264.5285769,
+   "status": 200,
+   "latencyMs": 14,
+   "requestId": "c6_68f18938215945eba86bee00",
+   "partial": true,
+   "vods": "UNAVAILABLE",
+   "vodsCode": "VOD_UNAVAILABLE",
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "fault",
+   "sent": 1797185264.7791383,
+   "status": 200,
+   "latencyMs": 4,
+   "requestId": "c6_133463428e9c4b06a36c1153",
+   "partial": true,
+   "vods": "UNAVAILABLE",
+   "vodsCode": "VOD_UNAVAILABLE",
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "fault",
+   "sent": 1797185265.0298145,
+   "status": 200,
+   "latencyMs": 12,
+   "requestId": "c6_e0296e9bc5fb402f9542cbe2",
+   "partial": true,
+   "vods": "UNAVAILABLE",
+   "vodsCode": "VOD_UNAVAILABLE",
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "fault",
+   "sent": 1797185265.2805545,
+   "status": 200,
+   "latencyMs": 4,
+   "requestId": "c6_471d937f64e14526987b2404",
+   "partial": true,
+   "vods": "UNAVAILABLE",
+   "vodsCode": "VOD_UNAVAILABLE",
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "fault",
+   "sent": 1797185265.5307004,
+   "status": 200,
+   "latencyMs": 4,
+   "requestId": "c6_396939c0d0a94c4199e8524b",
+   "partial": true,
+   "vods": "UNAVAILABLE",
+   "vodsCode": "VOD_UNAVAILABLE",
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "fault",
+   "sent": 1797185265.7811444,
+   "status": 200,
+   "latencyMs": 13,
+   "requestId": "c6_aedbc022be4d4ce681f12be9",
+   "partial": true,
+   "vods": "UNAVAILABLE",
+   "vodsCode": "VOD_UNAVAILABLE",
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "fault",
+   "sent": 1797185266.031528,
+   "status": 200,
+   "latencyMs": 25,
+   "requestId": "c6_6691ab16ae6940ca9d69c7fd",
+   "partial": true,
+   "vods": "UNAVAILABLE",
+   "vodsCode": "VOD_UNAVAILABLE",
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "fault",
+   "sent": 1797185266.2827938,
+   "status": 200,
+   "latencyMs": 18,
+   "requestId": "c6_864a48d15f5d4ac89c6078ab",
+   "partial": true,
+   "vods": "UNAVAILABLE",
+   "vodsCode": "VOD_UNAVAILABLE",
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "fault",
+   "sent": 1797185267.0335715,
+   "status": 200,
+   "latencyMs": 11,
+   "requestId": "c6_2d038e416bf24582adb563f1",
+   "partial": true,
+   "vods": "UNAVAILABLE",
+   "vodsCode": "VOD_UNAVAILABLE",
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "fault",
+   "sent": 1797185267.2841554,
+   "status": 200,
+   "latencyMs": 30,
+   "requestId": "c6_f06c43fbef4f42fab9b8a5a1",
+   "partial": true,
+   "vods": "UNAVAILABLE",
+   "vodsCode": "VOD_UNAVAILABLE",
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "fault",
+   "sent": 1797185267.5347047,
+   "status": 200,
+   "latencyMs": 5,
+   "requestId": "c6_6a8ef5aef2ba4fccb0cb57dc",
+   "partial": true,
+   "vods": "UNAVAILABLE",
+   "vodsCode": "VOD_UNAVAILABLE",
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "fault",
+   "sent": 1797185267.7851932,
+   "status": 200,
+   "latencyMs": 5,
+   "requestId": "c6_c899267fb19a468282d8c712",
+   "partial": true,
+   "vods": "UNAVAILABLE",
+   "vodsCode": "VOD_UNAVAILABLE",
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "fault",
+   "sent": 1797185268.035578,
+   "status": 200,
+   "latencyMs": 10,
+   "requestId": "c6_7dab4537efe04e85801c1ec1",
+   "partial": true,
+   "vods": "UNAVAILABLE",
+   "vodsCode": "VOD_UNAVAILABLE",
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "fault",
+   "sent": 1797185268.2862499,
+   "status": 200,
+   "latencyMs": 13,
+   "requestId": "c6_0bba754f77d14576acca2a54",
+   "partial": true,
+   "vods": "UNAVAILABLE",
+   "vodsCode": "VOD_UNAVAILABLE",
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "fault",
+   "sent": 1797185268.5382156,
+   "status": 200,
+   "latencyMs": 12,
+   "requestId": "c6_7e75b006d4474d189469d7f0",
+   "partial": true,
+   "vods": "UNAVAILABLE",
+   "vodsCode": "VOD_UNAVAILABLE",
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "fault",
+   "sent": 1797185268.7885282,
+   "status": 200,
+   "latencyMs": 4,
+   "requestId": "c6_c3d720076cb44cdb913476ee",
+   "partial": true,
+   "vods": "UNAVAILABLE",
+   "vodsCode": "VOD_UNAVAILABLE",
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "fault",
+   "sent": 1797185269.0388677,
+   "status": 200,
+   "latencyMs": 5,
+   "requestId": "c6_2eb344bfc6ad448fa4794cf6",
+   "partial": true,
+   "vods": "UNAVAILABLE",
+   "vodsCode": "VOD_UNAVAILABLE",
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "fault",
+   "sent": 1797185269.2893424,
+   "status": 200,
+   "latencyMs": 13,
+   "requestId": "c6_4f241c8286ae483cae85c537",
+   "partial": true,
+   "vods": "UNAVAILABLE",
+   "vodsCode": "VOD_UNAVAILABLE",
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "fault",
+   "sent": 1797185269.5400438,
+   "status": 200,
+   "latencyMs": 6,
+   "requestId": "c6_90657961da514e64b9e6ed2c",
+   "partial": true,
+   "vods": "UNAVAILABLE",
+   "vodsCode": "VOD_UNAVAILABLE",
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "fault",
+   "sent": 1797185266.5328352,
+   "status": 200,
+   "latencyMs": 3026,
+   "requestId": "c6_6960400090994023a3270053",
+   "partial": true,
+   "vods": "UNAVAILABLE",
+   "vodsCode": "VOD_UNAVAILABLE",
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "fault",
+   "sent": 1797185266.7830539,
+   "status": 200,
+   "latencyMs": 3017,
+   "requestId": "c6_541acd014e4144dfb4ffd6b6",
+   "partial": true,
+   "vods": "UNAVAILABLE",
+   "vodsCode": "VOD_UNAVAILABLE",
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "fault",
+   "sent": 1797185269.7902002,
+   "status": 200,
+   "latencyMs": 21,
+   "requestId": "c6_00a42a1a835a4feb88e7e1fc",
+   "partial": true,
+   "vods": "UNAVAILABLE",
+   "vodsCode": "VOD_UNAVAILABLE",
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "fault",
+   "sent": 1797185270.0421767,
+   "status": 200,
+   "latencyMs": 3,
+   "requestId": "c6_2475514c82c9493fa1098fd3",
+   "partial": true,
+   "vods": "UNAVAILABLE",
+   "vodsCode": "VOD_UNAVAILABLE",
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "fault",
+   "sent": 1797185270.2923362,
+   "status": 200,
+   "latencyMs": 18,
+   "requestId": "c6_48617685061f4150a4c3901e",
+   "partial": true,
+   "vods": "UNAVAILABLE",
+   "vodsCode": "VOD_UNAVAILABLE",
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "fault",
+   "sent": 1797185270.5451787,
+   "status": 200,
+   "latencyMs": 8,
+   "requestId": "c6_a0dfb1966dff47dc9f9a2b4a",
+   "partial": true,
+   "vods": "UNAVAILABLE",
+   "vodsCode": "VOD_UNAVAILABLE",
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "fault",
+   "sent": 1797185270.7958968,
+   "status": 200,
+   "latencyMs": 10,
+   "requestId": "c6_6f1cf742271b4975926f5aeb",
+   "partial": true,
+   "vods": "UNAVAILABLE",
+   "vodsCode": "VOD_UNAVAILABLE",
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "fault",
+   "sent": 1797185271.0465117,
+   "status": 200,
+   "latencyMs": 10,
+   "requestId": "c6_bc7fffc84b1c4d4fbe1a72b7",
+   "partial": true,
+   "vods": "UNAVAILABLE",
+   "vodsCode": "VOD_UNAVAILABLE",
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "fault",
+   "sent": 1797185271.2973306,
+   "status": 200,
+   "latencyMs": 5,
+   "requestId": "c6_257909e4acf2476694e6fb52",
+   "partial": true,
+   "vods": "UNAVAILABLE",
+   "vodsCode": "VOD_UNAVAILABLE",
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "fault",
+   "sent": 1797185271.5547402,
+   "status": 200,
+   "latencyMs": 29,
+   "requestId": "c6_80b306f04917445b8df2470b",
+   "partial": true,
+   "vods": "UNAVAILABLE",
+   "vodsCode": "VOD_UNAVAILABLE",
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "fault",
+   "sent": 1797185271.80555,
+   "status": 200,
+   "latencyMs": 5,
+   "requestId": "c6_b05021180f424b7b873adb2f",
+   "partial": true,
+   "vods": "UNAVAILABLE",
+   "vodsCode": "VOD_UNAVAILABLE",
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "fault",
+   "sent": 1797185272.0559332,
+   "status": 200,
+   "latencyMs": 5,
+   "requestId": "c6_a0e06cd4494f4c71a559f119",
+   "partial": true,
+   "vods": "UNAVAILABLE",
+   "vodsCode": "VOD_UNAVAILABLE",
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "fault",
+   "sent": 1797185272.3062813,
+   "status": 200,
+   "latencyMs": 5,
+   "requestId": "c6_9f6915610e7f402c8f752590",
+   "partial": true,
+   "vods": "UNAVAILABLE",
+   "vodsCode": "VOD_UNAVAILABLE",
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "fault",
+   "sent": 1797185272.5566423,
+   "status": 200,
+   "latencyMs": 5,
+   "requestId": "c6_f2804f61904a4f999dc59c7b",
+   "partial": true,
+   "vods": "UNAVAILABLE",
+   "vodsCode": "VOD_UNAVAILABLE",
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "fault",
+   "sent": 1797185272.807327,
+   "status": 200,
+   "latencyMs": 12,
+   "requestId": "c6_d095799cb70946c0a8cdba47",
+   "partial": true,
+   "vods": "UNAVAILABLE",
+   "vodsCode": "VOD_UNAVAILABLE",
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "fault",
+   "sent": 1797185273.0578525,
+   "status": 200,
+   "latencyMs": 11,
+   "requestId": "c6_9d95937495454149bcaf4850",
+   "partial": true,
+   "vods": "UNAVAILABLE",
+   "vodsCode": "VOD_UNAVAILABLE",
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "fault",
+   "sent": 1797185273.3083956,
+   "status": 200,
+   "latencyMs": 4,
+   "requestId": "c6_ab872724a6f24a468d116530",
+   "partial": true,
+   "vods": "UNAVAILABLE",
+   "vodsCode": "VOD_UNAVAILABLE",
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "fault",
+   "sent": 1797185273.5586169,
+   "status": 200,
+   "latencyMs": 28,
+   "requestId": "c6_14a2b721b6d742cd987eb1e7",
+   "partial": true,
+   "vods": "UNAVAILABLE",
+   "vodsCode": "VOD_UNAVAILABLE",
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "fault",
+   "sent": 1797185273.8088393,
+   "status": 200,
+   "latencyMs": 5,
+   "requestId": "c6_6faf221767dd48e5aa9eab98",
+   "partial": true,
+   "vods": "UNAVAILABLE",
+   "vodsCode": "VOD_UNAVAILABLE",
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "fault",
+   "sent": 1797185274.0591488,
+   "status": 200,
+   "latencyMs": 26,
+   "requestId": "c6_a8863ce5a59b4acd8813dcbd",
+   "partial": true,
+   "vods": "UNAVAILABLE",
+   "vodsCode": "VOD_UNAVAILABLE",
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "fault",
+   "sent": 1797185274.3098822,
+   "status": 200,
+   "latencyMs": 20,
+   "requestId": "c6_8aa520426f83422595e78adb",
+   "partial": true,
+   "vods": "UNAVAILABLE",
+   "vodsCode": "VOD_UNAVAILABLE",
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "fault",
+   "sent": 1797185274.5600457,
+   "status": 200,
+   "latencyMs": 10,
+   "requestId": "c6_23399b407ff24aa18d72d634",
+   "partial": true,
+   "vods": "UNAVAILABLE",
+   "vodsCode": "VOD_UNAVAILABLE",
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "fault",
+   "sent": 1797185274.8110192,
+   "status": 200,
+   "latencyMs": 6,
+   "requestId": "c6_4ec00c1b61d849a59579653a",
+   "partial": true,
+   "vods": "UNAVAILABLE",
+   "vodsCode": "VOD_UNAVAILABLE",
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "fault",
+   "sent": 1797185275.0613399,
+   "status": 200,
+   "latencyMs": 5,
+   "requestId": "c6_05294c73dc534981949095cb",
+   "partial": true,
+   "vods": "UNAVAILABLE",
+   "vodsCode": "VOD_UNAVAILABLE",
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "fault",
+   "sent": 1797185275.311878,
+   "status": 200,
+   "latencyMs": 5,
+   "requestId": "c6_528fb420e06743969c5228a4",
+   "partial": true,
+   "vods": "UNAVAILABLE",
+   "vodsCode": "VOD_UNAVAILABLE",
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "fault",
+   "sent": 1797185275.562391,
+   "status": 200,
+   "latencyMs": 5,
+   "requestId": "c6_755328ddcee94bd68b16f701",
+   "partial": true,
+   "vods": "UNAVAILABLE",
+   "vodsCode": "VOD_UNAVAILABLE",
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "fault",
+   "sent": 1797185275.812524,
+   "status": 200,
+   "latencyMs": 5,
+   "requestId": "c6_eb60e59f289843039ad4670c",
+   "partial": true,
+   "vods": "UNAVAILABLE",
+   "vodsCode": "VOD_UNAVAILABLE",
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "fault",
+   "sent": 1797185276.0632634,
+   "status": 200,
+   "latencyMs": 21,
+   "requestId": "c6_8ec2643301a84228be6e30f3",
+   "partial": true,
+   "vods": "UNAVAILABLE",
+   "vodsCode": "VOD_UNAVAILABLE",
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "fault",
+   "sent": 1797185276.3136141,
+   "status": 200,
+   "latencyMs": 25,
+   "requestId": "c6_8e49a563f7344703a065752f",
+   "partial": true,
+   "vods": "UNAVAILABLE",
+   "vodsCode": "VOD_UNAVAILABLE",
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "fault",
+   "sent": 1797185276.5642383,
+   "status": 200,
+   "latencyMs": 18,
+   "requestId": "c6_8a928c1cfba8487b94c07eb1",
+   "partial": true,
+   "vods": "UNAVAILABLE",
+   "vodsCode": "VOD_UNAVAILABLE",
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "fault",
+   "sent": 1797185276.8147707,
+   "status": 200,
+   "latencyMs": 6,
+   "requestId": "c6_14c64e7b4e964b1aa855bb4e",
+   "partial": true,
+   "vods": "UNAVAILABLE",
+   "vodsCode": "VOD_UNAVAILABLE",
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "recovery",
+   "sent": 1797185278.9911742,
+   "status": 200,
+   "latencyMs": 4,
+   "requestId": "c6_673daf7e95a3414a900e0210",
+   "partial": true,
+   "vods": "UNAVAILABLE",
+   "vodsCode": "VOD_UNAVAILABLE",
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "recovery",
+   "sent": 1797185279.2420082,
+   "status": 200,
+   "latencyMs": 11,
+   "requestId": "c6_7f95d3947a9f4212aa0ba102",
+   "partial": true,
+   "vods": "UNAVAILABLE",
+   "vodsCode": "VOD_UNAVAILABLE",
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "recovery",
+   "sent": 1797185279.492629,
+   "status": 200,
+   "latencyMs": 20,
+   "requestId": "c6_3a1fa9ae62dc42b18a90bd8f",
+   "partial": true,
+   "vods": "UNAVAILABLE",
+   "vodsCode": "VOD_UNAVAILABLE",
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "recovery",
+   "sent": 1797185279.742979,
+   "status": 200,
+   "latencyMs": 5,
+   "requestId": "c6_65dd26856a4b4b45b08fdfa8",
+   "partial": true,
+   "vods": "UNAVAILABLE",
+   "vodsCode": "VOD_UNAVAILABLE",
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "recovery",
+   "sent": 1797185279.9936182,
+   "status": 200,
+   "latencyMs": 5,
+   "requestId": "c6_32c2cb94184c4f609320d216",
+   "partial": true,
+   "vods": "UNAVAILABLE",
+   "vodsCode": "VOD_UNAVAILABLE",
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "recovery",
+   "sent": 1797185280.243983,
+   "status": 200,
+   "latencyMs": 9,
+   "requestId": "c6_5ec49ed20bca4184b060b7c1",
+   "partial": true,
+   "vods": "UNAVAILABLE",
+   "vodsCode": "VOD_UNAVAILABLE",
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "recovery",
+   "sent": 1797185280.4946022,
+   "status": 200,
+   "latencyMs": 19,
+   "requestId": "c6_737b65dfff3840d5a40cc945",
+   "partial": true,
+   "vods": "UNAVAILABLE",
+   "vodsCode": "VOD_UNAVAILABLE",
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "recovery",
+   "sent": 1797185281.15286,
+   "status": 200,
+   "latencyMs": 4,
+   "requestId": "c6_5dffa4451010434f97246ea5",
+   "partial": true,
+   "vods": "UNAVAILABLE",
+   "vodsCode": "VOD_UNAVAILABLE",
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "recovery",
+   "sent": 1797185281.4031825,
+   "status": 200,
+   "latencyMs": 4,
+   "requestId": "c6_7fe6033011bd4c19a2e0fd3d",
+   "partial": true,
+   "vods": "UNAVAILABLE",
+   "vodsCode": "VOD_UNAVAILABLE",
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "recovery",
+   "sent": 1797185281.653608,
+   "status": 200,
+   "latencyMs": 4,
+   "requestId": "c6_b5ee8c76ed044de993b43090",
+   "partial": true,
+   "vods": "UNAVAILABLE",
+   "vodsCode": "VOD_UNAVAILABLE",
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "recovery",
+   "sent": 1797185281.9038215,
+   "status": 200,
+   "latencyMs": 5,
+   "requestId": "c6_7752980c52694f4184adee1b",
+   "partial": true,
+   "vods": "UNAVAILABLE",
+   "vodsCode": "VOD_UNAVAILABLE",
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "recovery",
+   "sent": 1797185282.1541884,
+   "status": 200,
+   "latencyMs": 4,
+   "requestId": "c6_a46fef5f5bca49d69427f9ee",
+   "partial": true,
+   "vods": "UNAVAILABLE",
+   "vodsCode": "VOD_UNAVAILABLE",
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "recovery",
+   "sent": 1797185282.4043815,
+   "status": 200,
+   "latencyMs": 11,
+   "requestId": "c6_4b7af3f3cf3f4c949c226bf1",
+   "partial": true,
+   "vods": "UNAVAILABLE",
+   "vodsCode": "VOD_UNAVAILABLE",
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "recovery",
+   "sent": 1797185282.6551032,
+   "status": 200,
+   "latencyMs": 16,
+   "requestId": "c6_4c512ed1102849f68e883414",
+   "partial": true,
+   "vods": "UNAVAILABLE",
+   "vodsCode": "VOD_UNAVAILABLE",
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "recovery",
+   "sent": 1797185283.3924973,
+   "status": 200,
+   "latencyMs": 6,
+   "requestId": "c6_8326e038cc614452ace8f03b",
+   "partial": true,
+   "vods": "UNAVAILABLE",
+   "vodsCode": "VOD_UNAVAILABLE",
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "recovery",
+   "sent": 1797185283.6430254,
+   "status": 200,
+   "latencyMs": 3,
+   "requestId": "c6_871f7ab985604d16883c5a96",
+   "partial": true,
+   "vods": "UNAVAILABLE",
+   "vodsCode": "VOD_UNAVAILABLE",
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "recovery",
+   "sent": 1797185283.8942866,
+   "status": 200,
+   "latencyMs": 11,
+   "requestId": "c6_8a835e504ffa46279f85db8e",
+   "partial": true,
+   "vods": "UNAVAILABLE",
+   "vodsCode": "VOD_UNAVAILABLE",
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "recovery",
+   "sent": 1797185284.1446846,
+   "status": 200,
+   "latencyMs": 7,
+   "requestId": "c6_dcdb7fbc966a4da89e9dcc3e",
+   "partial": true,
+   "vods": "UNAVAILABLE",
+   "vodsCode": "VOD_UNAVAILABLE",
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "recovery",
+   "sent": 1797185284.3949533,
+   "status": 200,
+   "latencyMs": 12,
+   "requestId": "c6_32e01a14562f4029b64556a8",
+   "partial": true,
+   "vods": "UNAVAILABLE",
+   "vodsCode": "VOD_UNAVAILABLE",
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "recovery",
+   "sent": 1797185284.6456811,
+   "status": 200,
+   "latencyMs": 4,
+   "requestId": "c6_1248ca0c182e44bd88ee62d4",
+   "partial": true,
+   "vods": "UNAVAILABLE",
+   "vodsCode": "VOD_UNAVAILABLE",
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "recovery",
+   "sent": 1797185284.8958669,
+   "status": 200,
+   "latencyMs": 30,
+   "requestId": "c6_e7dbcc9828bf42cabf8090e5",
+   "partial": false,
+   "vods": "AVAILABLE",
+   "vodsCode": null,
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "recovery",
+   "sent": 1797185285.626181,
+   "status": 200,
+   "latencyMs": 5,
+   "requestId": "c6_e8da89c1b26b46cb8296d849",
+   "partial": false,
+   "vods": "AVAILABLE",
+   "vodsCode": null,
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "recovery",
+   "sent": 1797185285.8764436,
+   "status": 200,
+   "latencyMs": 4,
+   "requestId": "c6_c3ff187204e443ebb5b1cf4e",
+   "partial": false,
+   "vods": "AVAILABLE",
+   "vodsCode": null,
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "recovery",
+   "sent": 1797185286.127042,
+   "status": 200,
+   "latencyMs": 5,
+   "requestId": "c6_58a17f84baaf408d9e8e4e54",
+   "partial": false,
+   "vods": "AVAILABLE",
+   "vodsCode": null,
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "recovery",
+   "sent": 1797185286.3777733,
+   "status": 200,
+   "latencyMs": 6,
+   "requestId": "c6_7c6c4bcab8f846d9b2a7bb19",
+   "partial": false,
+   "vods": "AVAILABLE",
+   "vodsCode": null,
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "recovery",
+   "sent": 1797185286.6280289,
+   "status": 200,
+   "latencyMs": 14,
+   "requestId": "c6_2a00ea53e4644e76adb64e82",
+   "partial": false,
+   "vods": "AVAILABLE",
+   "vodsCode": null,
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "recovery",
+   "sent": 1797185286.8787532,
+   "status": 200,
+   "latencyMs": 7,
+   "requestId": "c6_302b1db0b5b0447090c8e9ec",
+   "partial": false,
+   "vods": "AVAILABLE",
+   "vodsCode": null,
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "recovery",
+   "sent": 1797185287.1293323,
+   "status": 200,
+   "latencyMs": 14,
+   "requestId": "c6_0b4376dc0658476b886c9eba",
+   "partial": false,
+   "vods": "AVAILABLE",
+   "vodsCode": null,
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "after",
+   "sent": 1797185287.8304508,
+   "status": 200,
+   "latencyMs": 5,
+   "requestId": "c6_e201a705dca24cff8f3d86dc",
+   "partial": false,
+   "vods": "AVAILABLE",
+   "vodsCode": null,
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "after",
+   "sent": 1797185287.8352568,
+   "status": 200,
+   "latencyMs": 4,
+   "requestId": "c6_0edd79ba333d437f9da66dff",
+   "partial": false,
+   "vods": "AVAILABLE",
+   "vodsCode": null,
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "after",
+   "sent": 1797185287.8389683,
+   "status": 200,
+   "latencyMs": 44,
+   "requestId": "c6_390da769b5a246fbadd20d00",
+   "partial": false,
+   "vods": "AVAILABLE",
+   "vodsCode": null,
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "after",
+   "sent": 1797185287.8830867,
+   "status": 200,
+   "latencyMs": 5,
+   "requestId": "c6_f388531c49d54571bb52f190",
+   "partial": false,
+   "vods": "AVAILABLE",
+   "vodsCode": null,
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "after",
+   "sent": 1797185287.8879387,
+   "status": 200,
+   "latencyMs": 51,
+   "requestId": "c6_87563fb6a76e4bdd81b1284d",
+   "partial": false,
+   "vods": "AVAILABLE",
+   "vodsCode": null,
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "after",
+   "sent": 1797185287.9385116,
+   "status": 200,
+   "latencyMs": 5,
+   "requestId": "c6_5439f87504de4d18b57f1497",
+   "partial": false,
+   "vods": "AVAILABLE",
+   "vodsCode": null,
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "after",
+   "sent": 1797185287.9433312,
+   "status": 200,
+   "latencyMs": 50,
+   "requestId": "c6_feaac11856bf46c383aed517",
+   "partial": false,
+   "vods": "AVAILABLE",
+   "vodsCode": null,
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "after",
+   "sent": 1797185287.9929595,
+   "status": 200,
+   "latencyMs": 4,
+   "requestId": "c6_6f32c9ce415242b4a250a229",
+   "partial": false,
+   "vods": "AVAILABLE",
+   "vodsCode": null,
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "after",
+   "sent": 1797185287.9970877,
+   "status": 200,
+   "latencyMs": 48,
+   "requestId": "c6_0284b32c708441c8973ac732",
+   "partial": false,
+   "vods": "AVAILABLE",
+   "vodsCode": null,
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "after",
+   "sent": 1797185288.0454335,
+   "status": 200,
+   "latencyMs": 4,
+   "requestId": "c6_06743e18827949e2be6f9b08",
+   "partial": false,
+   "vods": "AVAILABLE",
+   "vodsCode": null,
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "after",
+   "sent": 1797185288.0498197,
+   "status": 200,
+   "latencyMs": 50,
+   "requestId": "c6_d5b78402e4c14392b79bd764",
+   "partial": false,
+   "vods": "AVAILABLE",
+   "vodsCode": null,
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "after",
+   "sent": 1797185288.100031,
+   "status": 200,
+   "latencyMs": 4,
+   "requestId": "c6_5c76aa19588a44acbdc3e064",
+   "partial": false,
+   "vods": "AVAILABLE",
+   "vodsCode": null,
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "after",
+   "sent": 1797185288.1039498,
+   "status": 200,
+   "latencyMs": 48,
+   "requestId": "c6_5ba3071ee8df491a80b4e9fd",
+   "partial": false,
+   "vods": "AVAILABLE",
+   "vodsCode": null,
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "after",
+   "sent": 1797185288.1521575,
+   "status": 200,
+   "latencyMs": 5,
+   "requestId": "c6_7808e5e787d7472c806c58d6",
+   "partial": false,
+   "vods": "AVAILABLE",
+   "vodsCode": null,
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "after",
+   "sent": 1797185288.1570363,
+   "status": 200,
+   "latencyMs": 46,
+   "requestId": "c6_797f78885e9b4a0190cbbdc7",
+   "partial": false,
+   "vods": "AVAILABLE",
+   "vodsCode": null,
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "after",
+   "sent": 1797185288.2033,
+   "status": 200,
+   "latencyMs": 5,
+   "requestId": "c6_ceba2e594dd5458586ffa1c7",
+   "partial": false,
+   "vods": "AVAILABLE",
+   "vodsCode": null,
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "after",
+   "sent": 1797185288.2078133,
+   "status": 200,
+   "latencyMs": 51,
+   "requestId": "c6_b3c5aa9eb7c54231aa33a494",
+   "partial": false,
+   "vods": "AVAILABLE",
+   "vodsCode": null,
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "after",
+   "sent": 1797185288.259,
+   "status": 200,
+   "latencyMs": 4,
+   "requestId": "c6_ce5947452344416abf660c48",
+   "partial": false,
+   "vods": "AVAILABLE",
+   "vodsCode": null,
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "after",
+   "sent": 1797185288.26299,
+   "status": 200,
+   "latencyMs": 48,
+   "requestId": "c6_2e60709817be4a19a90852e3",
+   "partial": false,
+   "vods": "AVAILABLE",
+   "vodsCode": null,
+   "discovery": "AVAILABLE"
+  },
+  {
+   "phase": "after",
+   "sent": 1797185288.310844,
+   "status": 200,
+   "latencyMs": 6,
+   "requestId": "c6_ea7a2201bbe449f8856f8999",
+   "partial": false,
+   "vods": "AVAILABLE",
+   "vodsCode": null,
+   "discovery": "AVAILABLE"
+  }
+ ],
+ "events": [
+  {
+   "time": "2026-12-13T18:07:24.543726849Z",
+   "event": "gateway_request",
+   "instance": "gateway",
+   "requestId": "c6_39f30cf705014fc0985bc4ff",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:07:24.562888789Z",
+   "event": "gateway_request",
+   "instance": "gateway",
+   "requestId": "c6_85f2067eb6ef43a28d1284fd",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:07:24.619924355Z",
+   "event": "gateway_request",
+   "instance": "gateway",
+   "requestId": "c6_245867a7d92249bc9345e1b0",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:07:24.678684094Z",
+   "event": "gateway_request",
+   "instance": "gateway",
+   "requestId": "c6_cc438cbc476a42ac8cf70d73",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:07:24.731592457Z",
+   "event": "gateway_request",
+   "instance": "gateway",
+   "requestId": "c6_da5c145c630942568b5b67f7",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:07:24.784159643Z",
+   "event": "gateway_request",
+   "instance": "gateway",
+   "requestId": "c6_b06d1a2ad6fb49a2bd9d1bb6",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:07:24.832924514Z",
+   "event": "gateway_request",
+   "instance": "gateway",
+   "requestId": "c6_37ad07c4e8d341eba40c6b5e",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:07:24.884066343Z",
+   "event": "gateway_request",
+   "instance": "gateway",
+   "requestId": "c6_4d75a285e4ab44aca89400b0",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:07:24.936273161Z",
+   "event": "gateway_request",
+   "instance": "gateway",
+   "requestId": "c6_104d0bd9b88c4ab6bd25dd1c",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:07:24.986783736Z",
+   "event": "gateway_request",
+   "instance": "gateway",
+   "requestId": "c6_3661815971174f529ab49a5a",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:07:26.442445437Z",
+   "event": "gateway_request",
+   "instance": "gateway",
+   "requestId": "c6_3cbd68cae4494cfe8b63b376",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:07:26.962342582Z",
+   "event": "gateway_request",
+   "instance": "gateway",
+   "requestId": "c6_1c4df449e8264b229dc8cccf",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:07:27.474027072Z",
+   "event": "gateway_request",
+   "instance": "gateway",
+   "requestId": "c6_5406636bd22843ff8caafb16",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:07:27.96905516Z",
+   "event": "gateway_request",
+   "instance": "gateway",
+   "requestId": "c6_32827b37ebfc4a708c5413a2",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:07:28.49383893Z",
+   "event": "gateway_request",
+   "instance": "gateway",
+   "requestId": "c6_6be93924fd8c488aae55398d",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:07:28.975652562Z",
+   "event": "gateway_request",
+   "instance": "gateway",
+   "requestId": "c6_4b52a5feb0094ffabb873a2e",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:07:29.450189361Z",
+   "event": "circuit_failure",
+   "instance": "gateway",
+   "requestId": "c6_3cbd68cae4494cfe8b63b376",
+   "status": 504,
+   "consecutiveFailures": 1,
+   "threshold": 5,
+   "openForMs": 15000,
+   "state": "CLOSED",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:07:29.493060594Z",
+   "event": "gateway_request",
+   "instance": "gateway",
+   "requestId": "c6_13dffbd198324ca5b06b46b5",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:07:29.962873024Z",
+   "event": "circuit_failure",
+   "instance": "gateway",
+   "requestId": "c6_1c4df449e8264b229dc8cccf",
+   "status": 504,
+   "consecutiveFailures": 2,
+   "threshold": 5,
+   "openForMs": 15000,
+   "state": "CLOSED",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:07:29.986403306Z",
+   "event": "gateway_request",
+   "instance": "gateway",
+   "requestId": "c6_c890543adc4d4795ae15e0e3",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:07:30.474576124Z",
+   "event": "circuit_failure",
+   "instance": "gateway",
+   "requestId": "c6_5406636bd22843ff8caafb16",
+   "status": 504,
+   "consecutiveFailures": 3,
+   "threshold": 5,
+   "openForMs": 15000,
+   "state": "CLOSED",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:07:30.492459415Z",
+   "event": "gateway_request",
+   "instance": "gateway",
+   "requestId": "c6_24e8358bd9f846448bde5cc6",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:07:30.969470169Z",
+   "event": "circuit_failure",
+   "instance": "gateway",
+   "requestId": "c6_32827b37ebfc4a708c5413a2",
+   "status": 504,
+   "consecutiveFailures": 4,
+   "threshold": 5,
+   "openForMs": 15000,
+   "state": "CLOSED",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:07:30.997280081Z",
+   "event": "gateway_request",
+   "instance": "gateway",
+   "requestId": "c6_6a81fccbd1304657a3016641",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:07:31.494020895Z",
+   "event": "circuit_failure",
+   "instance": "gateway",
+   "requestId": "c6_6be93924fd8c488aae55398d",
+   "status": 504,
+   "consecutiveFailures": 5,
+   "threshold": 5,
+   "openForMs": 15000,
+   "state": "CLOSED",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:07:31.494095232Z",
+   "event": "circuit_state",
+   "instance": "gateway",
+   "requestId": "c6_6be93924fd8c488aae55398d",
+   "from": "CLOSED",
+   "to": "OPEN",
+   "consecutiveFailures": 5,
+   "threshold": 5,
+   "openForMs": 15000,
+   "state": "OPEN",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:07:31.503061565Z",
+   "event": "gateway_request",
+   "instance": "gateway",
+   "requestId": "c6_fd0fe6b33ab84e60a619702a",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:07:31.503126498Z",
+   "event": "circuit_short_circuit",
+   "instance": "gateway",
+   "requestId": "c6_fd0fe6b33ab84e60a619702a",
+   "threshold": 5,
+   "openForMs": 15000,
+   "state": "OPEN",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:07:32.008793448Z",
+   "event": "gateway_request",
+   "instance": "gateway",
+   "requestId": "c6_286b0dec0212432db1de4570",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:07:32.008921452Z",
+   "event": "circuit_short_circuit",
+   "instance": "gateway",
+   "requestId": "c6_286b0dec0212432db1de4570",
+   "threshold": 5,
+   "openForMs": 15000,
+   "state": "OPEN",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:07:32.514165969Z",
+   "event": "gateway_request",
+   "instance": "gateway",
+   "requestId": "c6_181775c9d0774658ac8d77e9",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:07:32.514507328Z",
+   "event": "circuit_short_circuit",
+   "instance": "gateway",
+   "requestId": "c6_181775c9d0774658ac8d77e9",
+   "threshold": 5,
+   "openForMs": 15000,
+   "state": "OPEN",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:07:33.020423682Z",
+   "event": "gateway_request",
+   "instance": "gateway",
+   "requestId": "c6_fd53e857ce444e038d43f573",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:07:33.020525405Z",
+   "event": "circuit_short_circuit",
+   "instance": "gateway",
+   "requestId": "c6_fd53e857ce444e038d43f573",
+   "threshold": 5,
+   "openForMs": 15000,
+   "state": "OPEN",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:07:33.528484508Z",
+   "event": "gateway_request",
+   "instance": "gateway",
+   "requestId": "c6_0d2eba8bb6774f1db9e3c205",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:07:33.528681445Z",
+   "event": "circuit_short_circuit",
+   "instance": "gateway",
+   "requestId": "c6_0d2eba8bb6774f1db9e3c205",
+   "threshold": 5,
+   "openForMs": 15000,
+   "state": "OPEN",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:07:34.049397491Z",
+   "event": "gateway_request",
+   "instance": "gateway",
+   "requestId": "c6_08f0e7a960404bd3a1f1c5bf",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:07:34.049582063Z",
+   "event": "circuit_short_circuit",
+   "instance": "gateway",
+   "requestId": "c6_08f0e7a960404bd3a1f1c5bf",
+   "threshold": 5,
+   "openForMs": 15000,
+   "state": "OPEN",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:07:34.538390622Z",
+   "event": "gateway_request",
+   "instance": "gateway",
+   "requestId": "c6_25520bdd24ec406f9e83ffdb",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:07:34.53864232Z",
+   "event": "circuit_short_circuit",
+   "instance": "gateway",
+   "requestId": "c6_25520bdd24ec406f9e83ffdb",
+   "threshold": 5,
+   "openForMs": 15000,
+   "state": "OPEN",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:07:35.044349223Z",
+   "event": "gateway_request",
+   "instance": "gateway",
+   "requestId": "c6_6029db3188884adea424455b",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:07:35.04447346Z",
+   "event": "circuit_short_circuit",
+   "instance": "gateway",
+   "requestId": "c6_6029db3188884adea424455b",
+   "threshold": 5,
+   "openForMs": 15000,
+   "state": "OPEN",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:07:35.551566034Z",
+   "event": "gateway_request",
+   "instance": "gateway",
+   "requestId": "c6_c1adf7b25171414a86a8ef0b",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:07:35.551813265Z",
+   "event": "circuit_short_circuit",
+   "instance": "gateway",
+   "requestId": "c6_c1adf7b25171414a86a8ef0b",
+   "threshold": 5,
+   "openForMs": 15000,
+   "state": "OPEN",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:07:36.057198966Z",
+   "event": "gateway_request",
+   "instance": "gateway",
+   "requestId": "c6_114dee55103b45759feb1e9e",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:07:36.057260781Z",
+   "event": "circuit_short_circuit",
+   "instance": "gateway",
+   "requestId": "c6_114dee55103b45759feb1e9e",
+   "threshold": 5,
+   "openForMs": 15000,
+   "state": "OPEN",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:07:36.563268517Z",
+   "event": "gateway_request",
+   "instance": "gateway",
+   "requestId": "c6_bc491856008d49f1b16d5cb3",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:07:36.564020809Z",
+   "event": "circuit_short_circuit",
+   "instance": "gateway",
+   "requestId": "c6_bc491856008d49f1b16d5cb3",
+   "threshold": 5,
+   "openForMs": 15000,
+   "state": "OPEN",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:07:37.076055636Z",
+   "event": "gateway_request",
+   "instance": "gateway",
+   "requestId": "c6_4d1d40a3a4fc43cba3736ff9",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:07:37.076274886Z",
+   "event": "circuit_short_circuit",
+   "instance": "gateway",
+   "requestId": "c6_4d1d40a3a4fc43cba3736ff9",
+   "threshold": 5,
+   "openForMs": 15000,
+   "state": "OPEN",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:07:37.579143364Z",
+   "event": "gateway_request",
+   "instance": "gateway",
+   "requestId": "c6_72c190c8d1b44fe2a2f8243d",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:07:37.579397757Z",
+   "event": "circuit_short_circuit",
+   "instance": "gateway",
+   "requestId": "c6_72c190c8d1b44fe2a2f8243d",
+   "threshold": 5,
+   "openForMs": 15000,
+   "state": "OPEN",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:07:38.106773975Z",
+   "event": "gateway_request",
+   "instance": "gateway",
+   "requestId": "c6_277bde7d50934e6e9fe0eaff",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:07:38.106965347Z",
+   "event": "circuit_short_circuit",
+   "instance": "gateway",
+   "requestId": "c6_277bde7d50934e6e9fe0eaff",
+   "threshold": 5,
+   "openForMs": 15000,
+   "state": "OPEN",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:07:38.593283692Z",
+   "event": "gateway_request",
+   "instance": "gateway",
+   "requestId": "c6_468efe83673740c683307980",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:07:38.594005723Z",
+   "event": "circuit_short_circuit",
+   "instance": "gateway",
+   "requestId": "c6_468efe83673740c683307980",
+   "threshold": 5,
+   "openForMs": 15000,
+   "state": "OPEN",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:07:39.096210474Z",
+   "event": "gateway_request",
+   "instance": "gateway",
+   "requestId": "c6_5da1d2cc8a7f4ccaa7a6dc42",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:07:39.096318564Z",
+   "event": "circuit_short_circuit",
+   "instance": "gateway",
+   "requestId": "c6_5da1d2cc8a7f4ccaa7a6dc42",
+   "threshold": 5,
+   "openForMs": 15000,
+   "state": "OPEN",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:07:39.605796769Z",
+   "event": "gateway_request",
+   "instance": "gateway",
+   "requestId": "c6_4362c25928cd46d5899a26bb",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:07:39.605874253Z",
+   "event": "circuit_short_circuit",
+   "instance": "gateway",
+   "requestId": "c6_4362c25928cd46d5899a26bb",
+   "threshold": 5,
+   "openForMs": 15000,
+   "state": "OPEN",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:07:40.107815802Z",
+   "event": "gateway_request",
+   "instance": "gateway",
+   "requestId": "c6_cfd065b9ddec4d1ba91609f7",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:07:40.107989117Z",
+   "event": "circuit_short_circuit",
+   "instance": "gateway",
+   "requestId": "c6_cfd065b9ddec4d1ba91609f7",
+   "threshold": 5,
+   "openForMs": 15000,
+   "state": "OPEN",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:07:40.615968671Z",
+   "event": "gateway_request",
+   "instance": "gateway",
+   "requestId": "c6_5d3cc188301940e28df1859b",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:07:40.616104058Z",
+   "event": "circuit_short_circuit",
+   "instance": "gateway",
+   "requestId": "c6_5d3cc188301940e28df1859b",
+   "threshold": 5,
+   "openForMs": 15000,
+   "state": "OPEN",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:07:41.121572145Z",
+   "event": "gateway_request",
+   "instance": "gateway",
+   "requestId": "c6_b6f1df3abed6406f9f5ea2c7",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:07:41.121680185Z",
+   "event": "circuit_short_circuit",
+   "instance": "gateway",
+   "requestId": "c6_b6f1df3abed6406f9f5ea2c7",
+   "threshold": 5,
+   "openForMs": 15000,
+   "state": "OPEN",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:07:41.519878627Z",
+   "event": "gateway_request",
+   "instance": "gateway",
+   "requestId": "c6_05216eb751d24296b412a5b2",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:07:41.51997597Z",
+   "event": "circuit_short_circuit",
+   "instance": "gateway",
+   "requestId": "c6_05216eb751d24296b412a5b2",
+   "threshold": 5,
+   "openForMs": 15000,
+   "state": "OPEN",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:07:42.035135008Z",
+   "event": "gateway_request",
+   "instance": "gateway",
+   "requestId": "c6_5580ff9d4c674b9880c2b89a",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:07:42.035370472Z",
+   "event": "circuit_short_circuit",
+   "instance": "gateway",
+   "requestId": "c6_5580ff9d4c674b9880c2b89a",
+   "threshold": 5,
+   "openForMs": 15000,
+   "state": "OPEN",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:07:42.522759168Z",
+   "event": "gateway_request",
+   "instance": "gateway",
+   "requestId": "c6_5553bb23b63240b684e34fb6",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:07:42.52290192Z",
+   "event": "circuit_short_circuit",
+   "instance": "gateway",
+   "requestId": "c6_5553bb23b63240b684e34fb6",
+   "threshold": 5,
+   "openForMs": 15000,
+   "state": "OPEN",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:07:43.022566301Z",
+   "event": "gateway_request",
+   "instance": "gateway",
+   "requestId": "c6_22104ac8423e460c88d04026",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:07:43.022681538Z",
+   "event": "circuit_short_circuit",
+   "instance": "gateway",
+   "requestId": "c6_22104ac8423e460c88d04026",
+   "threshold": 5,
+   "openForMs": 15000,
+   "state": "OPEN",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:07:43.510409502Z",
+   "event": "gateway_request",
+   "instance": "gateway",
+   "requestId": "c6_8527acace7bb47859648060c",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:07:43.510677937Z",
+   "event": "circuit_short_circuit",
+   "instance": "gateway",
+   "requestId": "c6_8527acace7bb47859648060c",
+   "threshold": 5,
+   "openForMs": 15000,
+   "state": "OPEN",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:07:44.012447526Z",
+   "event": "gateway_request",
+   "instance": "gateway",
+   "requestId": "c6_e3d3931826aa40a8bef9b566",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:07:44.012523633Z",
+   "event": "circuit_short_circuit",
+   "instance": "gateway",
+   "requestId": "c6_e3d3931826aa40a8bef9b566",
+   "threshold": 5,
+   "openForMs": 15000,
+   "state": "OPEN",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:07:44.505433273Z",
+   "event": "gateway_request",
+   "instance": "gateway",
+   "requestId": "c6_68f18938215945eba86bee00",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:07:44.505526861Z",
+   "event": "circuit_short_circuit",
+   "instance": "gateway",
+   "requestId": "c6_68f18938215945eba86bee00",
+   "threshold": 5,
+   "openForMs": 15000,
+   "state": "OPEN",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:07:44.993864258Z",
+   "event": "gateway_request",
+   "instance": "gateway",
+   "requestId": "c6_e0296e9bc5fb402f9542cbe2",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:07:44.994153403Z",
+   "event": "circuit_short_circuit",
+   "instance": "gateway",
+   "requestId": "c6_e0296e9bc5fb402f9542cbe2",
+   "threshold": 5,
+   "openForMs": 15000,
+   "state": "OPEN",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:07:45.487329577Z",
+   "event": "gateway_request",
+   "instance": "gateway",
+   "requestId": "c6_396939c0d0a94c4199e8524b",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:07:45.487446857Z",
+   "event": "circuit_short_circuit",
+   "instance": "gateway",
+   "requestId": "c6_396939c0d0a94c4199e8524b",
+   "threshold": 5,
+   "openForMs": 15000,
+   "state": "OPEN",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:07:46.001369838Z",
+   "event": "gateway_request",
+   "instance": "gateway",
+   "requestId": "c6_6691ab16ae6940ca9d69c7fd",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:07:46.00162776Z",
+   "event": "circuit_short_circuit",
+   "instance": "gateway",
+   "requestId": "c6_6691ab16ae6940ca9d69c7fd",
+   "threshold": 5,
+   "openForMs": 15000,
+   "state": "OPEN",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:07:46.493486325Z",
+   "event": "gateway_request",
+   "instance": "gateway",
+   "requestId": "c6_6960400090994023a3270053",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:07:46.49365639Z",
+   "event": "circuit_state",
+   "instance": "gateway",
+   "requestId": "c6_6960400090994023a3270053",
+   "from": "OPEN",
+   "to": "HALF_OPEN",
+   "consecutiveFailures": 5,
+   "threshold": 5,
+   "openForMs": 15000,
+   "state": "HALF_OPEN",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:07:46.49372966Z",
+   "event": "circuit_probe",
+   "instance": "gateway",
+   "requestId": "c6_6960400090994023a3270053",
+   "threshold": 5,
+   "openForMs": 15000,
+   "state": "HALF_OPEN",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:07:46.983502726Z",
+   "event": "gateway_request",
+   "instance": "gateway",
+   "requestId": "c6_2d038e416bf24582adb563f1",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:07:46.983657092Z",
+   "event": "circuit_short_circuit",
+   "instance": "gateway",
+   "requestId": "c6_2d038e416bf24582adb563f1",
+   "threshold": 5,
+   "openForMs": 15000,
+   "state": "HALF_OPEN",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:07:47.479148581Z",
+   "event": "gateway_request",
+   "instance": "gateway",
+   "requestId": "c6_6a8ef5aef2ba4fccb0cb57dc",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:07:47.479536436Z",
+   "event": "circuit_short_circuit",
+   "instance": "gateway",
+   "requestId": "c6_6a8ef5aef2ba4fccb0cb57dc",
+   "threshold": 5,
+   "openForMs": 15000,
+   "state": "HALF_OPEN",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:07:47.98080685Z",
+   "event": "gateway_request",
+   "instance": "gateway",
+   "requestId": "c6_7dab4537efe04e85801c1ec1",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:07:47.981016874Z",
+   "event": "circuit_short_circuit",
+   "instance": "gateway",
+   "requestId": "c6_7dab4537efe04e85801c1ec1",
+   "threshold": 5,
+   "openForMs": 15000,
+   "state": "HALF_OPEN",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:07:48.483443448Z",
+   "event": "gateway_request",
+   "instance": "gateway",
+   "requestId": "c6_7e75b006d4474d189469d7f0",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:07:48.483717269Z",
+   "event": "circuit_short_circuit",
+   "instance": "gateway",
+   "requestId": "c6_7e75b006d4474d189469d7f0",
+   "threshold": 5,
+   "openForMs": 15000,
+   "state": "HALF_OPEN",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:07:48.978692414Z",
+   "event": "gateway_request",
+   "instance": "gateway",
+   "requestId": "c6_2eb344bfc6ad448fa4794cf6",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:07:48.978788049Z",
+   "event": "circuit_short_circuit",
+   "instance": "gateway",
+   "requestId": "c6_2eb344bfc6ad448fa4794cf6",
+   "threshold": 5,
+   "openForMs": 15000,
+   "state": "HALF_OPEN",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:07:49.47990283Z",
+   "event": "gateway_request",
+   "instance": "gateway",
+   "requestId": "c6_90657961da514e64b9e6ed2c",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:07:49.480344231Z",
+   "event": "circuit_short_circuit",
+   "instance": "gateway",
+   "requestId": "c6_90657961da514e64b9e6ed2c",
+   "threshold": 5,
+   "openForMs": 15000,
+   "state": "HALF_OPEN",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:07:49.494635316Z",
+   "event": "circuit_state",
+   "instance": "gateway",
+   "requestId": "c6_6960400090994023a3270053",
+   "from": "HALF_OPEN",
+   "to": "OPEN",
+   "status": 504,
+   "consecutiveFailures": 5,
+   "threshold": 5,
+   "openForMs": 15000,
+   "state": "OPEN",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:07:49.981015146Z",
+   "event": "gateway_request",
+   "instance": "gateway",
+   "requestId": "c6_2475514c82c9493fa1098fd3",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:07:49.981085525Z",
+   "event": "circuit_short_circuit",
+   "instance": "gateway",
+   "requestId": "c6_2475514c82c9493fa1098fd3",
+   "threshold": 5,
+   "openForMs": 15000,
+   "state": "OPEN",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:07:50.487643112Z",
+   "event": "gateway_request",
+   "instance": "gateway",
+   "requestId": "c6_a0dfb1966dff47dc9f9a2b4a",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:07:50.487771903Z",
+   "event": "circuit_short_circuit",
+   "instance": "gateway",
+   "requestId": "c6_a0dfb1966dff47dc9f9a2b4a",
+   "threshold": 5,
+   "openForMs": 15000,
+   "state": "OPEN",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:07:50.987282231Z",
+   "event": "gateway_request",
+   "instance": "gateway",
+   "requestId": "c6_bc7fffc84b1c4d4fbe1a72b7",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:07:50.987406224Z",
+   "event": "circuit_short_circuit",
+   "instance": "gateway",
+   "requestId": "c6_bc7fffc84b1c4d4fbe1a72b7",
+   "threshold": 5,
+   "openForMs": 15000,
+   "state": "OPEN",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:07:51.519274878Z",
+   "event": "gateway_request",
+   "instance": "gateway",
+   "requestId": "c6_80b306f04917445b8df2470b",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:07:51.519391759Z",
+   "event": "circuit_short_circuit",
+   "instance": "gateway",
+   "requestId": "c6_80b306f04917445b8df2470b",
+   "threshold": 5,
+   "openForMs": 15000,
+   "state": "OPEN",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:07:51.99951589Z",
+   "event": "gateway_request",
+   "instance": "gateway",
+   "requestId": "c6_a0e06cd4494f4c71a559f119",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:07:51.999627837Z",
+   "event": "circuit_short_circuit",
+   "instance": "gateway",
+   "requestId": "c6_a0e06cd4494f4c71a559f119",
+   "threshold": 5,
+   "openForMs": 15000,
+   "state": "OPEN",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:07:52.501517601Z",
+   "event": "gateway_request",
+   "instance": "gateway",
+   "requestId": "c6_f2804f61904a4f999dc59c7b",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:07:52.501663501Z",
+   "event": "circuit_short_circuit",
+   "instance": "gateway",
+   "requestId": "c6_f2804f61904a4f999dc59c7b",
+   "threshold": 5,
+   "openForMs": 15000,
+   "state": "OPEN",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:07:53.008112616Z",
+   "event": "gateway_request",
+   "instance": "gateway",
+   "requestId": "c6_9d95937495454149bcaf4850",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:07:53.008380585Z",
+   "event": "circuit_short_circuit",
+   "instance": "gateway",
+   "requestId": "c6_9d95937495454149bcaf4850",
+   "threshold": 5,
+   "openForMs": 15000,
+   "state": "OPEN",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:07:53.529099569Z",
+   "event": "gateway_request",
+   "instance": "gateway",
+   "requestId": "c6_14a2b721b6d742cd987eb1e7",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:07:53.529473069Z",
+   "event": "circuit_short_circuit",
+   "instance": "gateway",
+   "requestId": "c6_14a2b721b6d742cd987eb1e7",
+   "threshold": 5,
+   "openForMs": 15000,
+   "state": "OPEN",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:07:54.029734636Z",
+   "event": "gateway_request",
+   "instance": "gateway",
+   "requestId": "c6_a8863ce5a59b4acd8813dcbd",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:07:54.029939256Z",
+   "event": "circuit_short_circuit",
+   "instance": "gateway",
+   "requestId": "c6_a8863ce5a59b4acd8813dcbd",
+   "threshold": 5,
+   "openForMs": 15000,
+   "state": "OPEN",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:07:54.519298896Z",
+   "event": "gateway_request",
+   "instance": "gateway",
+   "requestId": "c6_23399b407ff24aa18d72d634",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:07:54.519539887Z",
+   "event": "circuit_short_circuit",
+   "instance": "gateway",
+   "requestId": "c6_23399b407ff24aa18d72d634",
+   "threshold": 5,
+   "openForMs": 15000,
+   "state": "OPEN",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:07:55.018839746Z",
+   "event": "gateway_request",
+   "instance": "gateway",
+   "requestId": "c6_05294c73dc534981949095cb",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:07:55.018901961Z",
+   "event": "circuit_short_circuit",
+   "instance": "gateway",
+   "requestId": "c6_05294c73dc534981949095cb",
+   "threshold": 5,
+   "openForMs": 15000,
+   "state": "OPEN",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:07:55.522834993Z",
+   "event": "gateway_request",
+   "instance": "gateway",
+   "requestId": "c6_755328ddcee94bd68b16f701",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:07:55.522960058Z",
+   "event": "circuit_short_circuit",
+   "instance": "gateway",
+   "requestId": "c6_755328ddcee94bd68b16f701",
+   "threshold": 5,
+   "openForMs": 15000,
+   "state": "OPEN",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:07:56.043782034Z",
+   "event": "gateway_request",
+   "instance": "gateway",
+   "requestId": "c6_8ec2643301a84228be6e30f3",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:07:56.043890585Z",
+   "event": "circuit_short_circuit",
+   "instance": "gateway",
+   "requestId": "c6_8ec2643301a84228be6e30f3",
+   "threshold": 5,
+   "openForMs": 15000,
+   "state": "OPEN",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:07:56.544178459Z",
+   "event": "gateway_request",
+   "instance": "gateway",
+   "requestId": "c6_8a928c1cfba8487b94c07eb1",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:07:56.544417477Z",
+   "event": "circuit_short_circuit",
+   "instance": "gateway",
+   "requestId": "c6_8a928c1cfba8487b94c07eb1",
+   "threshold": 5,
+   "openForMs": 15000,
+   "state": "OPEN",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:07:58.977691432Z",
+   "event": "gateway_request",
+   "instance": "gateway",
+   "requestId": "c6_673daf7e95a3414a900e0210",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:07:58.977810838Z",
+   "event": "circuit_short_circuit",
+   "instance": "gateway",
+   "requestId": "c6_673daf7e95a3414a900e0210",
+   "threshold": 5,
+   "openForMs": 15000,
+   "state": "OPEN",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:07:59.493024177Z",
+   "event": "gateway_request",
+   "instance": "gateway",
+   "requestId": "c6_3a1fa9ae62dc42b18a90bd8f",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:07:59.49353795Z",
+   "event": "circuit_short_circuit",
+   "instance": "gateway",
+   "requestId": "c6_3a1fa9ae62dc42b18a90bd8f",
+   "threshold": 5,
+   "openForMs": 15000,
+   "state": "OPEN",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:07:59.989504829Z",
+   "event": "gateway_request",
+   "instance": "gateway",
+   "requestId": "c6_32c2cb94184c4f609320d216",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:07:59.989743202Z",
+   "event": "circuit_short_circuit",
+   "instance": "gateway",
+   "requestId": "c6_32c2cb94184c4f609320d216",
+   "threshold": 5,
+   "openForMs": 15000,
+   "state": "OPEN",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:08:00.509857063Z",
+   "event": "gateway_request",
+   "instance": "gateway",
+   "requestId": "c6_737b65dfff3840d5a40cc945",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:08:00.510273264Z",
+   "event": "circuit_short_circuit",
+   "instance": "gateway",
+   "requestId": "c6_737b65dfff3840d5a40cc945",
+   "threshold": 5,
+   "openForMs": 15000,
+   "state": "OPEN",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:08:01.412353349Z",
+   "event": "gateway_request",
+   "instance": "gateway",
+   "requestId": "c6_7fe6033011bd4c19a2e0fd3d",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:08:01.412446724Z",
+   "event": "circuit_short_circuit",
+   "instance": "gateway",
+   "requestId": "c6_7fe6033011bd4c19a2e0fd3d",
+   "threshold": 5,
+   "openForMs": 15000,
+   "state": "OPEN",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:08:01.918637501Z",
+   "event": "gateway_request",
+   "instance": "gateway",
+   "requestId": "c6_7752980c52694f4184adee1b",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:08:01.918763411Z",
+   "event": "circuit_short_circuit",
+   "instance": "gateway",
+   "requestId": "c6_7752980c52694f4184adee1b",
+   "threshold": 5,
+   "openForMs": 15000,
+   "state": "OPEN",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:08:02.427863303Z",
+   "event": "gateway_request",
+   "instance": "gateway",
+   "requestId": "c6_4b7af3f3cf3f4c949c226bf1",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:08:02.428101991Z",
+   "event": "circuit_short_circuit",
+   "instance": "gateway",
+   "requestId": "c6_4b7af3f3cf3f4c949c226bf1",
+   "threshold": 5,
+   "openForMs": 15000,
+   "state": "OPEN",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:08:03.423337131Z",
+   "event": "gateway_request",
+   "instance": "gateway",
+   "requestId": "c6_8326e038cc614452ace8f03b",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:08:03.423534416Z",
+   "event": "circuit_short_circuit",
+   "instance": "gateway",
+   "requestId": "c6_8326e038cc614452ace8f03b",
+   "threshold": 5,
+   "openForMs": 15000,
+   "state": "OPEN",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:08:03.933286566Z",
+   "event": "gateway_request",
+   "instance": "gateway",
+   "requestId": "c6_8a835e504ffa46279f85db8e",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:08:03.933500819Z",
+   "event": "circuit_short_circuit",
+   "instance": "gateway",
+   "requestId": "c6_8a835e504ffa46279f85db8e",
+   "threshold": 5,
+   "openForMs": 15000,
+   "state": "OPEN",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:08:04.439464451Z",
+   "event": "gateway_request",
+   "instance": "gateway",
+   "requestId": "c6_32e01a14562f4029b64556a8",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:08:04.43988098Z",
+   "event": "circuit_short_circuit",
+   "instance": "gateway",
+   "requestId": "c6_32e01a14562f4029b64556a8",
+   "threshold": 5,
+   "openForMs": 15000,
+   "state": "OPEN",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:08:04.963798835Z",
+   "event": "gateway_request",
+   "instance": "gateway",
+   "requestId": "c6_e7dbcc9828bf42cabf8090e5",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:08:04.964369981Z",
+   "event": "circuit_state",
+   "instance": "gateway",
+   "requestId": "c6_e7dbcc9828bf42cabf8090e5",
+   "from": "OPEN",
+   "to": "HALF_OPEN",
+   "consecutiveFailures": 5,
+   "threshold": 5,
+   "openForMs": 15000,
+   "state": "HALF_OPEN",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:08:04.964443742Z",
+   "event": "circuit_probe",
+   "instance": "gateway",
+   "requestId": "c6_e7dbcc9828bf42cabf8090e5",
+   "threshold": 5,
+   "openForMs": 15000,
+   "state": "HALF_OPEN",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:08:04.967595956Z",
+   "event": "circuit_state",
+   "instance": "gateway",
+   "requestId": "c6_e7dbcc9828bf42cabf8090e5",
+   "from": "HALF_OPEN",
+   "to": "CLOSED",
+   "consecutiveFailures": 0,
+   "threshold": 5,
+   "openForMs": 15000,
+   "state": "CLOSED",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:08:05.932856375Z",
+   "event": "gateway_request",
+   "instance": "gateway",
+   "requestId": "c6_c3ff187204e443ebb5b1cf4e",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:08:06.440456235Z",
+   "event": "gateway_request",
+   "instance": "gateway",
+   "requestId": "c6_7c6c4bcab8f846d9b2a7bb19",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:08:06.947095619Z",
+   "event": "gateway_request",
+   "instance": "gateway",
+   "requestId": "c6_302b1db0b5b0447090c8e9ec",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:08:07.908117992Z",
+   "event": "gateway_request",
+   "instance": "gateway",
+   "requestId": "c6_e201a705dca24cff8f3d86dc",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:08:07.915835414Z",
+   "event": "gateway_request",
+   "instance": "gateway",
+   "requestId": "c6_390da769b5a246fbadd20d00",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:08:07.965525706Z",
+   "event": "gateway_request",
+   "instance": "gateway",
+   "requestId": "c6_87563fb6a76e4bdd81b1284d",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:08:08.02157322Z",
+   "event": "gateway_request",
+   "instance": "gateway",
+   "requestId": "c6_feaac11856bf46c383aed517",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:08:08.076692146Z",
+   "event": "gateway_request",
+   "instance": "gateway",
+   "requestId": "c6_0284b32c708441c8973ac732",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:08:08.129339684Z",
+   "event": "gateway_request",
+   "instance": "gateway",
+   "requestId": "c6_d5b78402e4c14392b79bd764",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:08:08.183731054Z",
+   "event": "gateway_request",
+   "instance": "gateway",
+   "requestId": "c6_5ba3071ee8df491a80b4e9fd",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:08:08.237418621Z",
+   "event": "gateway_request",
+   "instance": "gateway",
+   "requestId": "c6_797f78885e9b4a0190cbbdc7",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:08:08.289036627Z",
+   "event": "gateway_request",
+   "instance": "gateway",
+   "requestId": "c6_b3c5aa9eb7c54231aa33a494",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:08:08.344777395Z",
+   "event": "gateway_request",
+   "instance": "gateway",
+   "requestId": "c6_2e60709817be4a19a90852e3",
+   "service": "gateway"
+  },
+  {
+   "time": "2026-12-13T18:07:24.554569182Z",
+   "event": "gateway_request",
+   "instance": "gateway-2",
+   "requestId": "c6_e064680d4dba4c7587bd69b8",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:07:24.614375223Z",
+   "event": "gateway_request",
+   "instance": "gateway-2",
+   "requestId": "c6_81fb3cd49e714fc2afd48c24",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:07:24.670880361Z",
+   "event": "gateway_request",
+   "instance": "gateway-2",
+   "requestId": "c6_48f59978132342cdb3c3ddd1",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:07:24.726789299Z",
+   "event": "gateway_request",
+   "instance": "gateway-2",
+   "requestId": "c6_149dcc277a444340a14d1335",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:07:24.779909948Z",
+   "event": "gateway_request",
+   "instance": "gateway-2",
+   "requestId": "c6_cc8b84221bca4a63929264cd",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:07:24.829517259Z",
+   "event": "gateway_request",
+   "instance": "gateway-2",
+   "requestId": "c6_415b3a4e18384edab26098a5",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:07:24.879285582Z",
+   "event": "gateway_request",
+   "instance": "gateway-2",
+   "requestId": "c6_f53f074383714f2bae1bd90c",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:07:24.931061613Z",
+   "event": "gateway_request",
+   "instance": "gateway-2",
+   "requestId": "c6_871ac009bff247e99cb12f78",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:07:24.982244851Z",
+   "event": "gateway_request",
+   "instance": "gateway-2",
+   "requestId": "c6_48db89a4253446b6b91bfce7",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:07:25.03493374Z",
+   "event": "gateway_request",
+   "instance": "gateway-2",
+   "requestId": "c6_1855911cc8784acdbc0ebb9b",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:07:26.694569809Z",
+   "event": "gateway_request",
+   "instance": "gateway-2",
+   "requestId": "c6_88e10d325d4741daaa467c04",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:07:27.206233502Z",
+   "event": "gateway_request",
+   "instance": "gateway-2",
+   "requestId": "c6_64c566767997478488204ccb",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:07:27.710359562Z",
+   "event": "gateway_request",
+   "instance": "gateway-2",
+   "requestId": "c6_9ee71e09b5a1467e92410893",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:07:28.2208942Z",
+   "event": "gateway_request",
+   "instance": "gateway-2",
+   "requestId": "c6_4d86ac9423374445953d9ed9",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:07:28.723481752Z",
+   "event": "gateway_request",
+   "instance": "gateway-2",
+   "requestId": "c6_e4d6738a0ae541e9a54bfac6",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:07:29.241569624Z",
+   "event": "gateway_request",
+   "instance": "gateway-2",
+   "requestId": "c6_d3470a6eff6a46b387e07409",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:07:29.696044819Z",
+   "event": "circuit_failure",
+   "instance": "gateway-2",
+   "requestId": "c6_88e10d325d4741daaa467c04",
+   "status": 504,
+   "consecutiveFailures": 1,
+   "threshold": 5,
+   "openForMs": 15000,
+   "state": "CLOSED",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:07:29.739219007Z",
+   "event": "gateway_request",
+   "instance": "gateway-2",
+   "requestId": "c6_12135233d36d425d84599ccb",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:07:30.207401002Z",
+   "event": "circuit_failure",
+   "instance": "gateway-2",
+   "requestId": "c6_64c566767997478488204ccb",
+   "status": 504,
+   "consecutiveFailures": 2,
+   "threshold": 5,
+   "openForMs": 15000,
+   "state": "CLOSED",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:07:30.264524649Z",
+   "event": "gateway_request",
+   "instance": "gateway-2",
+   "requestId": "c6_61f2974ed118410b8d76f178",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:07:30.71122567Z",
+   "event": "circuit_failure",
+   "instance": "gateway-2",
+   "requestId": "c6_9ee71e09b5a1467e92410893",
+   "status": 504,
+   "consecutiveFailures": 3,
+   "threshold": 5,
+   "openForMs": 15000,
+   "state": "CLOSED",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:07:30.746216838Z",
+   "event": "gateway_request",
+   "instance": "gateway-2",
+   "requestId": "c6_22614f9fb1ec419f8af52c15",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:07:31.221508848Z",
+   "event": "circuit_failure",
+   "instance": "gateway-2",
+   "requestId": "c6_4d86ac9423374445953d9ed9",
+   "status": 504,
+   "consecutiveFailures": 4,
+   "threshold": 5,
+   "openForMs": 15000,
+   "state": "CLOSED",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:07:31.267695382Z",
+   "event": "gateway_request",
+   "instance": "gateway-2",
+   "requestId": "c6_e95c0e1731ab4c2985853f4d",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:07:31.724558902Z",
+   "event": "circuit_failure",
+   "instance": "gateway-2",
+   "requestId": "c6_e4d6738a0ae541e9a54bfac6",
+   "status": 504,
+   "consecutiveFailures": 5,
+   "threshold": 5,
+   "openForMs": 15000,
+   "state": "CLOSED",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:07:31.724596323Z",
+   "event": "circuit_state",
+   "instance": "gateway-2",
+   "requestId": "c6_e4d6738a0ae541e9a54bfac6",
+   "from": "CLOSED",
+   "to": "OPEN",
+   "consecutiveFailures": 5,
+   "threshold": 5,
+   "openForMs": 15000,
+   "state": "OPEN",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:07:31.756486391Z",
+   "event": "gateway_request",
+   "instance": "gateway-2",
+   "requestId": "c6_976384bff4264c57aac6387d",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:07:31.756606116Z",
+   "event": "circuit_short_circuit",
+   "instance": "gateway-2",
+   "requestId": "c6_976384bff4264c57aac6387d",
+   "threshold": 5,
+   "openForMs": 15000,
+   "state": "OPEN",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:07:32.261032663Z",
+   "event": "gateway_request",
+   "instance": "gateway-2",
+   "requestId": "c6_992fa60e126f4633bdd9aafb",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:07:32.261121872Z",
+   "event": "circuit_short_circuit",
+   "instance": "gateway-2",
+   "requestId": "c6_992fa60e126f4633bdd9aafb",
+   "threshold": 5,
+   "openForMs": 15000,
+   "state": "OPEN",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:07:32.767049689Z",
+   "event": "gateway_request",
+   "instance": "gateway-2",
+   "requestId": "c6_ae9df42d67bf477ba9bd8d63",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:07:32.767244912Z",
+   "event": "circuit_short_circuit",
+   "instance": "gateway-2",
+   "requestId": "c6_ae9df42d67bf477ba9bd8d63",
+   "threshold": 5,
+   "openForMs": 15000,
+   "state": "OPEN",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:07:33.272041074Z",
+   "event": "gateway_request",
+   "instance": "gateway-2",
+   "requestId": "c6_c3557421de484bf89dfc82c4",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:07:33.272137401Z",
+   "event": "circuit_short_circuit",
+   "instance": "gateway-2",
+   "requestId": "c6_c3557421de484bf89dfc82c4",
+   "threshold": 5,
+   "openForMs": 15000,
+   "state": "OPEN",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:07:33.781932348Z",
+   "event": "gateway_request",
+   "instance": "gateway-2",
+   "requestId": "c6_9a29b3b20553444a9108ef64",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:07:33.782719972Z",
+   "event": "circuit_short_circuit",
+   "instance": "gateway-2",
+   "requestId": "c6_9a29b3b20553444a9108ef64",
+   "threshold": 5,
+   "openForMs": 15000,
+   "state": "OPEN",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:07:34.285714055Z",
+   "event": "gateway_request",
+   "instance": "gateway-2",
+   "requestId": "c6_20886042e14b40729c697680",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:07:34.286865058Z",
+   "event": "circuit_short_circuit",
+   "instance": "gateway-2",
+   "requestId": "c6_20886042e14b40729c697680",
+   "threshold": 5,
+   "openForMs": 15000,
+   "state": "OPEN",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:07:34.795853083Z",
+   "event": "gateway_request",
+   "instance": "gateway-2",
+   "requestId": "c6_7e055e0c63014de8bc00ccc2",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:07:34.796691877Z",
+   "event": "circuit_short_circuit",
+   "instance": "gateway-2",
+   "requestId": "c6_7e055e0c63014de8bc00ccc2",
+   "threshold": 5,
+   "openForMs": 15000,
+   "state": "OPEN",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:07:35.298331403Z",
+   "event": "gateway_request",
+   "instance": "gateway-2",
+   "requestId": "c6_4e56a25a125a4b92b50cb458",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:07:35.298466963Z",
+   "event": "circuit_short_circuit",
+   "instance": "gateway-2",
+   "requestId": "c6_4e56a25a125a4b92b50cb458",
+   "threshold": 5,
+   "openForMs": 15000,
+   "state": "OPEN",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:07:35.803959121Z",
+   "event": "gateway_request",
+   "instance": "gateway-2",
+   "requestId": "c6_f829a99807d74a88a60032f4",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:07:35.804050581Z",
+   "event": "circuit_short_circuit",
+   "instance": "gateway-2",
+   "requestId": "c6_f829a99807d74a88a60032f4",
+   "threshold": 5,
+   "openForMs": 15000,
+   "state": "OPEN",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:07:36.330806715Z",
+   "event": "gateway_request",
+   "instance": "gateway-2",
+   "requestId": "c6_f559dfbc4e1b412d8f4262fa",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:07:36.330927453Z",
+   "event": "circuit_short_circuit",
+   "instance": "gateway-2",
+   "requestId": "c6_f559dfbc4e1b412d8f4262fa",
+   "threshold": 5,
+   "openForMs": 15000,
+   "state": "OPEN",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:07:36.816302689Z",
+   "event": "gateway_request",
+   "instance": "gateway-2",
+   "requestId": "c6_7cf5750e5f2b44b18578ef44",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:07:36.816458881Z",
+   "event": "circuit_short_circuit",
+   "instance": "gateway-2",
+   "requestId": "c6_7cf5750e5f2b44b18578ef44",
+   "threshold": 5,
+   "openForMs": 15000,
+   "state": "OPEN",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:07:37.324873691Z",
+   "event": "gateway_request",
+   "instance": "gateway-2",
+   "requestId": "c6_7b0fcb20d90a4b53b3c7b26d",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:07:37.325334737Z",
+   "event": "circuit_short_circuit",
+   "instance": "gateway-2",
+   "requestId": "c6_7b0fcb20d90a4b53b3c7b26d",
+   "threshold": 5,
+   "openForMs": 15000,
+   "state": "OPEN",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:07:37.852058452Z",
+   "event": "gateway_request",
+   "instance": "gateway-2",
+   "requestId": "c6_2f7b071f11d7444da5e9daa1",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:07:37.852142764Z",
+   "event": "circuit_short_circuit",
+   "instance": "gateway-2",
+   "requestId": "c6_2f7b071f11d7444da5e9daa1",
+   "threshold": 5,
+   "openForMs": 15000,
+   "state": "OPEN",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:07:38.338371265Z",
+   "event": "gateway_request",
+   "instance": "gateway-2",
+   "requestId": "c6_87aab0b2f324482293056ae5",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:07:38.338606171Z",
+   "event": "circuit_short_circuit",
+   "instance": "gateway-2",
+   "requestId": "c6_87aab0b2f324482293056ae5",
+   "threshold": 5,
+   "openForMs": 15000,
+   "state": "OPEN",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:07:38.84205453Z",
+   "event": "gateway_request",
+   "instance": "gateway-2",
+   "requestId": "c6_8880f0087a1045eda561c91c",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:07:38.842150219Z",
+   "event": "circuit_short_circuit",
+   "instance": "gateway-2",
+   "requestId": "c6_8880f0087a1045eda561c91c",
+   "threshold": 5,
+   "openForMs": 15000,
+   "state": "OPEN",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:07:39.352178796Z",
+   "event": "gateway_request",
+   "instance": "gateway-2",
+   "requestId": "c6_4f3f6747bc334fdc91671b16",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:07:39.352422758Z",
+   "event": "circuit_short_circuit",
+   "instance": "gateway-2",
+   "requestId": "c6_4f3f6747bc334fdc91671b16",
+   "threshold": 5,
+   "openForMs": 15000,
+   "state": "OPEN",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:07:39.855354228Z",
+   "event": "gateway_request",
+   "instance": "gateway-2",
+   "requestId": "c6_973c68cd505a4187aae233ad",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:07:39.855467658Z",
+   "event": "circuit_short_circuit",
+   "instance": "gateway-2",
+   "requestId": "c6_973c68cd505a4187aae233ad",
+   "threshold": 5,
+   "openForMs": 15000,
+   "state": "OPEN",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:07:40.382494412Z",
+   "event": "gateway_request",
+   "instance": "gateway-2",
+   "requestId": "c6_11ea915146ff436e9812a26f",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:07:40.382591278Z",
+   "event": "circuit_short_circuit",
+   "instance": "gateway-2",
+   "requestId": "c6_11ea915146ff436e9812a26f",
+   "threshold": 5,
+   "openForMs": 15000,
+   "state": "OPEN",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:07:40.868177895Z",
+   "event": "gateway_request",
+   "instance": "gateway-2",
+   "requestId": "c6_16c0f79c83e143be818d8ac9",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:07:40.868282004Z",
+   "event": "circuit_short_circuit",
+   "instance": "gateway-2",
+   "requestId": "c6_16c0f79c83e143be818d8ac9",
+   "threshold": 5,
+   "openForMs": 15000,
+   "state": "OPEN",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:07:41.377432744Z",
+   "event": "gateway_request",
+   "instance": "gateway-2",
+   "requestId": "c6_d9cc978157bc4efe8e700d43",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:07:41.377570401Z",
+   "event": "circuit_short_circuit",
+   "instance": "gateway-2",
+   "requestId": "c6_d9cc978157bc4efe8e700d43",
+   "threshold": 5,
+   "openForMs": 15000,
+   "state": "OPEN",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:07:41.773281283Z",
+   "event": "gateway_request",
+   "instance": "gateway-2",
+   "requestId": "c6_a82d98819a26441196ecf8ba",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:07:41.773434722Z",
+   "event": "circuit_short_circuit",
+   "instance": "gateway-2",
+   "requestId": "c6_a82d98819a26441196ecf8ba",
+   "threshold": 5,
+   "openForMs": 15000,
+   "state": "OPEN",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:07:42.291306036Z",
+   "event": "gateway_request",
+   "instance": "gateway-2",
+   "requestId": "c6_57a705dac9ca4457a72ff256",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:07:42.291429536Z",
+   "event": "circuit_short_circuit",
+   "instance": "gateway-2",
+   "requestId": "c6_57a705dac9ca4457a72ff256",
+   "threshold": 5,
+   "openForMs": 15000,
+   "state": "OPEN",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:07:42.767959943Z",
+   "event": "gateway_request",
+   "instance": "gateway-2",
+   "requestId": "c6_3eb21981cdef47349f636858",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:07:42.768158947Z",
+   "event": "circuit_short_circuit",
+   "instance": "gateway-2",
+   "requestId": "c6_3eb21981cdef47349f636858",
+   "threshold": 5,
+   "openForMs": 15000,
+   "state": "OPEN",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:07:43.260550662Z",
+   "event": "gateway_request",
+   "instance": "gateway-2",
+   "requestId": "c6_fea4ae3d67ba422193ed69cb",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:07:43.260875687Z",
+   "event": "circuit_short_circuit",
+   "instance": "gateway-2",
+   "requestId": "c6_fea4ae3d67ba422193ed69cb",
+   "threshold": 5,
+   "openForMs": 15000,
+   "state": "OPEN",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:07:43.771506778Z",
+   "event": "gateway_request",
+   "instance": "gateway-2",
+   "requestId": "c6_3c95c9f343f542b99ec02965",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:07:43.771651482Z",
+   "event": "circuit_short_circuit",
+   "instance": "gateway-2",
+   "requestId": "c6_3c95c9f343f542b99ec02965",
+   "threshold": 5,
+   "openForMs": 15000,
+   "state": "OPEN",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:07:44.258152624Z",
+   "event": "gateway_request",
+   "instance": "gateway-2",
+   "requestId": "c6_fc3e3e5ffc404f48bd40e78a",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:07:44.258325976Z",
+   "event": "circuit_short_circuit",
+   "instance": "gateway-2",
+   "requestId": "c6_fc3e3e5ffc404f48bd40e78a",
+   "threshold": 5,
+   "openForMs": 15000,
+   "state": "OPEN",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:07:44.74330056Z",
+   "event": "gateway_request",
+   "instance": "gateway-2",
+   "requestId": "c6_133463428e9c4b06a36c1153",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:07:44.743449914Z",
+   "event": "circuit_short_circuit",
+   "instance": "gateway-2",
+   "requestId": "c6_133463428e9c4b06a36c1153",
+   "threshold": 5,
+   "openForMs": 15000,
+   "state": "OPEN",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:07:45.239154901Z",
+   "event": "gateway_request",
+   "instance": "gateway-2",
+   "requestId": "c6_471d937f64e14526987b2404",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:07:45.239239205Z",
+   "event": "circuit_short_circuit",
+   "instance": "gateway-2",
+   "requestId": "c6_471d937f64e14526987b2404",
+   "threshold": 5,
+   "openForMs": 15000,
+   "state": "OPEN",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:07:45.741164571Z",
+   "event": "gateway_request",
+   "instance": "gateway-2",
+   "requestId": "c6_aedbc022be4d4ce681f12be9",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:07:45.741402914Z",
+   "event": "circuit_short_circuit",
+   "instance": "gateway-2",
+   "requestId": "c6_aedbc022be4d4ce681f12be9",
+   "threshold": 5,
+   "openForMs": 15000,
+   "state": "OPEN",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:07:46.23837106Z",
+   "event": "gateway_request",
+   "instance": "gateway-2",
+   "requestId": "c6_864a48d15f5d4ac89c6078ab",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:07:46.238608946Z",
+   "event": "circuit_short_circuit",
+   "instance": "gateway-2",
+   "requestId": "c6_864a48d15f5d4ac89c6078ab",
+   "threshold": 5,
+   "openForMs": 15000,
+   "state": "OPEN",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:07:46.734814739Z",
+   "event": "gateway_request",
+   "instance": "gateway-2",
+   "requestId": "c6_541acd014e4144dfb4ffd6b6",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:07:46.735456193Z",
+   "event": "circuit_state",
+   "instance": "gateway-2",
+   "requestId": "c6_541acd014e4144dfb4ffd6b6",
+   "from": "OPEN",
+   "to": "HALF_OPEN",
+   "consecutiveFailures": 5,
+   "threshold": 5,
+   "openForMs": 15000,
+   "state": "HALF_OPEN",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:07:46.735497843Z",
+   "event": "circuit_probe",
+   "instance": "gateway-2",
+   "requestId": "c6_541acd014e4144dfb4ffd6b6",
+   "threshold": 5,
+   "openForMs": 15000,
+   "state": "HALF_OPEN",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:07:47.252820505Z",
+   "event": "gateway_request",
+   "instance": "gateway-2",
+   "requestId": "c6_f06c43fbef4f42fab9b8a5a1",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:07:47.252965033Z",
+   "event": "circuit_short_circuit",
+   "instance": "gateway-2",
+   "requestId": "c6_f06c43fbef4f42fab9b8a5a1",
+   "threshold": 5,
+   "openForMs": 15000,
+   "state": "HALF_OPEN",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:07:47.728571403Z",
+   "event": "gateway_request",
+   "instance": "gateway-2",
+   "requestId": "c6_c899267fb19a468282d8c712",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:07:47.728825924Z",
+   "event": "circuit_short_circuit",
+   "instance": "gateway-2",
+   "requestId": "c6_c899267fb19a468282d8c712",
+   "threshold": 5,
+   "openForMs": 15000,
+   "state": "HALF_OPEN",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:07:48.231903879Z",
+   "event": "gateway_request",
+   "instance": "gateway-2",
+   "requestId": "c6_0bba754f77d14576acca2a54",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:07:48.232087642Z",
+   "event": "circuit_short_circuit",
+   "instance": "gateway-2",
+   "requestId": "c6_0bba754f77d14576acca2a54",
+   "threshold": 5,
+   "openForMs": 15000,
+   "state": "HALF_OPEN",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:07:48.728547199Z",
+   "event": "gateway_request",
+   "instance": "gateway-2",
+   "requestId": "c6_c3d720076cb44cdb913476ee",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:07:48.728647056Z",
+   "event": "circuit_short_circuit",
+   "instance": "gateway-2",
+   "requestId": "c6_c3d720076cb44cdb913476ee",
+   "threshold": 5,
+   "openForMs": 15000,
+   "state": "HALF_OPEN",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:07:49.234563003Z",
+   "event": "gateway_request",
+   "instance": "gateway-2",
+   "requestId": "c6_4f241c8286ae483cae85c537",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:07:49.234726909Z",
+   "event": "circuit_short_circuit",
+   "instance": "gateway-2",
+   "requestId": "c6_4f241c8286ae483cae85c537",
+   "threshold": 5,
+   "openForMs": 15000,
+   "state": "HALF_OPEN",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:07:49.735556302Z",
+   "event": "circuit_state",
+   "instance": "gateway-2",
+   "requestId": "c6_541acd014e4144dfb4ffd6b6",
+   "from": "HALF_OPEN",
+   "to": "OPEN",
+   "status": 504,
+   "consecutiveFailures": 5,
+   "threshold": 5,
+   "openForMs": 15000,
+   "state": "OPEN",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:07:49.746527731Z",
+   "event": "gateway_request",
+   "instance": "gateway-2",
+   "requestId": "c6_00a42a1a835a4feb88e7e1fc",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:07:49.746608285Z",
+   "event": "circuit_short_circuit",
+   "instance": "gateway-2",
+   "requestId": "c6_00a42a1a835a4feb88e7e1fc",
+   "threshold": 5,
+   "openForMs": 15000,
+   "state": "OPEN",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:07:50.246134165Z",
+   "event": "gateway_request",
+   "instance": "gateway-2",
+   "requestId": "c6_48617685061f4150a4c3901e",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:07:50.246233687Z",
+   "event": "circuit_short_circuit",
+   "instance": "gateway-2",
+   "requestId": "c6_48617685061f4150a4c3901e",
+   "threshold": 5,
+   "openForMs": 15000,
+   "state": "OPEN",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:07:50.738905086Z",
+   "event": "gateway_request",
+   "instance": "gateway-2",
+   "requestId": "c6_6f1cf742271b4975926f5aeb",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:07:50.739110891Z",
+   "event": "circuit_short_circuit",
+   "instance": "gateway-2",
+   "requestId": "c6_6f1cf742271b4975926f5aeb",
+   "threshold": 5,
+   "openForMs": 15000,
+   "state": "OPEN",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:07:51.238574774Z",
+   "event": "gateway_request",
+   "instance": "gateway-2",
+   "requestId": "c6_257909e4acf2476694e6fb52",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:07:51.238688458Z",
+   "event": "circuit_short_circuit",
+   "instance": "gateway-2",
+   "requestId": "c6_257909e4acf2476694e6fb52",
+   "threshold": 5,
+   "openForMs": 15000,
+   "state": "OPEN",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:07:51.748270637Z",
+   "event": "gateway_request",
+   "instance": "gateway-2",
+   "requestId": "c6_b05021180f424b7b873adb2f",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:07:51.748376938Z",
+   "event": "circuit_short_circuit",
+   "instance": "gateway-2",
+   "requestId": "c6_b05021180f424b7b873adb2f",
+   "threshold": 5,
+   "openForMs": 15000,
+   "state": "OPEN",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:07:52.250248495Z",
+   "event": "gateway_request",
+   "instance": "gateway-2",
+   "requestId": "c6_9f6915610e7f402c8f752590",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:07:52.250352206Z",
+   "event": "circuit_short_circuit",
+   "instance": "gateway-2",
+   "requestId": "c6_9f6915610e7f402c8f752590",
+   "threshold": 5,
+   "openForMs": 15000,
+   "state": "OPEN",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:07:52.75730274Z",
+   "event": "gateway_request",
+   "instance": "gateway-2",
+   "requestId": "c6_d095799cb70946c0a8cdba47",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:07:52.758123062Z",
+   "event": "circuit_short_circuit",
+   "instance": "gateway-2",
+   "requestId": "c6_d095799cb70946c0a8cdba47",
+   "threshold": 5,
+   "openForMs": 15000,
+   "state": "OPEN",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:07:53.256430185Z",
+   "event": "gateway_request",
+   "instance": "gateway-2",
+   "requestId": "c6_ab872724a6f24a468d116530",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:07:53.256586008Z",
+   "event": "circuit_short_circuit",
+   "instance": "gateway-2",
+   "requestId": "c6_ab872724a6f24a468d116530",
+   "threshold": 5,
+   "openForMs": 15000,
+   "state": "OPEN",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:07:53.759563722Z",
+   "event": "gateway_request",
+   "instance": "gateway-2",
+   "requestId": "c6_6faf221767dd48e5aa9eab98",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:07:53.7596811Z",
+   "event": "circuit_short_circuit",
+   "instance": "gateway-2",
+   "requestId": "c6_6faf221767dd48e5aa9eab98",
+   "threshold": 5,
+   "openForMs": 15000,
+   "state": "OPEN",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:07:54.265001098Z",
+   "event": "gateway_request",
+   "instance": "gateway-2",
+   "requestId": "c6_8aa520426f83422595e78adb",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:07:54.265142324Z",
+   "event": "circuit_short_circuit",
+   "instance": "gateway-2",
+   "requestId": "c6_8aa520426f83422595e78adb",
+   "threshold": 5,
+   "openForMs": 15000,
+   "state": "OPEN",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:07:54.767638445Z",
+   "event": "gateway_request",
+   "instance": "gateway-2",
+   "requestId": "c6_4ec00c1b61d849a59579653a",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:07:54.767753174Z",
+   "event": "circuit_short_circuit",
+   "instance": "gateway-2",
+   "requestId": "c6_4ec00c1b61d849a59579653a",
+   "threshold": 5,
+   "openForMs": 15000,
+   "state": "OPEN",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:07:55.270805696Z",
+   "event": "gateway_request",
+   "instance": "gateway-2",
+   "requestId": "c6_528fb420e06743969c5228a4",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:07:55.270961162Z",
+   "event": "circuit_short_circuit",
+   "instance": "gateway-2",
+   "requestId": "c6_528fb420e06743969c5228a4",
+   "threshold": 5,
+   "openForMs": 15000,
+   "state": "OPEN",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:07:55.774971251Z",
+   "event": "gateway_request",
+   "instance": "gateway-2",
+   "requestId": "c6_eb60e59f289843039ad4670c",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:07:55.775052638Z",
+   "event": "circuit_short_circuit",
+   "instance": "gateway-2",
+   "requestId": "c6_eb60e59f289843039ad4670c",
+   "threshold": 5,
+   "openForMs": 15000,
+   "state": "OPEN",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:07:56.296934008Z",
+   "event": "gateway_request",
+   "instance": "gateway-2",
+   "requestId": "c6_8e49a563f7344703a065752f",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:07:56.297559593Z",
+   "event": "circuit_short_circuit",
+   "instance": "gateway-2",
+   "requestId": "c6_8e49a563f7344703a065752f",
+   "threshold": 5,
+   "openForMs": 15000,
+   "state": "OPEN",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:07:56.78435628Z",
+   "event": "gateway_request",
+   "instance": "gateway-2",
+   "requestId": "c6_14c64e7b4e964b1aa855bb4e",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:07:56.784456394Z",
+   "event": "circuit_short_circuit",
+   "instance": "gateway-2",
+   "requestId": "c6_14c64e7b4e964b1aa855bb4e",
+   "threshold": 5,
+   "openForMs": 15000,
+   "state": "OPEN",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:07:59.234236737Z",
+   "event": "gateway_request",
+   "instance": "gateway-2",
+   "requestId": "c6_7f95d3947a9f4212aa0ba102",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:07:59.234591662Z",
+   "event": "circuit_short_circuit",
+   "instance": "gateway-2",
+   "requestId": "c6_7f95d3947a9f4212aa0ba102",
+   "threshold": 5,
+   "openForMs": 15000,
+   "state": "OPEN",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:07:59.737266707Z",
+   "event": "gateway_request",
+   "instance": "gateway-2",
+   "requestId": "c6_65dd26856a4b4b45b08fdfa8",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:07:59.737398852Z",
+   "event": "circuit_short_circuit",
+   "instance": "gateway-2",
+   "requestId": "c6_65dd26856a4b4b45b08fdfa8",
+   "threshold": 5,
+   "openForMs": 15000,
+   "state": "OPEN",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:08:00.247310842Z",
+   "event": "gateway_request",
+   "instance": "gateway-2",
+   "requestId": "c6_5ec49ed20bca4184b060b7c1",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:08:00.247368025Z",
+   "event": "circuit_short_circuit",
+   "instance": "gateway-2",
+   "requestId": "c6_5ec49ed20bca4184b060b7c1",
+   "threshold": 5,
+   "openForMs": 15000,
+   "state": "OPEN",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:08:01.159614227Z",
+   "event": "gateway_request",
+   "instance": "gateway-2",
+   "requestId": "c6_5dffa4451010434f97246ea5",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:08:01.159742954Z",
+   "event": "circuit_short_circuit",
+   "instance": "gateway-2",
+   "requestId": "c6_5dffa4451010434f97246ea5",
+   "threshold": 5,
+   "openForMs": 15000,
+   "state": "OPEN",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:08:01.665981923Z",
+   "event": "gateway_request",
+   "instance": "gateway-2",
+   "requestId": "c6_b5ee8c76ed044de993b43090",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:08:01.666107317Z",
+   "event": "circuit_short_circuit",
+   "instance": "gateway-2",
+   "requestId": "c6_b5ee8c76ed044de993b43090",
+   "threshold": 5,
+   "openForMs": 15000,
+   "state": "OPEN",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:08:02.170993711Z",
+   "event": "gateway_request",
+   "instance": "gateway-2",
+   "requestId": "c6_a46fef5f5bca49d69427f9ee",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:08:02.171069089Z",
+   "event": "circuit_short_circuit",
+   "instance": "gateway-2",
+   "requestId": "c6_a46fef5f5bca49d69427f9ee",
+   "threshold": 5,
+   "openForMs": 15000,
+   "state": "OPEN",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:08:02.689354453Z",
+   "event": "gateway_request",
+   "instance": "gateway-2",
+   "requestId": "c6_4c512ed1102849f68e883414",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:08:02.689448453Z",
+   "event": "circuit_short_circuit",
+   "instance": "gateway-2",
+   "requestId": "c6_4c512ed1102849f68e883414",
+   "threshold": 5,
+   "openForMs": 15000,
+   "state": "OPEN",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:08:03.675060501Z",
+   "event": "gateway_request",
+   "instance": "gateway-2",
+   "requestId": "c6_871f7ab985604d16883c5a96",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:08:03.675179111Z",
+   "event": "circuit_short_circuit",
+   "instance": "gateway-2",
+   "requestId": "c6_871f7ab985604d16883c5a96",
+   "threshold": 5,
+   "openForMs": 15000,
+   "state": "OPEN",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:08:04.183543702Z",
+   "event": "gateway_request",
+   "instance": "gateway-2",
+   "requestId": "c6_dcdb7fbc966a4da89e9dcc3e",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:08:04.18366138Z",
+   "event": "circuit_short_circuit",
+   "instance": "gateway-2",
+   "requestId": "c6_dcdb7fbc966a4da89e9dcc3e",
+   "threshold": 5,
+   "openForMs": 15000,
+   "state": "OPEN",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:08:04.688330931Z",
+   "event": "gateway_request",
+   "instance": "gateway-2",
+   "requestId": "c6_1248ca0c182e44bd88ee62d4",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:08:04.688405404Z",
+   "event": "circuit_short_circuit",
+   "instance": "gateway-2",
+   "requestId": "c6_1248ca0c182e44bd88ee62d4",
+   "threshold": 5,
+   "openForMs": 15000,
+   "state": "OPEN",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:08:05.679707063Z",
+   "event": "gateway_request",
+   "instance": "gateway-2",
+   "requestId": "c6_e8da89c1b26b46cb8296d849",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:08:05.679817312Z",
+   "event": "circuit_state",
+   "instance": "gateway-2",
+   "requestId": "c6_e8da89c1b26b46cb8296d849",
+   "from": "OPEN",
+   "to": "HALF_OPEN",
+   "consecutiveFailures": 5,
+   "threshold": 5,
+   "openForMs": 15000,
+   "state": "HALF_OPEN",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:08:05.679882154Z",
+   "event": "circuit_probe",
+   "instance": "gateway-2",
+   "requestId": "c6_e8da89c1b26b46cb8296d849",
+   "threshold": 5,
+   "openForMs": 15000,
+   "state": "HALF_OPEN",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:08:05.681891531Z",
+   "event": "circuit_state",
+   "instance": "gateway-2",
+   "requestId": "c6_e8da89c1b26b46cb8296d849",
+   "from": "HALF_OPEN",
+   "to": "CLOSED",
+   "consecutiveFailures": 0,
+   "threshold": 5,
+   "openForMs": 15000,
+   "state": "CLOSED",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:08:06.18656204Z",
+   "event": "gateway_request",
+   "instance": "gateway-2",
+   "requestId": "c6_58a17f84baaf408d9e8e4e54",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:08:06.696629136Z",
+   "event": "gateway_request",
+   "instance": "gateway-2",
+   "requestId": "c6_2a00ea53e4644e76adb64e82",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:08:07.203135809Z",
+   "event": "gateway_request",
+   "instance": "gateway-2",
+   "requestId": "c6_0b4376dc0658476b886c9eba",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:08:07.91209996Z",
+   "event": "gateway_request",
+   "instance": "gateway-2",
+   "requestId": "c6_0edd79ba333d437f9da66dff",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:08:07.961218366Z",
+   "event": "gateway_request",
+   "instance": "gateway-2",
+   "requestId": "c6_f388531c49d54571bb52f190",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:08:08.017043204Z",
+   "event": "gateway_request",
+   "instance": "gateway-2",
+   "requestId": "c6_5439f87504de4d18b57f1497",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:08:08.071926357Z",
+   "event": "gateway_request",
+   "instance": "gateway-2",
+   "requestId": "c6_6f32c9ce415242b4a250a229",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:08:08.124770087Z",
+   "event": "gateway_request",
+   "instance": "gateway-2",
+   "requestId": "c6_06743e18827949e2be6f9b08",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:08:08.180229718Z",
+   "event": "gateway_request",
+   "instance": "gateway-2",
+   "requestId": "c6_5c76aa19588a44acbdc3e064",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:08:08.23318139Z",
+   "event": "gateway_request",
+   "instance": "gateway-2",
+   "requestId": "c6_7808e5e787d7472c806c58d6",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:08:08.284616817Z",
+   "event": "gateway_request",
+   "instance": "gateway-2",
+   "requestId": "c6_ceba2e594dd5458586ffa1c7",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:08:08.340231666Z",
+   "event": "gateway_request",
+   "instance": "gateway-2",
+   "requestId": "c6_ce5947452344416abf660c48",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:08:08.393766909Z",
+   "event": "gateway_request",
+   "instance": "gateway-2",
+   "requestId": "c6_ea7a2201bbe449f8856f8999",
+   "service": "gateway-2"
+  },
+  {
+   "time": "2026-12-13T18:07:24.544Z",
+   "event": "vod_request",
+   "requestId": "c6_39f30cf705014fc0985bc4ff",
+   "service": "vod"
+  },
+  {
+   "time": "2026-12-13T18:07:24.555Z",
+   "event": "vod_request",
+   "requestId": "c6_e064680d4dba4c7587bd69b8",
+   "service": "vod"
+  },
+  {
+   "time": "2026-12-13T18:07:24.563Z",
+   "event": "vod_request",
+   "requestId": "c6_85f2067eb6ef43a28d1284fd",
+   "service": "vod"
+  },
+  {
+   "time": "2026-12-13T18:07:24.615Z",
+   "event": "vod_request",
+   "requestId": "c6_81fb3cd49e714fc2afd48c24",
+   "service": "vod"
+  },
+  {
+   "time": "2026-12-13T18:07:24.620Z",
+   "event": "vod_request",
+   "requestId": "c6_245867a7d92249bc9345e1b0",
+   "service": "vod"
+  },
+  {
+   "time": "2026-12-13T18:07:24.671Z",
+   "event": "vod_request",
+   "requestId": "c6_48f59978132342cdb3c3ddd1",
+   "service": "vod"
+  },
+  {
+   "time": "2026-12-13T18:07:24.680Z",
+   "event": "vod_request",
+   "requestId": "c6_cc438cbc476a42ac8cf70d73",
+   "service": "vod"
+  },
+  {
+   "time": "2026-12-13T18:07:24.727Z",
+   "event": "vod_request",
+   "requestId": "c6_149dcc277a444340a14d1335",
+   "service": "vod"
+  },
+  {
+   "time": "2026-12-13T18:07:24.732Z",
+   "event": "vod_request",
+   "requestId": "c6_da5c145c630942568b5b67f7",
+   "service": "vod"
+  },
+  {
+   "time": "2026-12-13T18:07:24.780Z",
+   "event": "vod_request",
+   "requestId": "c6_cc8b84221bca4a63929264cd",
+   "service": "vod"
+  },
+  {
+   "time": "2026-12-13T18:07:24.784Z",
+   "event": "vod_request",
+   "requestId": "c6_b06d1a2ad6fb49a2bd9d1bb6",
+   "service": "vod"
+  },
+  {
+   "time": "2026-12-13T18:07:24.829Z",
+   "event": "vod_request",
+   "requestId": "c6_415b3a4e18384edab26098a5",
+   "service": "vod"
+  },
+  {
+   "time": "2026-12-13T18:07:24.833Z",
+   "event": "vod_request",
+   "requestId": "c6_37ad07c4e8d341eba40c6b5e",
+   "service": "vod"
+  },
+  {
+   "time": "2026-12-13T18:07:24.880Z",
+   "event": "vod_request",
+   "requestId": "c6_f53f074383714f2bae1bd90c",
+   "service": "vod"
+  },
+  {
+   "time": "2026-12-13T18:07:24.884Z",
+   "event": "vod_request",
+   "requestId": "c6_4d75a285e4ab44aca89400b0",
+   "service": "vod"
+  },
+  {
+   "time": "2026-12-13T18:07:24.931Z",
+   "event": "vod_request",
+   "requestId": "c6_871ac009bff247e99cb12f78",
+   "service": "vod"
+  },
+  {
+   "time": "2026-12-13T18:07:24.936Z",
+   "event": "vod_request",
+   "requestId": "c6_104d0bd9b88c4ab6bd25dd1c",
+   "service": "vod"
+  },
+  {
+   "time": "2026-12-13T18:07:24.982Z",
+   "event": "vod_request",
+   "requestId": "c6_48db89a4253446b6b91bfce7",
+   "service": "vod"
+  },
+  {
+   "time": "2026-12-13T18:07:24.987Z",
+   "event": "vod_request",
+   "requestId": "c6_3661815971174f529ab49a5a",
+   "service": "vod"
+  },
+  {
+   "time": "2026-12-13T18:07:25.035Z",
+   "event": "vod_request",
+   "requestId": "c6_1855911cc8784acdbc0ebb9b",
+   "service": "vod"
+  },
+  {
+   "time": "2026-12-13T18:08:04.967Z",
+   "event": "vod_request",
+   "requestId": "c6_e7dbcc9828bf42cabf8090e5",
+   "service": "vod"
+  },
+  {
+   "time": "2026-12-13T18:08:05.681Z",
+   "event": "vod_request",
+   "requestId": "c6_e8da89c1b26b46cb8296d849",
+   "service": "vod"
+  },
+  {
+   "time": "2026-12-13T18:08:05.933Z",
+   "event": "vod_request",
+   "requestId": "c6_c3ff187204e443ebb5b1cf4e",
+   "service": "vod"
+  },
+  {
+   "time": "2026-12-13T18:08:06.187Z",
+   "event": "vod_request",
+   "requestId": "c6_58a17f84baaf408d9e8e4e54",
+   "service": "vod"
+  },
+  {
+   "time": "2026-12-13T18:08:06.440Z",
+   "event": "vod_request",
+   "requestId": "c6_7c6c4bcab8f846d9b2a7bb19",
+   "service": "vod"
+  },
+  {
+   "time": "2026-12-13T18:08:06.699Z",
+   "event": "vod_request",
+   "requestId": "c6_2a00ea53e4644e76adb64e82",
+   "service": "vod"
+  },
+  {
+   "time": "2026-12-13T18:08:06.948Z",
+   "event": "vod_request",
+   "requestId": "c6_302b1db0b5b0447090c8e9ec",
+   "service": "vod"
+  },
+  {
+   "time": "2026-12-13T18:08:07.207Z",
+   "event": "vod_request",
+   "requestId": "c6_0b4376dc0658476b886c9eba",
+   "service": "vod"
+  },
+  {
+   "time": "2026-12-13T18:08:07.908Z",
+   "event": "vod_request",
+   "requestId": "c6_e201a705dca24cff8f3d86dc",
+   "service": "vod"
+  },
+  {
+   "time": "2026-12-13T18:08:07.912Z",
+   "event": "vod_request",
+   "requestId": "c6_0edd79ba333d437f9da66dff",
+   "service": "vod"
+  },
+  {
+   "time": "2026-12-13T18:08:07.916Z",
+   "event": "vod_request",
+   "requestId": "c6_390da769b5a246fbadd20d00",
+   "service": "vod"
+  },
+  {
+   "time": "2026-12-13T18:08:07.961Z",
+   "event": "vod_request",
+   "requestId": "c6_f388531c49d54571bb52f190",
+   "service": "vod"
+  },
+  {
+   "time": "2026-12-13T18:08:07.966Z",
+   "event": "vod_request",
+   "requestId": "c6_87563fb6a76e4bdd81b1284d",
+   "service": "vod"
+  },
+  {
+   "time": "2026-12-13T18:08:08.017Z",
+   "event": "vod_request",
+   "requestId": "c6_5439f87504de4d18b57f1497",
+   "service": "vod"
+  },
+  {
+   "time": "2026-12-13T18:08:08.022Z",
+   "event": "vod_request",
+   "requestId": "c6_feaac11856bf46c383aed517",
+   "service": "vod"
+  },
+  {
+   "time": "2026-12-13T18:08:08.072Z",
+   "event": "vod_request",
+   "requestId": "c6_6f32c9ce415242b4a250a229",
+   "service": "vod"
+  },
+  {
+   "time": "2026-12-13T18:08:08.077Z",
+   "event": "vod_request",
+   "requestId": "c6_0284b32c708441c8973ac732",
+   "service": "vod"
+  },
+  {
+   "time": "2026-12-13T18:08:08.125Z",
+   "event": "vod_request",
+   "requestId": "c6_06743e18827949e2be6f9b08",
+   "service": "vod"
+  },
+  {
+   "time": "2026-12-13T18:08:08.129Z",
+   "event": "vod_request",
+   "requestId": "c6_d5b78402e4c14392b79bd764",
+   "service": "vod"
+  },
+  {
+   "time": "2026-12-13T18:08:08.180Z",
+   "event": "vod_request",
+   "requestId": "c6_5c76aa19588a44acbdc3e064",
+   "service": "vod"
+  },
+  {
+   "time": "2026-12-13T18:08:08.184Z",
+   "event": "vod_request",
+   "requestId": "c6_5ba3071ee8df491a80b4e9fd",
+   "service": "vod"
+  },
+  {
+   "time": "2026-12-13T18:08:08.233Z",
+   "event": "vod_request",
+   "requestId": "c6_7808e5e787d7472c806c58d6",
+   "service": "vod"
+  },
+  {
+   "time": "2026-12-13T18:08:08.237Z",
+   "event": "vod_request",
+   "requestId": "c6_797f78885e9b4a0190cbbdc7",
+   "service": "vod"
+  },
+  {
+   "time": "2026-12-13T18:08:08.285Z",
+   "event": "vod_request",
+   "requestId": "c6_ceba2e594dd5458586ffa1c7",
+   "service": "vod"
+  },
+  {
+   "time": "2026-12-13T18:08:08.289Z",
+   "event": "vod_request",
+   "requestId": "c6_b3c5aa9eb7c54231aa33a494",
+   "service": "vod"
+  },
+  {
+   "time": "2026-12-13T18:08:08.340Z",
+   "event": "vod_request",
+   "requestId": "c6_ce5947452344416abf660c48",
+   "service": "vod"
+  },
+  {
+   "time": "2026-12-13T18:08:08.345Z",
+   "event": "vod_request",
+   "requestId": "c6_2e60709817be4a19a90852e3",
+   "service": "vod"
+  },
+  {
+   "time": "2026-12-13T18:08:08.394Z",
+   "event": "vod_request",
+   "requestId": "c6_ea7a2201bbe449f8856f8999",
+   "service": "vod"
+  }
+ ]
+}
