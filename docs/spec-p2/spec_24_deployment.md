@@ -45,6 +45,14 @@ S3 compatible; MinIO es el proveedor local fijado por ADR-022; el tamaño de dis
 - [x] CA-10 (P3): cada almacén solo admite conexiones desde sus propietarios; Gateway/SSR no
   alcanzan bases ni broker y la API de Auditor queda fuera de la mensajería general.
   La aceptación verifica tanto DNS como IP directa y conserva las dependencias necesarias.
+- [ ] CA-11 (P4, nube): desde el estado de Terraform y un commit fijado, `infra/cloud/deploy.py all`
+  levanta el sistema en las instancias EC2 con todos los nodos en el mismo commit. `check` acredita la
+  entrada del navegador (3445) y la móvil (3446) por HTTPS con un certificado de confianza pública.
+- [ ] CA-12 (P4, nube): si se detiene la instancia del SSR primario, los Gateways que siguen activos
+  seleccionan la reserva en otra instancia y la entrada pública vuelve a mostrar la página en ≤60 s.
+- [ ] CA-13 (P4, nube): desde fuera de la VPC solo se alcanzan 3445/3446 (WAF) y 11938 (RTMPS), y SSH
+  solo desde las direcciones de los operadores. Ningún trabajador recibe la llave de la CA ni credenciales
+  de servicios que no ejecuta. La regresión de seguridad de P3 se repite sobre el commit entregado.
 
 ## 7. Diseño técnico y datos
 
@@ -185,3 +193,22 @@ La instalación original y el contenedor ajeno al proyecto conservaron sus datos
 incorporan eventos de seguridad de Core/VOD, suscripciones audit.core/audit.vod y un servicio
 con almacenamiento propio. Las autorizaciones y auditorías de dominio existentes se conservan.
 La evidencia se publica desde outbox; su consulta exige sesión administrativa vigente en Core.
+
+## Perfil en nube P4
+
+[ADR-039](../adr/ADR-039-despliegue-nube-ec2.md) distribuye la instalación integrada en siete instancias
+EC2 creadas con Terraform (`infra/cloud`). El perfil local sigue siendo la referencia de un solo anfitrión.
+Cada red de Compose se crea como red overlay de Swarm con el mismo aislamiento y direccionamiento. Así se
+conservan los nombres de servicio, los certificados internos, las IP fijas del borde y la segmentación de CA-10.
+`topology.json` define la ubicación. Los tres nodos de RabbitMQ, los dos Gateways y los dos SSR (primario
+y reserva) quedan en instancias distintas.
+
+El WAF publica la entrada del navegador (3445) y la móvil (3446) con un certificado de Let's Encrypt para
+el nombre `sslip.io` de su IP elástica. El WAF sigue verificando los reverse proxies con la CA del proyecto.
+Las IP elásticas se conservan cuando se quitan las instancias entre sesiones. Cada trabajador recibe solo
+los archivos que montan sus servicios. La actualización del estado se hace en el lugar y conserva la
+selección de SSR vigente.
+
+La cuenta del curso admite como máximo ocho instancias de 2 vCPU. Las bases de datos, Streaming y el nodo
+de entrada siguen siendo puntos únicos de falla. CA-11 a CA-13 se marcan con el commit de entrega y la
+evidencia de ese despliegue. Las mediciones anteriores de la nube corresponden a `a72b751` y no lo sustituyen.

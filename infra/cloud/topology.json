@@ -3,8 +3,8 @@
   "manager": "edge",
   "nodes": {
     "edge": {
-      "public_ports": [3445],
-      "services": ["consul", "discovery-provision", "discovery-registrar", "mailpit", "waf", "waf-relay", "proxy"]
+      "public_ports": [3445, 3446],
+      "services": ["consul", "discovery-provision", "discovery-registrar", "mailpit", "proxy-mobile", "waf", "waf-relay", "proxy"]
     },
     "app-a": {
       "public_ports": [],

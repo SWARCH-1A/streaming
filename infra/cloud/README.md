@@ -37,11 +37,16 @@ python3 infra/cloud/deploy.py all --ref develop
 
 Las etapas también se pueden ejecutar por separado: `sync`, `swarm`, `init`, `networks`, `state`,
 `build`, `up` y `check`. Todas toleran repetirse. `sync` deja todos los nodos en el mismo commit;
-`check` imprime el commit desplegado, el origen HTTPS y la URL RTMPS. Para un candidato nuevo se repite
+`check` imprime el commit desplegado, los orígenes del navegador y del móvil y la URL RTMPS. Si una
+instancia no está en ejecución, todas las etapas se detienen, salvo `ssr`. Para un candidato nuevo se repite
 `sync`, `build` y `up` con el commit o la rama correspondiente.
 
 El estado privado (CA, certificados y credenciales) se genera una vez en el nodo `edge` con
-`dev.py init` y se copia por SSH a los demás nodos. No pasa por el repositorio ni por la terminal.
+`dev.py init`. Cada trabajador recibe por SSH solo los archivos que montan sus servicios y la CA pública.
+En su `environment.env`, las credenciales de servicios que no ejecuta van reemplazadas; Compose necesita
+las variables para interpretar el proyecto, pero no sus valores. La llave de la CA no sale de `edge`. La
+actualización se hace en el lugar (`rsync --inplace`), sin reemplazar el directorio que montan los
+contenedores, y conserva la selección de SSR vigente.
 Cada nodo construye las imágenes de los servicios que ejecuta a partir del mismo commit.
 
 Un nodo trabajador de Swarm solo resuelve una red overlay cuando ya tiene un contenedor en ella. Por eso `up`
@@ -50,7 +55,8 @@ uno se une a una sola red, así que no conecta segmentos. El gestor no los neces
 
 ## Acceso
 
-- Web y API: `https://<IP elástica de edge con guiones>.sslip.io:3445`, a través del WAF. El nombre
+- Web y API: `https://<IP elástica de edge con guiones>.sslip.io:3445`, a través del WAF. La aplicación
+  móvil usa la entrada móvil del mismo nombre en el puerto 3446 ([ADR-040](../../docs/adr/ADR-040-entrada-por-cliente.md)). El nombre
   `sslip.io` resuelve a la IP elástica sin registrar un dominio, y se conserva al recrear los nodos.
 - Certificado público: si `~/vault-tv-p4/public/` tiene `fullchain.pem` y `privkey.pem` para ese nombre,
   el WAF los sirve y los clientes no instalan ninguna CA. Si no, sirve el certificado de la CA del
@@ -68,8 +74,10 @@ uno se une a una sola red, así que no conecta segmentos. El gestor no los neces
 - RTMPS para OBS: `rtmps://<IP elástica de media con guiones>.sslip.io:11938/live` con la clave del Estudio.
 - SSH: solo desde las direcciones de `admin_cidrs`, con `ssh -i ~/.ssh/vault-tv-p4 ubuntu@<IP pública>`.
   En cada nodo, `docker ps` muestra los servicios que ejecuta.
-- B3: `deploy.py ssr --to spare|primary` conmuta los dos Gateways bajo supervisión. `deploy.py ssr --watch`
-  sondea el SSR primario y activa la reserva tras dos fallos consecutivos.
+- B3: `deploy.py ssr --to spare|primary` conmuta los Gateways bajo supervisión. `deploy.py ssr --watch`
+  sondea el SSR primario y activa la reserva tras dos fallos consecutivos. Las operaciones de `ssr` aceptan
+  una instancia detenida: escriben el selector en los Gateways que responden y comprueban que la entrada
+  pública vuelve a mostrar la página. Cuando la instancia regresa, se repite `ssr --to <rol>`.
 
 ## Costo y apagado
 

@@ -83,9 +83,15 @@ def prepare(edge_host: str, edge_ip: str, media_host: str, media_ip: str) -> Non
     values = read_env()
     values.update(LOCAL_PUBLIC_HOST=edge_host, LOCAL_LAN_IP=edge_ip, LOCAL_HTTPS_BIND="0.0.0.0",
                   WEB_ORIGIN=f"https://{edge_host}:{https_port}", CLOUD_MEDIA_HOST=media_host)
+    if "P1_MOBILE_HTTPS_PORT" in values:  # mobile entry of the WAF (ADR-040), same public name
+        values["MOBILE_ORIGIN"] = f"https://{edge_host}:{values['P1_MOBILE_HTTPS_PORT']}"
     write_env(values)
     (STATE / "Caddyfile").write_text(MANAGE["render_proxy"](2))
-    print(f"Cloud origin {values['WEB_ORIGIN']}; RTMPS rtmps://{media_host}:{env['P1_RTMPS_PORT']}/live")
+    if "render_mobile_proxy" in MANAGE:
+        (STATE / "Caddyfile.mobile").write_text(MANAGE["render_mobile_proxy"](2))
+        os.chmod(STATE / "Caddyfile.mobile", 0o600)
+    mobile = f"; mobile {values['MOBILE_ORIGIN']}" if "MOBILE_ORIGIN" in values else ""
+    print(f"Cloud origin {values['WEB_ORIGIN']}{mobile}; RTMPS rtmps://{media_host}:{env['P1_RTMPS_PORT']}/live")
 
 
 def broker_reconcile() -> None:

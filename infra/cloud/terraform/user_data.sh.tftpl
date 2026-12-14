@@ -9,7 +9,7 @@ cat > /etc/docker/daemon.json <<'JSON'
 JSON
 curl -fsSL https://get.docker.com | sh
 usermod -aG docker ubuntu
-apt-get install -y git python3 openssl
+apt-get install -y git python3 openssl rsync
 install -d -o ubuntu -g ubuntu /opt/vault
 sudo -u ubuntu git clone ${repo} /opt/vault/streaming
 touch /var/lib/vault-node-ready

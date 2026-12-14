@@ -23,6 +23,7 @@ import io
 import json
 import os
 from pathlib import Path
+import re
 import shlex
 import ssl
 import subprocess
@@ -55,10 +56,12 @@ WAVES = [
     ["@broker-reconcile", "broker-lb", "minio-init", "discovery-provision"],
     ["core", "live", "media-server", "chat", "vod", "notifications", "audit", "@audit-upgrade"],
     ["media-recorder", "waf-relay", "gateway", "gateway-2"],
-    ["web", "discovery-registrar", "proxy", "waf", "web-spare"],
+    ["web", "discovery-registrar", "proxy", "proxy-mobile", "waf", "web-spare"],
 ]
 LABEL_FILES = {"WEB_CERT_SHA256": "web.crt", "GATEWAY_EDGE_CONFIG_SHA256": "Caddyfile",
-               "BROKER_DEFINITIONS_SHA256": "broker-definitions.json"}
+               "MOBILE_EDGE_CONFIG_SHA256": "Caddyfile.mobile", "BROKER_DEFINITIONS_SHA256": "broker-definitions.json"}
+# Variables treated as credentials whatever their length; long values of any other name are treated alike.
+SECRET_NAME = re.compile(r"PASSWORD|TOKEN|SECRET|KEY|COOKIE|HMAC|CREDENTIAL|ACCESS|USER")
 UNUSED = "/unused-on-this-node"  # absolute, so Compose never reads it as a named volume
 
 
@@ -68,32 +71,37 @@ def terraform_output(name):
     return json.loads(out)
 
 
-def load():
+class NodeUnavailable(RuntimeError):
+    """The node is not running or cannot be reached."""
+
+
+def load(allow_down=False):
     topology = json.loads((HERE / "topology.json").read_text())
     inventory = terraform_output("nodes")
-    # Nodes without an Elastic IP get a new public address after a stop/start; ask EC2, not the state file.
-    try:
-        aws = terraform_output("aws")
-        ids = [node["id"] for node in inventory.values()]
-        out = subprocess.run(["aws", "ec2", "describe-instances", "--profile", aws["profile"], "--region", aws["region"],
-                              "--instance-ids", *ids, "--query",
-                              "Reservations[].Instances[].[InstanceId,PublicIpAddress,PublicDnsName,State.Name]",
-                              "--output", "json"], capture_output=True, text=True, check=True).stdout
-        current = {row[0]: row[1:] for row in json.loads(out)}
-        for name, node in inventory.items():
-            ip, dns, status = current[node["id"]]
-            if status != "running":
-                raise RuntimeError(f"Node {name} is {status}; start it first")
-            node["public_ip"], node["public_dns"] = ip, dns
-    except (subprocess.CalledProcessError, KeyError) as error:
-        print(f"warning: using addresses from the Terraform state ({type(error).__name__})", file=sys.stderr)
+    if not inventory:
+        raise RuntimeError("No nodes: run terraform apply with nodes_enabled = true first")
+    # Nodes without an Elastic IP get a new public address after a stop/start: always ask EC2, never the state.
+    aws = terraform_output("aws")
+    result = subprocess.run(["aws", "ec2", "describe-instances", "--profile", aws["profile"], "--region", aws["region"],
+                             "--instance-ids", *[node["id"] for node in inventory.values()], "--query",
+                             "Reservations[].Instances[].[InstanceId,PublicIpAddress,PublicDnsName,State.Name]",
+                             "--output", "json"], capture_output=True, text=True)
+    if result.returncode:
+        raise RuntimeError("Cannot read the current node addresses from EC2; check the AWS profile and session")
+    current = {row[0]: row[1:] for row in json.loads(result.stdout)}
+    for name, node in inventory.items():
+        ip, dns, status = current.get(node["id"], (None, None, "missing"))
+        node["state"] = status
+        node["public_ip"], node["public_dns"] = (ip, dns) if status == "running" else (None, None)
+        if status != "running" and not allow_down:
+            raise RuntimeError(f"Node {name} is {status}; start it first")
     placement = {svc: node for node, spec in topology["nodes"].items() for svc in spec["services"]}
     return topology, inventory, placement
 
 
 class Nodes:
-    def __init__(self, key: str, known_hosts: str):
-        self.topology, self.inventory, self.placement = load()
+    def __init__(self, key: str, known_hosts: str, allow_down=False):
+        self.topology, self.inventory, self.placement = load(allow_down)
         self.manager = self.topology["manager"]
         control = os.path.expanduser("~/.ssh/vault-tv-p4-%C")
         self.base = ["ssh", "-i", key, "-o", "StrictHostKeyChecking=accept-new", "-o", f"UserKnownHostsFile={known_hosts}",
@@ -102,11 +110,19 @@ class Nodes:
         self._labels = None
 
     def ssh(self, node: str, command: str, *, label="remote command", check=True, timeout=1800, stdin=None) -> str:
+        if not self.inventory[node].get("public_ip"):
+            raise NodeUnavailable(f"[{node}] is {self.inventory[node].get('state', 'unavailable')}")
         target = "ubuntu@" + self.inventory[node]["public_ip"]
-        result = subprocess.run([*self.base, target, command], input=stdin, capture_output=True,
-                                timeout=timeout, text=stdin is None or isinstance(stdin, str))
+        try:
+            result = subprocess.run([*self.base, target, command], input=stdin, capture_output=True,
+                                    timeout=timeout, text=stdin is None or isinstance(stdin, str))
+        except subprocess.TimeoutExpired:
+            # The exception would carry the command (and any token in it); keep only the operation.
+            raise NodeUnavailable(f"[{node}] {label} timed out after {timeout} s") from None
         out = result.stdout if isinstance(result.stdout, str) else result.stdout.decode(errors="replace")
         err = result.stderr if isinstance(result.stderr, str) else result.stderr.decode(errors="replace")
+        if result.returncode == 255 and not out:
+            raise NodeUnavailable(f"[{node}] {label}: SSH connection failed")
         if check and result.returncode:
             # The command may carry tokens; report only the node, the operation and the remote output.
             raise RuntimeError(f"[{node}] {label} failed (exit {result.returncode})\n{(out + err)[-3000:]}")
@@ -122,8 +138,9 @@ class Nodes:
         manager so every node computes the same service configuration."""
         if self._labels is None:
             names = " ".join(f"{STATE}/{f}" for f in LABEL_FILES.values())
-            sums = n_split(self.ssh(self.manager, f"sha256sum {names}", label="label hashes"))
-            self._labels = " ".join(f"{key}={sums[f'{STATE}/{f}']}" for key, f in LABEL_FILES.items())
+            sums = n_split(self.ssh(self.manager, f"sha256sum {names} 2>/dev/null", label="label hashes", check=False))
+            self._labels = " ".join(f"{key}={sums[f'{STATE}/{f}']}" for key, f in LABEL_FILES.items()
+                                    if f"{STATE}/{f}" in sums)
         return self._labels
 
     def compose(self, node: str, args: str, *, timeout=1800, check=True, label="docker compose") -> str:
@@ -155,7 +172,7 @@ def stage_sync(n: Nodes, ref: str):
                 if n.ssh(node, "test -f /var/lib/vault-node-ready && docker info >/dev/null && echo ready",
                          label="bootstrap check", timeout=30).strip() == "ready":
                     break
-            except (RuntimeError, subprocess.TimeoutExpired):
+            except RuntimeError:
                 pass
             if time.monotonic() > deadline:
                 raise RuntimeError(f"[{node}] bootstrap did not finish in 15 min")
@@ -252,7 +269,8 @@ def worker_state(source: tarfile.TarFile, model: dict, services: list[str]) -> t
                 lines = []
                 for line in source.extractfile(member).read().decode().splitlines():
                     key, _, value = line.partition("=")
-                    lines.append(f"{key}={value}" if len(value) < 20 or value in used else f"{key}={UNUSED}")
+                    credential = bool(SECRET_NAME.search(key)) or len(value) >= 20
+                    lines.append(f"{key}={UNUSED}" if credential and value and value not in used else f"{key}={value}")
                 data = ("\n".join(lines) + "\n").encode()
                 info = copy.copy(member)  # the source members are shared by every node's archive
                 info.size = len(data)
@@ -278,9 +296,16 @@ def stage_state(n: Nodes):
         if node == n.manager:
             return "full state (signs certificates)"
         archive, kept = archives[node]
-        n.ssh(node, f"sudo rm -rf {STATE}.new && sudo mkdir -p {STATE}.new && sudo tar -C {STATE}.new --strip-components=1 -xzpf - "
-                    f"&& sudo chown ubuntu:ubuntu {STATE}.new && sudo chmod 700 {STATE}.new "
-                    f"&& sudo rm -rf {STATE} && sudo mv {STATE}.new {STATE} && test ! -e {STATE}/ca.key",
+        # Update in place: the Gateways bind-mount ssr-failover and other services single files, so the
+        # directory and inodes must survive, and the current SSR selection must not be reset.
+        n.ssh(node, f"sudo rm -rf {STATE}.new && sudo mkdir -p {STATE}.new {STATE} "
+                    f"&& sudo tar -C {STATE}.new --strip-components=1 -xzpf - "
+                    f"&& sudo chown ubuntu:ubuntu {STATE} && sudo chmod 700 {STATE} "
+                    f"&& sudo rsync -a --inplace --delete --exclude ssr-failover/active --exclude 'ssr-failover/.active-*' "
+                    f"{STATE}.new/ {STATE}/ "
+                    f"&& if [ -d {STATE}.new/ssr-failover ]; then sudo rsync -a --ignore-existing "
+                    f"{STATE}.new/ssr-failover/ {STATE}/ssr-failover/; fi "
+                    f"&& sudo rm -rf {STATE}.new && test ! -e {STATE}/ca.key",
               stdin=archive, label="write state")
         return f"{kept} files"
     for node, result in n.each(copy).items():
@@ -318,7 +343,7 @@ def anchor_networks(n: Nodes, model: dict):
             return 0  # the manager resolves every network; an anchor there could take a fixed edge address
         wanted = set()
         for svc in n.topology["nodes"][node]["services"]:
-            wanted |= set((model["services"][svc].get("networks") or {}).keys())
+            wanted |= set((model["services"].get(svc, {}).get("networks") or {}).keys())
         names = {model["networks"][key]["name"] for key in wanted}
         present = set(n.ssh(node, "docker ps -a --filter label=vault.anchor --format '{{.Names}}'").split())
         for name in sorted(names):
@@ -332,7 +357,8 @@ def anchor_networks(n: Nodes, model: dict):
 
 
 def stage_up(n: Nodes):
-    anchor_networks(n, n.model())
+    model = n.model()
+    anchor_networks(n, model)
     for number, wave in enumerate(WAVES, 1):
         groups: dict[str, list[str]] = {}
         for item in wave:
@@ -340,7 +366,7 @@ def stage_up(n: Nodes):
                 out = n.ssh(n.placement["broker-1"], f"cd {REMOTE} && python3 infra/cloud/state.py broker-reconcile",
                             timeout=600, label="broker reconcile")
                 log("up: " + out.strip())
-            elif item != "@audit-upgrade":
+            elif item != "@audit-upgrade" and item in model["services"]:  # older commits lack some services
                 groups.setdefault(n.placement[item], []).append(item)
 
         def start(node):
@@ -383,7 +409,7 @@ def stage_check(n: Nodes, ca_out: Path):
     ca_out.parent.mkdir(parents=True, exist_ok=True)
     ca_out.write_text(ca)
     origin = dict(line.split("=", 1) for line in n.ssh(n.manager, f"cat {STATE}/environment.env").splitlines()
-                  if line.startswith(("WEB_ORIGIN=", "CLOUD_MEDIA_HOST=", "P1_RTMPS_PORT=")))
+                  if line.startswith(("WEB_ORIGIN=", "MOBILE_ORIGIN=", "CLOUD_MEDIA_HOST=", "P1_RTMPS_PORT=")))
     context = ssl.create_default_context()
     context.load_verify_locations(cafile=str(ca_out))  # public CAs, plus the project CA when it serves the entry
     # The local CA predates Python 3.13 strict X.509 checks (no keyUsage); browsers and curl accept it.
@@ -397,6 +423,9 @@ def stage_check(n: Nodes, ca_out: Path):
             request = urllib.request.Request(origin["WEB_ORIGIN"] + "/", headers={"Accept": "text/html"})
             with opener.open(request, timeout=10) as response:
                 assert '<div id="root">' in response.read().decode()
+            if "MOBILE_ORIGIN" in origin:  # mobile entry (ADR-040): API only, no Web SSR
+                with opener.open(origin["MOBILE_ORIGIN"] + "/api/taxonomy", timeout=10) as response:
+                    assert "categories" in json.load(response)
             break
         except Exception as exc:  # noqa: BLE001 - report the last failure after the deadline
             if time.monotonic() > deadline:
@@ -404,6 +433,8 @@ def stage_check(n: Nodes, ca_out: Path):
             time.sleep(5)
     sha = n.ssh(n.manager, f"git -C {REMOTE} rev-parse HEAD").strip()
     log(f"check: ready {origin['WEB_ORIGIN']} (CA: {ca_out}) · SSR {selected(n)}")
+    if "MOBILE_ORIGIN" in origin:
+        log(f"check: mobile entry {origin['MOBILE_ORIGIN']}")
     log(f"check: RTMPS rtmps://{origin['CLOUD_MEDIA_HOST']}:{origin['P1_RTMPS_PORT']}/live · commit {sha}")
 
 
@@ -414,16 +445,57 @@ def gateway_nodes(n: Nodes):
 
 
 def selected(n: Nodes) -> str:
-    values = {node: n.ssh(node, f"cat {STATE}/ssr-failover/active 2>/dev/null || echo unavailable").strip()
-              for node in gateway_nodes(n)}
+    """Selection seen by the Gateway nodes that answer; a node that is down has no Gateway to steer."""
+    values = {}
+    for node in gateway_nodes(n):
+        try:
+            values[node] = n.ssh(node, f"cat {STATE}/ssr-failover/active 2>/dev/null || echo unavailable",
+                                 label="read selector", timeout=10).strip()
+        except NodeUnavailable:
+            continue
+    if not values:
+        return "unavailable"
     return next(iter(values.values())) if len(set(values.values())) == 1 else f"inconsistent {values}"
 
 
 def select(n: Nodes, role: str):
-    """Atomic replacement of the selector on every Gateway node (the Gateways mount the directory)."""
-    n.each(lambda node: n.ssh(node, f"cd {STATE}/ssr-failover && printf '{role}\\n' > .active-next && "
-                                    f"chmod 644 .active-next && mv -f .active-next active", label="select SSR"),
-           gateway_nodes(n))
+    """Atomic replacement of the selector on every Gateway node that answers (the Gateways mount the directory)."""
+    def write(node):
+        try:
+            n.ssh(node, f"cd {STATE}/ssr-failover && printf '{role}\\n' > .active-next && "
+                        f"chmod 644 .active-next && mv -f .active-next active", label="select SSR", timeout=15)
+            return True
+        except NodeUnavailable:
+            return False
+    written = n.each(write, gateway_nodes(n))
+    if not any(written.values()):
+        raise RuntimeError("No Gateway node answered; selector unchanged")
+    for node, ok in written.items():
+        if not ok:
+            log(f"ssr: {node} is down; run `ssr --to {role}` again when it returns")
+
+
+def public_page(n: Nodes, deadline: float) -> float | None:
+    """Seconds until the public entry renders the page again, or None after the deadline."""
+    origin = next(line.split("=", 1)[1] for line in n.ssh(n.manager, f"cat {STATE}/environment.env").splitlines()
+                  if line.startswith("WEB_ORIGIN="))
+    context = ssl.create_default_context()
+    ca = Path(os.path.expanduser("~/vault-tv-p4/ca.crt"))
+    if ca.is_file():
+        context.load_verify_locations(cafile=str(ca))
+        context.verify_flags &= ~getattr(ssl, "VERIFY_X509_STRICT", 0)
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), urllib.request.HTTPSHandler(context=context))
+    start = time.monotonic()
+    while time.monotonic() < deadline:
+        try:
+            request = urllib.request.Request(origin + "/", headers={"Accept": "text/html"})
+            with opener.open(request, timeout=5) as response:
+                if response.status == 200 and '<div id="root">' in response.read().decode():
+                    return time.monotonic() - start
+        except Exception:  # noqa: BLE001 - keep polling until the deadline
+            pass
+        time.sleep(1)
+    return None
 
 
 def probe(n: Nodes, service: str, path: str = "/readyz") -> int:
@@ -434,8 +506,8 @@ def probe(n: Nodes, service: str, path: str = "/readyz") -> int:
               ".on('error',()=>{console.log(0);process.exit(0)})" % path)
     cmd = f"timeout 4 docker exec {PROJECT}-{service}-1 node -e {shlex.quote(script)} 2>/dev/null || echo 0"
     try:
-        out = n.ssh(n.placement[service], cmd, check=False, timeout=10).split()
-    except subprocess.TimeoutExpired:
+        out = n.ssh(n.placement[service], cmd, check=False, timeout=10, label=f"probe {service}").split()
+    except NodeUnavailable:
         return 0
     return int(out[0]) if out and out[0].isdigit() else 0
 
@@ -450,7 +522,10 @@ def activate_spare(n: Nodes, t0: float):
             raise RuntimeError("web-spare was not ready within 45 s; selector unchanged")
         time.sleep(1)
     select(n, "spare")
-    log(f"ssr: both Gateways now use web-spare (+{time.monotonic() - t0:.1f} s)")
+    log(f"ssr: the Gateways now use web-spare (+{time.monotonic() - t0:.1f} s)")
+    if public_page(n, time.monotonic() + 30) is None:
+        raise RuntimeError("The public entry did not render the page from the reserve within 30 s")
+    log(f"ssr: the public entry renders the page again (+{time.monotonic() - t0:.1f} s after the first failure)")
 
 
 def stage_ssr(n: Nodes, to: str | None, watch: bool):
@@ -493,7 +568,7 @@ def main():
     parser.add_argument("--public-cert-dir", default=os.path.expanduser("~/vault-tv-p4/public"),
                         help="fullchain.pem and privkey.pem for the public name of the edge (never versioned)")
     args = parser.parse_args()
-    n = Nodes(args.key, args.known_hosts)
+    n = Nodes(args.key, args.known_hosts, allow_down=args.stage == "ssr")
     stages = ["sync", "swarm", "init", "networks", "state", "build", "up", "check"] if args.stage == "all" else [args.stage]
     for stage in stages:
         if stage == "sync":
@@ -511,7 +586,7 @@ def main():
 if __name__ == "__main__":
     try:
         main()
-    except RuntimeError as error:
+    except RuntimeError as error:  # NodeUnavailable included; messages never carry the remote command
         sys.exit(str(error))
     except KeyboardInterrupt:
         sys.exit(130)
