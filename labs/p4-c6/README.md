@@ -125,7 +125,10 @@ falló y que el circuito pudo abrirse. En los registros del Gateway aparece `cir
 5. En WSL, desde el checkout del commit final del PR y sin cambios locales:
    `python3 labs/p4-c6/obs_watch.py <streamId o dirección /watch/...> --rounds 2`.
    Seguir las indicaciones: Enter al iniciar en OBS, Enter al ver la imagen y Enter al detener.
-   Entre rondas, detener OBS y volver a emitir: cada ronda debe tener un `sessionId` distinto.
+   Entre rondas, detener OBS, esperar más de 30 s y volver a emitir: cada ronda debe tener un
+   `sessionId` distinto. Al detener OBS la sesión pasa a gracia de reconexión
+   (`RECONNECT_GRACE`, 30 s en `services/streaming/src/domain/session.rs`); si OBS vuelve a
+   emitir dentro de ese plazo, Live reanuda la misma sesión y el programa aborta la ronda.
    El programa falla de forma explícita si se vence el plazo (`--timeout`, 180 s) sin sesión,
    sin segmento HLS, sin confirmación del espectador o sin que la emisión deje de ser reproducible.
 6. Guardar una captura de OBS y del reproductor lado a lado, sin la ventana de ajustes de
@@ -135,6 +138,60 @@ El resultado queda en `test-results/p4-c6/<fecha>-obs/obs.json`, con los `sessio
 tiempos y el SHA del checkout (`commit.dirty=true` si había cambios sin commit). La grabación
 y el VOD se registran aparte, solo si se validaron.
 
+### Recorrido
+
+- **Ingesta:** OBS → RTMPS (`media-server:1936`, publicado en loopback; en el perfil de C5,
+  HAProxy delante del grupo de MediaMTX) → MediaMTX. MediaMTX consulta cada publicación al
+  adaptador Media (`live:8090/internal/media/auth`), que la autoriza ante Streaming
+  (`/internal/streaming/ingest/authorize`) y registra la fuente de la sesión.
+- **Reproducción:** espectador → WAF → Caddy → Gateway (pantalla `/api/screens/watch/{streamId}`
+  y ruta `hls`) → adaptador Media (`live:8888`, `/hls/<sessionId>/…`) → MediaMTX
+  (`media-server:8888`). El adaptador traduce el `sessionId` público a la ruta interna de la
+  ingesta, entrega solo sesiones `LIVE` y `PLAYABLE` y se presenta ante MediaMTX con el secreto
+  HLS; el navegador nunca conoce la ruta de la clave.
+
+### Tácticas y patrones
+
+Lectura del diseño a partir del código; el equipo la confirma para la entrega.
+
+| Táctica (gestionar interfaces) | Dónde se aplica |
+| --- | --- |
+| Adaptar la interfaz (*tailor interface*) | El adaptador Media (`services/streaming/src/media_adapter/`) convierte el callback HTTP de MediaMTX en el contrato de autorización de Streaming y expone el HLS de MediaMTX bajo `/hls/<sessionId>/…`, con la verificación de estado de la sesión. |
+| Orquestar | El Gateway compone la pantalla `watch` (Live y demás dominios) y le entrega al espectador la sesión y el `masterPlaylistUri`; el adaptador encadena MediaMTX → Streaming en la autorización de la ingesta. |
+| Protocolos y formatos estándar | RTMPS para la ingesta (RF-017), HLS con fMP4 para la reproducción (RF-024) y HTTP con JSON entre componentes, sin bibliotecas compartidas entre lenguajes (RNF-046, RNF-047). |
+
+| Patrón | Elemento |
+| --- | --- |
+| Adapter | Adaptador Media entre MediaMTX y Streaming. |
+| API Gateway | Gateway: pantalla `watch` y ruta `hls` como única entrada del espectador detrás del WAF y Caddy. |
+
+### Resultados
+
+**Candidato `a72b751` (14-dic-2026, UTC).** Stack aislado con `labs/p4-a1/k6-lan/servidor.py`
+(dos Gateways y Service Discovery), OBS Studio en Windows con x264 a 1280×720 y 30 fps, y Edge
+InPrivate como espectador. `obs_watch.py` desde un checkout limpio de `a72b751`.
+
+| Ronda | `sessionId` | Reproducible | Primer segmento HLS | Imagen vista | Deja de ser reproducible tras detener |
+| --- | --- | --- | --- | --- | --- |
+| 1 | `ses_01a272e0-3f94-7651-8bb6-c0530acb1e1a` | 35,8 s | 37,1 s (626 094 B, `video/mp4`) | 52,2 s | 0,14 s |
+
+La ronda 2 empezó dentro de la gracia de reconexión y Live reanudó la misma sesión, así que el
+programa abortó sin escribir `obs.json`. Los valores de la ronda 1 se tomaron de la salida del
+programa. Captura del espectador: [`resultados/obs-a72b751/reproductor-ronda1.png`](resultados/obs-a72b751/reproductor-ronda1.png).
+
+**Ensayo previo en `6c005dc` (13-dic-2026).** Dos rondas completas con sesiones distintas, con
+un arnés que controlaba OBS y un Chrome aislado, no con `obs_watch.py`:
+[`resultados/obs-6c005dc/obs.json`](resultados/obs-6c005dc/obs.json).
+
+| Ronda | `sessionId` | Reproducible | Primer segmento HLS | Reproducción decodificada | Fin de sesión tras detener |
+| --- | --- | --- | --- | --- | --- |
+| 1 | `ses_01a270fc-22ee-77cb-93a2-64e1c971bec1` | 62,8 s | 66,8 s | 80,4 s | 32,0 s |
+| 2 | `ses_01a270fd-6b03-747e-ae20-31d7a94ab4ca` | 24,2 s | 30,6 s | 44,7 s | 31,1 s |
+
+Entre `6c005dc` y `a72b751` solo cambian el circuito del Gateway hacia VOD, `obs_watch.py`,
+los resultados del ensayo aislado y documentación; ningún archivo del recorrido de ingesta y
+HLS. Pendiente: dos rondas con `obs.json` en el mismo candidato.
+
 ## Transferencia
 
 - **Persona 3:** PR de `p4/c6` con pruebas, las dos variables y su valor por defecto, y el
@@ -142,8 +199,9 @@ y el VOD se registran aparte, solo si se validaron.
 - **Nube:** dirección RTMPS del candidato y configuración del receptor para la prueba con OBS.
 - **Persona 4:** la sección "Cómo reconocer una respuesta parcial".
 - **Persona 5:** las dos fichas, las líneas de tiempo por Gateway de `resultados/`, la evidencia
-  de OBS y el recorrido C&C: OBS → RTMPS → (HAProxy en el perfil de C5) → MediaMTX, y
-  espectador → WAF → Caddy → Gateway (ruta `hls`) → MediaMTX.
+  de OBS y el recorrido C&C de la sección "Recorrido": OBS → RTMPS → (HAProxy en el perfil de
+  C5) → MediaMTX → adaptador Media → Streaming, y espectador → WAF → Caddy → Gateway (ruta
+  `hls`) → adaptador Media (`live:8888`) → MediaMTX.
 - **C5:** los eventos del circuito no generan auditoría. Las 5 denegaciones de VOD
   ↔ 5 eventos visibles para ADMIN se correlacionan por `requestId` en la regresión de seguridad.
 
