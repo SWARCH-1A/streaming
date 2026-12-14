@@ -108,7 +108,7 @@ resource "aws_security_group" "public" {
 }
 
 resource "aws_instance" "node" {
-  for_each                    = local.nodes
+  for_each                    = var.nodes_enabled ? local.nodes : {}
   ami                         = data.aws_ami.ubuntu.id
   instance_type               = lookup(each.value, "instance_type", local.topology.instance_type)
   subnet_id                   = data.aws_subnet.selected.id
@@ -136,12 +136,18 @@ resource "aws_instance" "node" {
   }
 }
 
-# Stable public names for the entries, so they survive a stop/start between sessions.
+# Stable public addresses for the entries. They are kept when the nodes are removed
+# (nodes_enabled = false), so the public names, the certificate and the mobile endpoint survive.
 resource "aws_eip" "entry" {
   for_each = { for name, node in local.nodes : name => node if length(node.public_ports) > 0 }
-  instance = aws_instance.node[each.key].id
   domain   = "vpc"
   tags = {
     Name = "vault-${each.key}"
   }
+}
+
+resource "aws_eip_association" "entry" {
+  for_each      = var.nodes_enabled ? aws_eip.entry : {}
+  allocation_id = each.value.id
+  instance_id   = aws_instance.node[each.key].id
 }

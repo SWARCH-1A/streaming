@@ -188,15 +188,26 @@ def stage_swarm(n: Nodes):
     log(f"swarm: {len([x for x in nodes if 'Ready' in x])} nodes ready")
 
 
-def stage_init(n: Nodes):
+def stage_init(n: Nodes, public_dir: Path):
     edge, media = n.inventory[n.manager], n.inventory[next(k for k, v in n.topology["nodes"].items() if 11938 in v["public_ports"])]
     n.ssh(n.manager, f"cd {REMOTE} && (test -f {STATE}/environment.env || python3 infra/local/dev.py init)",
           timeout=900, label="dev.py init")
-    out = n.ssh(n.manager, f"cd {REMOTE} && python3 infra/cloud/state.py prepare --edge-host {edge['public_dns']} "
-                           f"--edge-ip {edge['public_ip']} --media-host {media['public_dns']} --media-ip {media['public_ip']}",
+    out = n.ssh(n.manager, f"cd {REMOTE} && python3 infra/cloud/state.py prepare --edge-host {edge['public_host']} "
+                           f"--edge-ip {edge['public_ip']} --media-host {media['public_host']} --media-ip {media['public_ip']}",
                 label="state.py prepare")
+    # Public entry certificate: a trusted one if the operator has it for this name, else the project's own.
+    chain, key = public_dir / "fullchain.pem", public_dir / "privkey.pem"
+    if chain.is_file() and key.is_file() and f"CN={edge['public_host']}" in subprocess.run(
+            ["openssl", "x509", "-in", str(chain), "-noout", "-subject"], capture_output=True, text=True).stdout.replace(" ", ""):
+        n.ssh(n.manager, f"umask 022 && cat > {STATE}/public.crt", stdin=chain.read_text(), label="public certificate")
+        n.ssh(n.manager, f"umask 022 && cat > {STATE}/public.key", stdin=key.read_text(), label="public key")
+        source = "trusted certificate"
+    else:
+        n.ssh(n.manager, f"cp {STATE}/web.crt {STATE}/public.crt && cp {STATE}/web.key {STATE}/public.key",
+              label="public certificate")
+        source = "project CA (install ca.crt in clients)"
     n._labels = None
-    log("init: " + out.strip())
+    log("init: " + out.strip() + f" · public certificate: {source}")
 
 
 def stage_networks(n: Nodes):
@@ -336,8 +347,17 @@ def stage_up(n: Nodes):
             services = groups[node]
             regular = [s for s in services if s not in ONE_SHOT | OPTIONAL]
             if regular:
-                n.compose(node, "up -d --no-deps --no-build --wait --wait-timeout 300 " + " ".join(regular),
-                          timeout=900, label="up " + " ".join(regular))
+                up = "up -d --no-deps --no-build --wait --wait-timeout 300 " + " ".join(regular)
+                try:
+                    n.compose(node, up, timeout=900, label="up " + " ".join(regular))
+                except RuntimeError:
+                    # Recreating the last local endpoint of an overlay on the manager can leave the new
+                    # container created but unattached ("network not found"); a fresh create succeeds.
+                    stuck = n.compose(node, "ps -a -q --status created " + " ".join(regular)).split()
+                    if not stuck:
+                        raise
+                    n.ssh(node, "docker rm -f " + " ".join(stuck), label="remove half-created containers")
+                    n.compose(node, up, timeout=900, label="up " + " ".join(regular))
             for svc in services:
                 if svc in ONE_SHOT:
                     n.compose(node, f"up -d --no-deps --no-build {svc}", timeout=600, label=f"up {svc}")
@@ -364,7 +384,8 @@ def stage_check(n: Nodes, ca_out: Path):
     ca_out.write_text(ca)
     origin = dict(line.split("=", 1) for line in n.ssh(n.manager, f"cat {STATE}/environment.env").splitlines()
                   if line.startswith(("WEB_ORIGIN=", "CLOUD_MEDIA_HOST=", "P1_RTMPS_PORT=")))
-    context = ssl.create_default_context(cafile=str(ca_out))
+    context = ssl.create_default_context()
+    context.load_verify_locations(cafile=str(ca_out))  # public CAs, plus the project CA when it serves the entry
     # The local CA predates Python 3.13 strict X.509 checks (no keyUsage); browsers and curl accept it.
     context.verify_flags &= ~getattr(ssl, "VERIFY_X509_STRICT", 0)
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), urllib.request.HTTPSHandler(context=context))
@@ -469,6 +490,8 @@ def main():
     parser.add_argument("--key", default=os.path.expanduser("~/.ssh/vault-tv-p4"))
     parser.add_argument("--known-hosts", default=os.path.expanduser("~/.ssh/vault-tv-p4.known_hosts"))
     parser.add_argument("--ca-out", default=os.path.expanduser("~/vault-tv-p4/ca.crt"))
+    parser.add_argument("--public-cert-dir", default=os.path.expanduser("~/vault-tv-p4/public"),
+                        help="fullchain.pem and privkey.pem for the public name of the edge (never versioned)")
     args = parser.parse_args()
     n = Nodes(args.key, args.known_hosts)
     stages = ["sync", "swarm", "init", "networks", "state", "build", "up", "check"] if args.stage == "all" else [args.stage]
@@ -479,6 +502,8 @@ def main():
             stage_check(n, Path(args.ca_out))
         elif stage == "ssr":
             stage_ssr(n, args.to, args.watch)
+        elif stage == "init":
+            stage_init(n, Path(args.public_cert_dir))
         else:
             globals()[f"stage_{stage}"](n)
 

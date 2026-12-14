@@ -50,14 +50,37 @@ uno se une a una sola red, así que no conecta segmentos. El gestor no los neces
 
 ## Acceso
 
-- Web y API: `https://<DNS público de edge>:3445`, a través del WAF. `check` guarda la CA pública
-  en `~/vault-tv-p4/ca.crt`. Cada cliente la instala igual que en el perfil LAN.
-- RTMPS para OBS: `rtmps://<DNS público de media>:11938/live` con la clave que muestra el Estudio.
+- Web y API: `https://<IP elástica de edge con guiones>.sslip.io:3445`, a través del WAF. El nombre
+  `sslip.io` resuelve a la IP elástica sin registrar un dominio, y se conserva al recrear los nodos.
+- Certificado público: si `~/vault-tv-p4/public/` tiene `fullchain.pem` y `privkey.pem` para ese nombre,
+  el WAF los sirve y los clientes no instalan ninguna CA. Si no, sirve el certificado de la CA del
+  proyecto y `check` guarda esa CA en `~/vault-tv-p4/ca.crt`. El WAF siempre verifica a Caddy con la CA
+  del proyecto, así que la cadena interna no cambia. Para emitir el certificado con Let's Encrypt, abrir
+  temporalmente el puerto 80 en el grupo de seguridad de `edge` y, en ese nodo:
+
+  ```sh
+  sudo docker run --rm -p 80:80 -v /opt/vault/letsencrypt:/etc/letsencrypt certbot/certbot certonly \
+    --standalone --non-interactive --agree-tos --register-unsafely-without-email -d <nombre>.sslip.io
+  ```
+
+  Después se cierra el puerto 80 y se copian `fullchain.pem` y `privkey.pem` (0600) al equipo del operador.
+  La llave privada no se versiona.
+- RTMPS para OBS: `rtmps://<IP elástica de media con guiones>.sslip.io:11938/live` con la clave del Estudio.
 - SSH: solo desde las direcciones de `admin_cidrs`, con `ssh -i ~/.ssh/vault-tv-p4 ubuntu@<IP pública>`.
   En cada nodo, `docker ps` muestra los servicios que ejecuta.
+- B3: `deploy.py ssr --to spare|primary` conmuta los dos Gateways bajo supervisión. `deploy.py ssr --watch`
+  sondea el SSR primario y activa la reserva tras dos fallos consecutivos.
 
 ## Costo y apagado
 
-Siete `m7i-flex.large` cuestan cerca de 0,7 USD por hora mientras están encendidas. Entre sesiones se
-detienen con `aws ec2 stop-instances` y se encienden con `start-instances`. Los volúmenes, el estado y
-las IP elásticas de las entradas se conservan. Al terminar la entrega, `terraform destroy` elimina todo.
+Siete `m7i-flex.large` cuestan cerca de 0,7 USD por hora mientras existen. Entre sesiones, quitar los
+nodos y conservar las IP elásticas, el par de llaves y los grupos de seguridad:
+
+```sh
+terraform apply -var nodes_enabled=false   # elimina las instancias; las URL públicas se mantienen
+terraform apply                            # las vuelve a crear
+python3 infra/cloud/deploy.py all --ref <commit>
+```
+
+Recrear y desplegar toma unos 20 minutos, la mayor parte en construir las imágenes. Los datos de prueba
+de las bases se pierden al quitar los nodos. Al terminar la entrega, `terraform destroy` elimina todo.

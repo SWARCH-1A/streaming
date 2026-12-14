@@ -33,6 +33,10 @@ La ubicación separa en instancias distintas los tres nodos de RabbitMQ, los dos
 (primario y reserva). Comparten nodo los servicios que comparten volumen: `media-server` con
 `media-recorder`, y `waf` con `waf-relay`. Cada base de datos queda en el nodo de su servicio propietario.
 
+El WAF de `edge` sirve un certificado público (Let's Encrypt) para el nombre `sslip.io` de su IP elástica,
+y sigue verificando a Caddy con la CA del proyecto. Las IP elásticas se conservan cuando se quitan los nodos
+entre sesiones, así que el origen, el certificado y el destino de la aplicación móvil no cambian.
+
 Cada nodo construye las imágenes de sus servicios desde el mismo commit, y `deploy.py` verifica que todos
 estén en él. El estado privado se genera una vez en `edge` y se copia por SSH. No se guardan llaves de AWS
 en las instancias.

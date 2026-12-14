@@ -39,3 +39,9 @@ variable "root_volume_gb" {
   type    = number
   default = 40
 }
+
+variable "nodes_enabled" {
+  description = "false removes the instances and keeps the Elastic IPs, key pair and security groups"
+  type        = bool
+  default     = true
+}

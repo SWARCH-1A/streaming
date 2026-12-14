@@ -68,6 +68,15 @@ networks:
     external: true
 
 services:
+  waf:
+    # Public entry certificate (for example Let's Encrypt for the sslip.io name of the Elastic IP). The WAF
+    # still verifies Caddy with the project CA, so the internal TLS chain of P3 does not change.
+    environment:
+      SSL_CERT_FILE: /run/secrets/public.crt
+      SSL_CERT_KEY_FILE: /run/secrets/public.key
+    volumes:
+      - ${P1_STATE}/public.crt:/run/secrets/public.crt:ro
+      - ${P1_STATE}/public.key:/run/secrets/public.key:ro
   media-server:
     # OBS publishes from outside the VPC; the security group limits who reaches the port.
     ports: !override
