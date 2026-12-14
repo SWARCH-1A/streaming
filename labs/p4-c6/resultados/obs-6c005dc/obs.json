@@ -1,0 +1,71 @@
+{
+  "sha": "6c005dcc1a69adbb418e693d52551b8fd71be722",
+  "player": "Chrome / sesión anónima aislada",
+  "transport": "OBS / RTMPS → MediaMTX → HLS",
+  "origin": "https://localhost:43445",
+  "rounds": [
+    {
+      "round": 1,
+      "streamId": "str_01a270df-d379-735e-8620-ee264be6b07b",
+      "marks": {
+        "obsStart": "2026-12-13T19:57:48.602Z",
+        "playable": "2026-12-13T19:58:51.421Z",
+        "firstSegment": "2026-12-13T19:58:55.434Z",
+        "decodedPlayback": "2026-12-13T19:59:08.979Z",
+        "obsStop": "2026-12-13T19:59:10.181Z",
+        "notPlayable": "2026-12-13T19:59:11.979Z",
+        "ended": "2026-12-13T19:59:42.209Z"
+      },
+      "sessionId": "ses_01a270fc-22ee-77cb-93a2-64e1c971bec1",
+      "firstSegmentBytes": 1566846,
+      "playback": {
+        "time": 10.610086,
+        "frames": 45,
+        "width": 1280,
+        "height": 720,
+        "audioBytes": 20254
+      },
+      "obs": {
+        "outputActive": true,
+        "outputReconnecting": false,
+        "outputBytes": 9278619
+      },
+      "msToPlayable": 62819,
+      "msToFirstSegment": 66832,
+      "msToDecodedPlayback": 80377,
+      "msStopToEnded": 32028
+    },
+    {
+      "round": 2,
+      "streamId": "str_01a270df-d379-735e-8620-ee264be6b07b",
+      "marks": {
+        "obsStart": "2026-12-13T19:59:45.016Z",
+        "playable": "2026-12-13T20:00:09.211Z",
+        "firstSegment": "2026-12-13T20:00:15.620Z",
+        "decodedPlayback": "2026-12-13T20:00:29.728Z",
+        "obsStop": "2026-12-13T20:00:31.170Z",
+        "notPlayable": "2026-12-13T20:00:32.955Z",
+        "ended": "2026-12-13T20:01:02.235Z"
+      },
+      "sessionId": "ses_01a270fd-6b03-747e-ae20-31d7a94ab4ca",
+      "firstSegmentBytes": 1548856,
+      "playback": {
+        "time": 9.541252,
+        "frames": 13,
+        "width": 1280,
+        "height": 720,
+        "audioBytes": 6860
+      },
+      "obs": {
+        "outputActive": true,
+        "outputReconnecting": false,
+        "outputBytes": 8655064
+      },
+      "msToPlayable": 24195,
+      "msToFirstSegment": 30604,
+      "msToDecodedPlayback": 44712,
+      "msStopToEnded": 31065
+    }
+  ],
+  "result": "passed"
+}
