@@ -78,11 +78,9 @@ class BackupRecovery(unittest.TestCase):
                 if args[0] == 'docker':
                     return Mock(returncode=1, stdout='')
                 state = Path(kwargs['cwd'])
-                if args[1] == 'req':
-                    (state / 'broker.key').write_text('fixture generated key')
-                    (state / 'broker.csr').write_text('fixture generated CSR')
-                elif args[1] == 'x509':
-                    (state / 'broker.crt').write_text('fixture generated certificate')
+                for flag in ('-keyout', '-out'):
+                    if flag in args:
+                        (state / args[args.index(flag) + 1]).write_text('fixture generated material')
                 return Mock(returncode=0, stdout='')
 
             with patch.object(backup, 'docker', side_effect=docker_call) as docker, \

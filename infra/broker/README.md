@@ -37,7 +37,9 @@ entre nodos; los clientes reconectan con sus políticas actuales. Los nodos solo
 interna `broker-cluster`; los productores llegan por redes de aplicación separadas. HAProxy resuelve
 las direcciones de los tres nodos mediante el DNS interno de Docker y vuelve a consultarlas cada
 cinco segundos en los backends AMQPS y management HTTPS; recrear un nodo con otra IP no requiere
-reiniciar el balanceador. broker-ops es una herramienta efímera con perfil tools; no cuenta como componente de negocio. No publica AMQP ni
+reiniciar el balanceador. Los nodos se hablan entre sí por TLS mutuo (`inter-node-tls.conf`,
+certificado `broker-node.crt` que `init` genera si falta). Al actualizar un clúster que se hablaba
+sin TLS hay que detenerlo completo (`down`, que conserva los volúmenes) y volver a subirlo. broker-ops es una herramienta efímera con perfil tools; no cuenta como componente de negocio. No publica AMQP ni
 administración en el host. Cada dominio conserva su almacén privado. HTTP sigue para
 contexto/reconstrucción, WebSocket para mensajes al cliente y HLS para video.
 `dev.py up` inicia primero los tres nodos, espera la membresía, importa usuarios/vhost/ACL y

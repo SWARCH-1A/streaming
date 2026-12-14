@@ -25,6 +25,9 @@ La entrega push real y las ventanas exhaustivas de fallo siguen pendientes de ac
    red privada de clúster sin puertos publicados. HAProxy ofrece el nombre privado `broker` y
    distribuye conexiones nuevas; productores y consumidores mantienen reconexión propia. La
    imagen se fija por versión y digest del índice verificado en el registro oficial de Docker.
+   La comunicación entre nodos y la de las CLI usa distribución Erlang sobre TLS mutuo
+   (`infra/broker/inter-node-tls.conf`), con un certificado de nodo propio firmado por la CA local,
+   para que el clúster no abra un tramo sin cifrar.
 2. Java usa Spring AMQP gestionado por el BOM existente; Rust, Lapin 4.12.3/Tokio/Rustls/ring;
    Go, rabbitmq/amqp091-go 1.10.0. Se conservan los runtimes y las clases de dominio propias.
    JSON Schema es el contrato neutral; los adaptadores no comparten clases entre lenguajes.
@@ -98,6 +101,8 @@ de cambiar de transporte. Los eventos aún pendientes mantienen identidad; los y
 no se vuelven a emitir. Reiniciar con volúmenes conservados; no ejecutar reset para migrar.
 Una reversión de transporte requiere detener consumidores y reconciliar pendientes, evitando
 tratar el ACK del broker como confirmación de todos los servicios. No se promete cambio en caliente.
+Activar o retirar el TLS entre nodos exige reiniciar los tres juntos: un nodo con TLS no se une a
+uno sin TLS, así que no admite actualización nodo por nodo.
 
 Durante caída de un nodo, las colas quorum conservan mayoría; ante pérdida de dos nodos dejan de
 aceptar operaciones de cuórum y los outbox conservan el trabajo para reintentar. Ante caída total
