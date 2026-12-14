@@ -73,15 +73,50 @@ class NetworkPolicy(unittest.TestCase):
             with self.subTest(node=name), self.assertRaises(AssertionError):
                 policy.validate(altered)
 
-    def test_public_entry_reaches_only_the_reverse_proxy(self):
-        # ADR-031: the WAF publishes the HTTPS entry and shares the edge zone only with Caddy.
+    def test_public_entry_reaches_only_the_reverse_proxies(self):
+        # ADR-031, ADR-040: the WAF publishes both HTTPS entries and shares the edge zone only with the proxies.
         self.assertEqual(policy.networks(self.model['services']['waf']), {'edge'})
-        self.assertEqual(self.model['services']['proxy'].get('ports', []), [])
+        for name in ('proxy', 'proxy-mobile'):
+            self.assertEqual(self.model['services'][name].get('ports', []), [])
+        self.assertEqual({int(port['target']) for port in self.model['services']['waf']['ports']}, {8443, 8444})
         for network in ('default', 'messaging', 'media'):
             altered = copy.deepcopy(self.model)
             altered['services']['waf']['networks'][network] = {}
             with self.subTest(network=network), self.assertRaises(AssertionError):
                 policy.validate(altered)
+
+    def test_each_client_entry_has_its_own_reverse_proxy_to_the_gateways(self):
+        # ADR-040: browser and mobile traffic pass the same WAF but never share a reverse proxy.
+        services = self.model['services']
+        self.assertEqual(policy.networks(services['proxy']), {'edge', 'gateway-ingress'})
+        self.assertEqual(policy.networks(services['proxy-mobile']), {'edge', 'gateway-ingress'})
+        self.assertNotEqual(services['proxy']['volumes'][0]['source'], services['proxy-mobile']['volumes'][0]['source'])
+        self.assertTrue(services['proxy-mobile']['volumes'][0]['source'].endswith('Caddyfile.mobile'))
+        # The Gateways accept the client address from exactly these two proxies.
+        for name in ('gateway', 'gateway-2'):
+            self.assertEqual(services[name]['environment']['GATEWAY_TRUSTED_PROXIES'], '192.168.252.2,192.168.252.3')
+        self.assertEqual(services['proxy']['networks']['gateway-ingress']['ipv4_address'], '192.168.252.2')
+        self.assertEqual(services['proxy-mobile']['networks']['gateway-ingress']['ipv4_address'], '192.168.252.3')
+        self.assertEqual(services['proxy-mobile']['networks']['edge']['ipv4_address'], '192.168.253.4')
+        # Only the WAF may state the client address for either proxy.
+        for name in ('proxy', 'proxy-mobile'):
+            self.assertEqual(services[name]['environment']['LOCAL_WAF_IP'], '192.168.253.2')
+
+    def test_mobile_entry_cannot_reach_ssr_or_publish_a_port(self):
+        for network in ('presentation', 'default', 'messaging', 'media'):
+            altered = copy.deepcopy(self.model)
+            altered['services']['proxy-mobile']['networks'][network] = {}
+            with self.subTest(network=network), self.assertRaises(AssertionError):
+                policy.validate(altered)
+        for name in ('proxy', 'proxy-mobile'):
+            altered = copy.deepcopy(self.model)
+            altered['services'][name]['ports'] = [{'target': 3443, 'published': '3443'}]
+            with self.subTest(service=name), self.assertRaises(AssertionError):
+                policy.validate(altered)
+        altered = copy.deepcopy(self.model)
+        del altered['services']['proxy-mobile']
+        with self.assertRaises((AssertionError, KeyError)):
+            policy.validate(altered)
 
     def test_waf_evidence_crosses_only_through_the_spool(self):
         # ADR-032: the relay shares the spool volume with the WAF and an exclusive bridge with the broker.

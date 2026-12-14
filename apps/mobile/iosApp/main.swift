@@ -44,7 +44,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options: UIScene.ConnectionOptions) {
         guard let windowScene = scene as? UIWindowScene else { return }
         let window = UIWindow(windowScene: windowScene)
-        let origin = Bundle.main.object(forInfoDictionaryKey: "VaultApiOrigin") as? String ?? "https://localhost:3445"
+        let origin = Bundle.main.object(forInfoDictionaryKey: "VaultApiOrigin") as? String ?? "https://localhost:3446"
         window.rootViewController = IosPlatformKt.MainViewController(store: KeychainStore(), origin: origin)
         window.makeKeyAndVisible()
         self.window = window

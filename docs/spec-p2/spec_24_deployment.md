@@ -63,7 +63,7 @@ explícita a redes por API, mensajería, medios, SMTP y almacén. Cada PostgreSQ
 únicamente su red interna con el proceso propietario; MinIO admite VOD, el grabador lector y
 el inicializador. Auditor tiene redes separadas de datos, consulta con Core y conexión al broker.
 La [matriz de redes](../p3/segmentacion-red.md) define los miembros del despliegue integrado.
-En P4 el perfil raíz agrega una red interna exclusiva de Caddy y los Gateways. La CA local
+En P4 el perfil raíz agrega una red interna exclusiva de los reverse proxies (navegador y móvil) y los Gateways. La CA local
 firma las hojas de ambas réplicas. El operador selecciona una o dos con el mismo manifiesto y el
 mismo origen web. La publicación de puertos se mantiene en el WAF, la ingesta y Mailpit.
 La zona API conserva `default`, su IPAM y las IP fijas confiables; no admite almacenes.
@@ -97,18 +97,28 @@ el perfil completo se ejecuta con `python3 infra/local/dev.py init/build/up/stat
 servicios requieren credenciales/provisión externa y qué pruebas se realizaron con S3 local.
 
 La entrada HTTPS la publica el WAF (ModSecurity v3 + OWASP CRS en modo bloqueo, ADR-031), que la
-reenvía cifrada a Caddy; Caddy no publica puertos. WAF y Caddy comparten solo la red de borde `edge`,
-con subred propia (`LOCAL_EDGE_SUBNET`) e IP fijas (`LOCAL_WAF_IP`, `LOCAL_EDGE_PROXY_IP`): el WAF no
-alcanza ningún servicio sin pasar por Caddy, y Caddy solo acepta `X-Forwarded-For` de esa IP. `init`
-elige la subred libre y la añade sin rotar secretos; una restauración elige otra para su copia y,
-con una copia anterior a ADR-031, reconstruye la configuración de borde compatible con las imágenes de P3.
+reenvía cifrada a un reverse proxy Caddy; los proxies no publican puertos. Hay una entrada por tipo de
+cliente ([ADR-040](../adr/ADR-040-entrada-por-cliente.md)): el WAF escucha en el puerto del navegador
+(`P1_HTTPS_PORT`, 3445) y en el de la app móvil (`P1_MOBILE_HTTPS_PORT`, 3446), y el listener que aceptó
+la conexión elige el proxy. `proxy` (navegador) sirve Web SSR y la API; `proxy-mobile` tiene su propia
+configuración (`Caddyfile.mobile`), solo lleva a los Gateways lo que usa la app y no tiene ruta a Web SSR.
+WAF y proxies comparten solo la red de borde `edge`, con subred propia (`LOCAL_EDGE_SUBNET`) e IP fijas
+(`LOCAL_WAF_IP`, `LOCAL_EDGE_PROXY_IP`, `LOCAL_EDGE_MOBILE_PROXY_IP`): el WAF no alcanza ningún servicio sin
+pasar por un proxy, y cada Caddy solo acepta `X-Forwarded-For` de la IP del WAF. Los Gateways confían en
+las dos IP de ingreso (`LOCAL_INGRESS_PROXY_IP`, `LOCAL_INGRESS_MOBILE_PROXY_IP`). `init` elige la subred libre
+y añade el puerto, el origen (`MOBILE_ORIGIN`) y las IP del proxy móvil sin rotar secretos; una restauración
+elige otra para su copia, genera la entrada móvil si el respaldo no la tiene y, con una copia anterior a
+ADR-031, reconstruye la configuración de borde compatible con las imágenes de P3.
 
 El modo local predeterminado publica solo en loopback. La acción explícita `dev.py lan` permite
-clientes de la misma red: publica únicamente la entrada HTTPS del WAF, fija un origen canónico por nombre
+clientes de la misma red: publica únicamente las entradas HTTPS del WAF, fija un origen canónico por nombre
 Bonjour/IP privada y añade sus SAN al certificado de entrada conservando la CA y los secretos.
-Navegador, móvil, WS y URLs multimedia comparten ese origen. Los alias se redirigen; hosts ajenos
-se rechazan. RTMPS/Mailpit siguen en loopback y los listeners privados no se publican. `lan --loopback`
-revierte la exposición sin borrar datos; una restauración arranca en loopback aunque el backup fuera LAN.
+El navegador usa `WEB_ORIGIN` y la app `MOBILE_ORIGIN`, en el mismo host y puertos distintos. WS y URLs
+multimedia son relativas al origen por el que entró cada cliente (`STREAMING_PUBLIC_HLS_BASE_URL=/`), de modo
+que la app nunca recibe un enlace hacia la entrada del navegador. Los alias se redirigen a su propia entrada;
+hosts ajenos se rechazan. RTMPS/Mailpit siguen en loopback y los listeners privados no se publican.
+`lan --loopback` revierte la exposición sin borrar datos; una restauración arranca en loopback aunque el
+backup fuera LAN.
 
 `infra/local/backup.py` crea un backup consistente con parada global del proyecto local y
 reinicio de los contenedores que estaban activos. Incluye los doce volúmenes: cinco PostgreSQL,

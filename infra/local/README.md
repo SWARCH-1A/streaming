@@ -223,8 +223,9 @@ esta guía no cambian.
 ## Provisión externa
 
 Para un iPhone conectado a la misma LAN que el Mac, `python3 infra/local/dev.py lan` prepara
-el origen, certificado y publicación HTTPS; después ejecutar `up`, que recrea `web`, `proxy` y `waf`
-cuando el certificado cambia (su huella es una etiqueta de Compose). La [guía de dispositivo](../../apps/mobile/iosApp/DEVICE.md)
+los orígenes (navegador y móvil), el certificado y la publicación HTTPS de las dos entradas; después ejecutar `up`, que recrea `web`, `proxy`, `proxy-mobile` y `waf`
+cuando el certificado cambia (su huella es una etiqueta de Compose). La app se compila con el origen móvil
+(puerto 3446 por defecto, [ADR-040](../../docs/adr/ADR-040-entrada-por-cliente.md)). La [guía de dispositivo](../../apps/mobile/iosApp/DEVICE.md)
 explica la firma gratuita con Xcode, instalación de la CA y permisos de red. `lan --loopback` retira
 el acceso de red conservando datos. RTMPS y Mailpit permanecen en loopback.
 
@@ -251,7 +252,7 @@ El contenedor auxiliar no recibe red ni socket Docker. Los volúmenes ajenos se 
 
 Restaurar verifica todos los hashes antes de crear volúmenes nuevos y rechaza nombres existentes.
 No sobrescribe ni borra el original. `--start` usa las imágenes locales exactas del snapshot y
-levanta otra instalación con red y tres puertos loopback libres; muestra su URL HTTPS. Conservar
+levanta otra instalación con red y cuatro puertos loopback libres (navegador, RTMPS, Mailpit y entrada móvil); muestra su URL HTTPS. Conservar
 las imágenes del snapshot hasta validar la recuperación. Para snapshots P3/P4 anteriores al clúster,
 provisiona en la copia el cookie, las credenciales/definiciones y TLS que falten, asigna la imagen
 antigua `broker` a los tres miembros y forma/reconcilia RabbitMQ antes de iniciar los consumidores.

@@ -31,7 +31,7 @@ siguen en loopback; bases y APIs internas no se publican. El certificado de entr
 y sus nombres internos e incorpora el nombre LAN/IP. Las visitas por localhost/IP se redirigen al
 origen canónico para conservar cookies y comprobaciones CSRF. Abrir el nombre mostrado también
 desde el navegador del Mac. La app debe compilarse con ese origen; una app antigua configurada
-con localhost debe actualizarse. El puerto HTTPS predeterminado es 3445.
+con localhost debe actualizarse. El puerto de la app es el 3446 (entrada móvil, ADR-040); el 3445 es la entrada del navegador.
 
 El nombre `.local` evita recompilar al cambiar la IP por DHCP. Si cambia la red, volver a ejecutar
 `lan` y `up` para actualizar el alias IP del certificado; mantener el nombre Bonjour. Si la red
@@ -99,7 +99,7 @@ Safari no acredita esos recorridos en el teléfono.
 Desde el Mac, usando el origen real:
 
 ```sh
-curl --fail --cacert infra/p1/.state-local/ca.crt https://macbook-pro.local:3445/api/taxonomy
+curl --fail --cacert infra/p1/.state-local/ca.crt https://macbook-pro.local:3446/api/taxonomy
 python3 infra/local/dev.py status
 ```
 

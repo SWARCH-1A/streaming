@@ -60,7 +60,7 @@ def main():
         for name, service in model['services'].items():
             for port in service.get('ports', []):
                 port['host_ip'] = '127.0.0.1'
-                if name == 'waf':
+                if name == 'waf' and int(port['target']) == 8443:
                     port['published'] = manage.HTTPS_PORT
                 else:
                     port.pop('published', None)

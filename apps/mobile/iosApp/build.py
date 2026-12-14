@@ -14,7 +14,7 @@ def run(*args):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--origin', default='https://localhost:3445')
+    parser.add_argument('--origin', default='https://localhost:3446')
     parser.add_argument('--bundle-id', default='dev.swarch.vault')
     parser.add_argument('--device', action='store_true', help='Compile for a physical arm64 iPhone; requires signing for installation.')
     parser.add_argument('--sign-identity', help='Apple signing identity; use a local provisioning profile for physical devices.')

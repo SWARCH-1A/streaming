@@ -229,11 +229,11 @@ impl AppConfig {
         }
         if public_hls_base_url
             .as_deref()
-            .is_some_and(|url| !is_http_base_url(url))
+            .is_some_and(|url| !is_public_hls_base(url))
         {
             return Err(ConfigError::InvalidValue {
                 name: "STREAMING_PUBLIC_HLS_BASE_URL",
-                reason: "must be an HTTP or HTTPS base URL without query or fragment",
+                reason: "must be '/' (origin-relative) or an HTTP or HTTPS base URL without query or fragment",
             });
         }
 
@@ -294,10 +294,7 @@ impl AppConfig {
                 "STREAMING_MEDIAMTX_HLS_INTERNAL_BASE_URL",
                 mediamtx_hls_internal_base_url.as_deref(),
             )?;
-            require_https(
-                "STREAMING_PUBLIC_HLS_BASE_URL",
-                public_hls_base_url.as_deref(),
-            )?;
+            require_public_hls_base(public_hls_base_url.as_deref())?;
             require_non_empty(
                 "STREAMING_CORE_SERVICE_TOKEN",
                 core_service_token.as_deref(),
@@ -441,6 +438,23 @@ fn require_https(name: &'static str, value: Option<&str>) -> Result<(), ConfigEr
             reason: "must use HTTPS in production",
         })
     }
+}
+
+/// `/` makes playback URLs origin-relative (`/hls/...`): every public entry (browser, mobile) resolves
+/// them against the origin it was reached through, so no client receives a link to another entry.
+fn is_origin_relative_base(value: &str) -> bool {
+    value == "/"
+}
+
+fn is_public_hls_base(value: &str) -> bool {
+    is_origin_relative_base(value) || is_http_base_url(value)
+}
+
+fn require_public_hls_base(value: Option<&str>) -> Result<(), ConfigError> {
+    if value.is_some_and(is_origin_relative_base) {
+        return Ok(());
+    }
+    require_https("STREAMING_PUBLIC_HLS_BASE_URL", value)
 }
 
 pub(crate) fn require_postgres_tls(name: &'static str, value: &str) -> Result<(), ConfigError> {
@@ -606,4 +620,38 @@ fn is_bearer_token(value: &str) -> bool {
             byte.is_ascii_alphanumeric() || matches!(*byte, b'-' | b'.' | b'_' | b'~' | b'+' | b'/')
         })
         && bytes[padding_start..].iter().all(|byte| *byte == b'=')
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn public_hls_base_accepts_origin_relative_and_absolute_urls_only() {
+        assert!(is_public_hls_base("/"));
+        assert!(is_public_hls_base("https://vault.example.test:3445"));
+        assert!(is_public_hls_base("http://localhost:8888"));
+        for invalid in [
+            "",
+            "hls",
+            "//evil.example.test",
+            "/hls",
+            "/hls/",
+            "/../",
+            "ftp://vault.example.test",
+            "https://vault.example.test?token=1",
+        ] {
+            assert!(!is_public_hls_base(invalid), "{invalid} must be rejected");
+        }
+    }
+
+    #[test]
+    fn production_requires_https_or_an_origin_relative_public_hls_base() {
+        assert!(require_public_hls_base(Some("/")).is_ok());
+        assert!(require_public_hls_base(Some("https://vault.example.test")).is_ok());
+        assert!(require_public_hls_base(Some("http://vault.example.test")).is_err());
+        assert!(require_public_hls_base(Some("//vault.example.test")).is_err());
+        assert!(require_public_hls_base(Some("")).is_err());
+        assert!(require_public_hls_base(None).is_err());
+    }
 }

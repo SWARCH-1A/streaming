@@ -32,7 +32,8 @@ def main():
     args = parser.parse_args()
     os.environ['P1_PROFILE'] = 'local'
     for key in ('P1_HTTPS_PORT', 'P1_RTMPS_PORT', 'LOCAL_SUBNET', 'LOCAL_PROXY_IP', 'LOCAL_GATEWAY_IP',
-                'LOCAL_EDGE_SUBNET', 'LOCAL_WAF_IP', 'LOCAL_EDGE_PROXY_IP'):
+                'LOCAL_EDGE_SUBNET', 'LOCAL_WAF_IP', 'LOCAL_EDGE_PROXY_IP', 'P1_MOBILE_HTTPS_PORT', 'MOBILE_ORIGIN',
+                'LOCAL_EDGE_MOBILE_PROXY_IP', 'LOCAL_INGRESS_MOBILE_PROXY_IP'):
         os.environ.pop(key, None)
     manager = load('audit_ui_manager', 'infra/p1/manage.py')
     api = load('audit_ui_api', 'tests/integration/audit/run.py')
@@ -52,7 +53,7 @@ def main():
         for name, service in config['services'].items():
             for port in service.get('ports', []):
                 port['host_ip'] = '127.0.0.1'
-                if name == 'waf':
+                if name == 'waf' and int(port['target']) == 8443:
                     port['published'] = manager.HTTPS_PORT
                 else:
                     port.pop('published', None)

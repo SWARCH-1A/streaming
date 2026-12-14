@@ -71,9 +71,11 @@ La entrada pública es el WAF ([ADR-031](../adr/ADR-031-waf-modsecurity-crs.md))
 público, rechaza ataques genéricos con ModSecurity y el OWASP CRS y fija `X-Forwarded-For` con la
 dirección de la conexión. En el perfil P4, Caddy admite el origen, bloquea rutas internas, limpia las
 cabeceras privadas y distribuye todas las peticiones admitidas entre los Gateways saludables.
+Hay un reverse proxy por tipo de cliente ([ADR-040](../adr/ADR-040-entrada-por-cliente.md)): el del
+navegador admite páginas y API; el móvil solo lo que usa la app y no llega a Web SSR.
 El Gateway selecciona Web SSR o la API de dominio por ruta, retransmite WS/HLS y compone los
 cuatro agregados. La retirada conserva un único envío al listener privado de VOD. Cada instancia
-solo acepta la IP reenviada por Caddy en su red de ingreso. Core confía en las dos direcciones
+solo acepta la IP reenviada por los dos proxies en su red de ingreso. Core confía en las dos direcciones
 privadas del Gateway. Las reglas por ruta están en [ADR-033](../adr/ADR-033-balanceo-gateway.md).
 En `watch`, emisión y sesión son esenciales y coherentes; las
 rendiciones se piden solo si ambas están PLAYABLE; un canal confirmado inexistente o suspendido

@@ -19,7 +19,8 @@ STORES = {
     'minio': ('vod-storage', {'vod', 'media-recorder', 'minio-init'}),
 }
 GROUPS = {
-    'gateway-ingress': {'proxy', 'gateway', 'gateway-2'},
+    # ADR-040: one reverse proxy per client type (browser, mobile) meets the Gateways here.
+    'gateway-ingress': {'proxy', 'proxy-mobile', 'gateway', 'gateway-2'},
     'presentation': {'gateway', 'gateway-2', 'web'},
     'default': {'gateway', 'gateway-2', 'core', 'live', 'chat', 'vod', 'notifications'},
     'messaging': {'broker-lb', 'core', 'live', 'chat', 'vod', 'notifications', 'media-recorder', 'broker-ops'},
@@ -30,10 +31,11 @@ GROUPS = {
     'audit-query': {'core', 'audit'},
     'media': {'live', 'media-server', 'media-recorder', 'vod'},
     'smtp': {'notifications', 'mailpit'},
-    # ADR-031: the WAF is the public entry and shares a network only with Caddy.
-    'edge': {'waf', 'proxy'},
+    # ADR-031, ADR-040: the WAF is the public entry and shares a network only with the reverse proxies.
+    'edge': {'waf', 'proxy', 'proxy-mobile'},
 }
-PUBLIC = {'waf': {8443}, 'media-server': {1936}, 'mailpit': {8025}}
+# The WAF publishes one listener per client entry: browser (8443) and mobile (8444).
+PUBLIC = {'waf': {8443, 8444}, 'media-server': {1936}, 'mailpit': {8025}}
 # ADR-036 (optional B4 overlay): the registry, its provisioning job and the registrar reach only
 # the SSR consumers and the Gateway instances whose health Consul checks.
 DISCOVERY_OVERLAY = 'infra/local/compose.service-discovery.yaml'
@@ -80,7 +82,11 @@ def validate(model):
     if "discovery" in expected:
         for name in REGISTRY:
             assert networks(services[name]) == {'discovery'}, f'{name}: registry attached beyond discovery'
-    assert networks(services['waf']) == {'edge'}, 'WAF reaches more than the reverse proxy'
+    assert networks(services['waf']) == {'edge'}, 'WAF reaches more than the reverse proxies'
+    # ADR-040: each client entry has its own reverse proxy, none published, both reached only through the WAF.
+    for name in ('proxy', 'proxy-mobile'):
+        assert networks(services[name]) == {'edge', 'gateway-ingress'}, f'{name}: reverse proxy attached beyond the edge and the Gateways'
+    assert not (networks(services['proxy-mobile']) & networks(services['web'])), 'Mobile entry reaches Web SSR'
     # ADR-032: WAF evidence crosses only through the spool volume, never a shared network.
     assert networks(services['waf-relay']) == {'waf-messaging'}, 'WAF relay attached beyond the broker'
     spool = {name for name, service in services.items()
@@ -89,7 +95,7 @@ def validate(model):
     assert not (networks(services['gateway']) & networks(services['broker-lb'])), 'Gateway reaches broker'
     assert not (networks(services['web']) & networks(services['broker-lb'])), 'SSR reaches broker'
     # A common broker network would otherwise expose Audit HTTP to every producer.
-    for name in {'web', 'proxy', 'gateway', 'gateway-2', 'chat', 'live', 'vod', 'notifications', 'media-recorder', 'waf-relay'}:
+    for name in {'web', 'proxy', 'proxy-mobile', 'gateway', 'gateway-2', 'chat', 'live', 'vod', 'notifications', 'media-recorder', 'waf-relay'}:
         assert not (networks(services[name]) & networks(services['audit'])), f'{name}: reaches private Auditor'
 
 
@@ -112,10 +118,13 @@ def configuration(state, subnet='192.168.254.0/24', project='segmentation-config
                LOCAL_PROXY_IP=str(addresses.network_address + 2), LOCAL_GATEWAY_IP=str(addresses.network_address + 3),
                LOCAL_GATEWAY_2_IP=str(addresses.network_address + 4), LOCAL_INGRESS_SUBNET=ingress,
                LOCAL_INGRESS_PROXY_IP=str(ingress_net.network_address + 2),
+               LOCAL_INGRESS_MOBILE_PROXY_IP=str(ingress_net.network_address + 3),
                LOCAL_INGRESS_DYNAMIC_RANGE=str(list(ingress_net.subnets(prefixlen_diff=1))[1]),
                LOCAL_EDGE_SUBNET=edge, LOCAL_WAF_IP=str(edge_addresses.network_address + 2),
                LOCAL_EDGE_PROXY_IP=str(edge_addresses.network_address + 3),
-               WEB_ORIGIN='https://localhost:3445', COMPOSE_PROFILES=','.join(profiles))
+               LOCAL_EDGE_MOBILE_PROXY_IP=str(edge_addresses.network_address + 4),
+               WEB_ORIGIN='https://localhost:3445', MOBILE_ORIGIN='https://localhost:3446',
+               COMPOSE_PROFILES=','.join(profiles))
     command = ['docker', 'compose', '--env-file', os.devnull, '--project-directory', str(ROOT), '-p', project]
     for manifest in manifests:
         command += ['-f', str(ROOT / manifest)]

@@ -16,6 +16,9 @@ adaptadores de plataforma. Esta entrega incluye Android e iOS; cada plataforma r
 
 El host iOS entrega un proyecto Xcode con firma automática para instalación de desarrollo mediante
 Personal Team gratuito; no habilita APNs. El origen HTTPS se configura en un xcconfig local ignorado.
+La app usa la entrada móvil del despliegue (puerto 3446 por defecto, `MOBILE_ORIGIN`), con su propio
+reverse proxy y el mismo WAF ([ADR-040](../adr/ADR-040-entrada-por-cliente.md)); los enlaces de video
+son rutas relativas a ese origen.
 Para consumir el Mac desde un iPhone físico se configura el modo LAN del despliegue, se confía en
 su CA y se concede Red local; no se desactiva TLS/ATS. Procedimiento en `apps/mobile/iosApp/DEVICE.md`.
 

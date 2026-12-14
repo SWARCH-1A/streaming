@@ -52,7 +52,7 @@ class BackupRecovery(unittest.TestCase):
                            'broker': 'rabbitmq:4.1-management'},
             }
             (root / 'manifest.json').write_text(json.dumps(manifest))
-            sockets = [Mock() for _ in range(3)]
+            sockets = [Mock() for _ in range(4)]
             for index, sock in enumerate(sockets):
                 sock.getsockname.return_value = ('127.0.0.1', 45000 + index)
             real_subprocess_run = subprocess.run
@@ -131,6 +131,17 @@ class BackupRecovery(unittest.TestCase):
             caddyfile = (root / (prefix + '-state/Caddyfile')).read_text()
             self.assertIn('trusted_proxies static {$LOCAL_WAF_IP}', caddyfile)
             self.assertIn('header_up X-Forwarded-For {client_ip}', caddyfile)
+            # A backup made before ADR-040 has no mobile entry: the restored copy gets its own reverse proxy,
+            # port, origin and addresses, all inside the same two zones as the browser entry.
+            self.assertEqual((env['LOCAL_EDGE_MOBILE_PROXY_IP'], env['LOCAL_INGRESS_MOBILE_PROXY_IP']),
+                             ('192.168.241.4', '192.168.242.3'))
+            self.assertEqual(env['P1_MOBILE_HTTPS_PORT'], '45003')
+            self.assertEqual(env['MOBILE_ORIGIN'], 'https://localhost:45003')
+            self.assertNotEqual(env['P1_MOBILE_HTTPS_PORT'], env['P1_HTTPS_PORT'])
+            mobile = (root / (prefix + '-state/Caddyfile.mobile')).read_text()
+            self.assertIn('trusted_proxies static {$LOCAL_WAF_IP}', mobile)
+            self.assertIn('{$MOBILE_ORIGIN', mobile)
+            self.assertNotIn('web:3443', mobile)
             # Mounted files keep the installation modes; secrets that are never mounted stay private.
             if os.name == 'posix':
                 mode = lambda name: (root / (prefix + '-state') / name).stat().st_mode & 0o777

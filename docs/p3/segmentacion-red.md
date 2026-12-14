@@ -27,7 +27,7 @@ proyecto. `internal` indica aislamiento externo de la red, además de la pertene
 
 | Red | Miembros | internal |
 | --- | --- | --- |
-| `gateway-ingress` | proxy, gateway, gateway-2 | Sí |
+| `gateway-ingress` | proxy, proxy-mobile, gateway, gateway-2 | Sí |
 | `presentation` | gateway, gateway-2, web, web-spare (B3) | Sí |
 | `default` (zona API) | gateway, gateway-2, core, live, chat, vod, notifications | No |
 | `core-data` | core, core-db | Sí |
@@ -45,13 +45,13 @@ proyecto. `internal` indica aislamiento externo de la red, además de la pertene
 | `audit-query` | core, audit | Sí |
 | `media` | live, media-server, media-recorder, vod | No |
 | `smtp` | notifications, mailpit | No |
-| `edge` (borde, [ADR-031](../adr/ADR-031-waf-modsecurity-crs.md)) | waf, proxy | No (publica la entrada HTTPS) |
+| `edge` (borde, [ADR-031](../adr/ADR-031-waf-modsecurity-crs.md)) | waf, proxy, proxy-mobile | No (publica las entradas HTTPS) |
 
 `live` contiene Streaming y el adaptador Media; `live-db` conserva sus bases lógicas.
 `minio-init` es efímero y `broker-ops` solo se inicia con el perfil `tools`.
 B4 añade `discovery` para Consul, su aprovisionador, su registrador, los Gateways y los SSR.
 La reserva web depende del perfil `cold-spare`. [ADR-036](../adr/ADR-036-descubrimiento-gateway-consul.md)
-Navegador/móvil acceden por el WAF, que solo comparte `edge` con Caddy; el encoder, por RTMPS. No entran a las redes de datos.
+Navegador y móvil acceden por el WAF, que solo comparte `edge` con sus dos reverse proxies (`proxy` para el navegador y `proxy-mobile` para la app, [ADR-040](../adr/ADR-040-entrada-por-cliente.md)); el encoder, por RTMPS. No entran a las redes de datos.
 El MinIO local sirve objetos VOD; Core usa sus volúmenes filesystem en este perfil.
 
 ## Vista de despliegue: pertenencia a redes
@@ -63,7 +63,7 @@ es una bridge Docker; los procesos conectados a varias bridges conservan sus int
 ```mermaid
 flowchart TB
   Clients[Web / móvil] -->|HTTPS publicado| WAF[waf: ModSecurity + CRS]
-  EDGE{{red edge}} --- WAF & P[proxy]
+  EDGE{{red edge}} --- WAF & P[proxy] & PM[proxy-mobile]
   Encoder[Encoder] -->|RTMPS publicado| MTX[media-server]
   API{{red default: APIs}}
   API --- P & G[gateway] & W[web SSR] & C[core] & L[live] & CH[chat] & V[vod] & N[notifications]
@@ -84,7 +84,7 @@ flowchart TB
   SMTP{{red smtp}} --- N & Mail[mailpit: UI publicada]
 ```
 
-Se publican HTTPS `3445→8443` en el WAF (Caddy ya no publica puertos), RTMPS `11938→1936` y Mailpit
+Se publican HTTPS `3445→8443` (navegador) y `3446→8444` (móvil) en el WAF (los reverse proxies ya no publican puertos), RTMPS `11938→1936` y Mailpit
 `8025→8025`, configurables según el runbook. Las bases, Redis, MinIO, AMQP y Auditor no
 publican puertos. `lan` solo amplía la publicación HTTPS como antes.
 
@@ -111,7 +111,7 @@ El arranque recrea servicios con nuevas interfaces y puede interrumpir emisiones
 mantiene `default` y su IPAM para reutilizar la red previa y las IP de confianza de los Gateways.
 
 La [aceptación reproducible](../../tests/integration/network-segmentation/README.md) distingue
-el aislamiento TCP con fixtures de la integración real TLS. El modelo base incluye 19 redes y 27
+el aislamiento TCP con fixtures de la integración real TLS. El modelo base incluye 20 redes y 31
 servicios contando ambos auxiliares; el perfil normal omite `broker-ops`.
 
 La entrega inicial de P3 ejecutó 14 pruebas locales de infraestructura, la matriz
