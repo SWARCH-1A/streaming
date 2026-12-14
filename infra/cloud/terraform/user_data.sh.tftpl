@@ -1,0 +1,15 @@
+#!/bin/bash
+# Prepare a Vault TV P4 node: Docker Engine with Compose, and the public repository.
+set -euxo pipefail
+hostnamectl set-hostname ${hostname}
+export DEBIAN_FRONTEND=noninteractive
+mkdir -p /etc/docker
+cat > /etc/docker/daemon.json <<'JSON'
+{"log-driver": "json-file", "log-opts": {"max-size": "10m", "max-file": "3"}}
+JSON
+curl -fsSL https://get.docker.com | sh
+usermod -aG docker ubuntu
+apt-get install -y git python3 openssl
+install -d -o ubuntu -g ubuntu /opt/vault
+sudo -u ubuntu git clone ${repo} /opt/vault/streaming
+touch /var/lib/vault-node-ready
