@@ -8,6 +8,8 @@ python3 -m unittest discover -s tests/integration/network-segmentation -p 'test_
 python3 tests/integration/network-segmentation/run.py --static-only
 python3 tests/integration/network-segmentation/run.py
 python3 tests/integration/network-segmentation/run.py --upgrade
+python3 tests/integration/network-segmentation/run.py --p4 --static-only
+python3 tests/integration/network-segmentation/run.py --p4
 python3 tests/integration/network-segmentation/smoke.py
 # Solo si todas las imágenes locales corresponden a este checkout:
 python3 tests/integration/network-segmentation/smoke.py --skip-build
@@ -32,6 +34,18 @@ redes de aplicación. Espera a los listeners antes de verificar los bloqueos. La
 los totales de conexiones permitidas y bloqueadas para el modelo vigente.
 Comprueba los tres puertos publicados mediante puertos loopback aleatorios y elimina solo su proyecto.
 Acredita la política de red con tráfico real; no acredita protocolos de aplicación, grabación ni carga.
+
+`--p4` agrega al mismo modelo la reserva fría de Web SSR (perfil `cold-spare`, B3,
+[ADR-035](../../../docs/adr/ADR-035-reserva-ssr.md)) y el registro Consul de B4
+(`infra/local/compose.service-discovery.yaml`, [ADR-036](../../../docs/adr/ADR-036-descubrimiento-gateway-consul.md)).
+Además de los casos anteriores, comprueba que `web-spare` lee de los Gateways y que estos la
+alcanzan en 3443. Comprueba que `web`, `web-spare`, el aprovisionador y el registrador llegan a
+Consul en 8501 y que Consul llega a `/healthz` de ambos Gateways en 8097. También comprueba que
+ningún servicio fuera de la red `discovery` (dominios, almacenes, broker, Caddy, WAF, relay ni
+Auditor) llega a Consul por DNS o IP. Verifica además que Consul y sus dos trabajos no alcanzan
+dominios, broker, Caddy, Auditor ni SMTP y que `web-spare` conserva los mismos bloqueos que `web`.
+Los puertos publicados siguen siendo tres. `--p4` no se combina con `--upgrade`, que verifica la
+migración de P3 del modelo base.
 
 `--upgrade` inicia primero esos mismos fixtures en la antigua red única y aplica después
 la segmentación con `up`, sin `down` previo. Comprueba la reutilización de la subred e IP

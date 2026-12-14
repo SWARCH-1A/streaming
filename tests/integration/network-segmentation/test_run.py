@@ -11,10 +11,38 @@ spec.loader.exec_module(runner)
 
 
 class SegmentationFixture(unittest.TestCase):
-    def test_ports_cover_the_merged_compose_services(self):
+    @classmethod
+    def setUpClass(cls):
         with tempfile.TemporaryDirectory() as state:
-            model = runner.policy.configuration(state)
-        self.assertEqual(set(model['services']), set(runner.PORTS))
+            cls.base = runner.policy.configuration(state)
+        with tempfile.TemporaryDirectory() as state:
+            cls.p4 = runner.policy.configuration(state, project='segmentation-p4', overlays=runner.P4_OVERLAYS,
+                                                 profiles=runner.P4_PROFILES)
+
+    def test_ports_cover_the_merged_compose_services(self):
+        # The P4 model is the base model plus the cold spare and the Consul registry.
+        self.assertEqual(set(self.p4['services']), set(runner.PORTS))
+        self.assertEqual(set(runner.PORTS) - set(self.base['services']),
+                         {'web-spare', 'consul', 'discovery-provision', 'discovery-registrar'})
+
+    def test_required_dependencies_share_a_network(self):
+        for model in (self.base, self.p4):
+            services = model['services']
+            for source, target, port in runner.dependencies(services):
+                with self.subTest(edge=f'{source}->{target}:{port}'):
+                    self.assertIn(source, services)
+                    self.assertIn(target, services)
+                    self.assertTrue(runner.policy.networks(services[source]) & runner.policy.networks(services[target]))
+
+    def test_p4_edges_only_with_their_profiles(self):
+        base = runner.dependencies(self.base['services'])
+        p4 = runner.dependencies(self.p4['services'])
+        self.assertFalse({source for source, _, _ in base} & {'web-spare', 'consul'})
+        self.assertFalse({target for _, target, _ in base} & {'web-spare', 'consul'})
+        for edge in (('web', 'consul', 8501), ('web-spare', 'consul', 8501), ('discovery-registrar', 'consul', 8501),
+                     ('consul', 'gateway', 8097), ('consul', 'gateway-2', 8097),
+                     ('web-spare', 'gateway-2', 8097), ('gateway', 'web-spare', 3443)):
+            self.assertIn(edge, p4)
 
     def test_auxiliary_bridges_span_multiple_ipam_blocks(self):
         roots = ('192.168.240.0/24', '192.168.241.0/24')
