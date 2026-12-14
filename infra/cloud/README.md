@@ -44,6 +44,10 @@ El estado privado (CA, certificados y credenciales) se genera una vez en el nodo
 `dev.py init` y se copia por SSH a los demás nodos. No pasa por el repositorio ni por la terminal.
 Cada nodo construye las imágenes de los servicios que ejecuta a partir del mismo commit.
 
+Un nodo trabajador de Swarm solo resuelve una red overlay cuando ya tiene un contenedor en ella. Por eso `up`
+deja en cada trabajador un contenedor inactivo `anchor-vault_<red>` por cada red que usan sus servicios. Cada
+uno se une a una sola red, así que no conecta segmentos. El gestor no los necesita.
+
 ## Acceso
 
 - Web y API: `https://<DNS público de edge>:3445`, a través del WAF. `check` guarda la CA pública

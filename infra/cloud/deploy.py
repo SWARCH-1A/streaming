@@ -198,7 +198,31 @@ def stage_build(n: Nodes):
         log(f"build {node}: {result}")
 
 
+def anchor_networks(n: Nodes):
+    """A Swarm worker only resolves an attachable overlay once it has a local endpoint on it, so a
+    container that joins several networks fails on the second one. Keep one idle anchor per network
+    and node; each anchor joins a single network, so no extra container bridges two segments."""
+    model = json.loads(n.compose(n.manager, "--profile cold-spare config --format json"))
+
+    def anchor(node):
+        if node == n.manager:
+            return 0  # the manager resolves every network; an anchor there could take a fixed edge address
+        wanted = set()
+        for svc in n.topology["nodes"][node]["services"]:
+            wanted |= set((model["services"][svc].get("networks") or {}).keys())
+        names = {model["networks"][key]["name"] for key in wanted}
+        present = set(n.ssh(node, "docker ps -a --filter label=vault.anchor --format '{{.Names}}'").split())
+        for name in sorted(names):
+            if f"anchor-{name}" not in present:
+                n.ssh(node, f"docker run -d --name anchor-{name} --label vault.anchor=1 --restart unless-stopped "
+                            f"--network {name} --network-alias anchor-{node}-{name} busybox:1.37 sleep infinity", timeout=300)
+        return len(names)
+    for node, count in n.each(anchor).items():
+        log(f"up: {node} anchored on {count} networks")
+
+
 def stage_up(n: Nodes):
+    anchor_networks(n)
     for number, wave in enumerate(WAVES, 1):
         groups: dict[str, list[str]] = {}
         for item in wave:
@@ -223,7 +247,7 @@ def stage_up(n: Nodes):
                     if code != "0":
                         raise RuntimeError(f"{svc} exited {code}: " + n.ssh(node, f"docker logs --tail 40 {cid} 2>&1"))
                 elif svc in OPTIONAL:
-                    n.compose(node, f"--profile cold-spare create --no-deps --no-build {svc}", timeout=600)
+                    n.compose(node, f"--profile cold-spare up --no-deps --no-build --no-start {svc}", timeout=600)
             return ", ".join(services)
         if groups:
             for node, result in n.each(start, groups).items():
@@ -240,6 +264,8 @@ def stage_check(n: Nodes, ca_out: Path):
     origin = dict(line.split("=", 1) for line in n.ssh(n.manager, f"cat {STATE}/environment.env").splitlines()
                   if line.startswith(("WEB_ORIGIN=", "CLOUD_MEDIA_HOST=", "P1_RTMPS_PORT=")))
     context = ssl.create_default_context(cafile=str(ca_out))
+    # The local CA predates Python 3.13 strict X.509 checks (no keyUsage); browsers and curl accept it.
+    context.verify_flags &= ~getattr(ssl, "VERIFY_X509_STRICT", 0)
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), urllib.request.HTTPSHandler(context=context))
     deadline = time.monotonic() + 180
     while True:

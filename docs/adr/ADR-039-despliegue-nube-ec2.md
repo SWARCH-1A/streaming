@@ -26,6 +26,8 @@ Docker Swarm se usa solo como plano de control de red. Cada red de Compose se cr
 ingreso a Gateways y borde), con la misma subred. Cada servicio se inicia con `docker compose up --no-deps`
 en el nodo que indica `topology.json`, con los mismos archivos de Compose más `compose.cloud.yaml`. Los
 nombres de servicio, los certificados, las IP fijas y la pertenencia a redes no cambian.
+Como un trabajador de Swarm solo resuelve una red overlay en la que ya tiene un contenedor, cada trabajador
+mantiene un contenedor inactivo por red. Cada uno se une a una sola red y no conecta segmentos.
 
 La ubicación separa en instancias distintas los tres nodos de RabbitMQ, los dos Gateways y los dos SSR
 (primario y reserva). Comparten nodo los servicios que comparten volumen: `media-server` con
