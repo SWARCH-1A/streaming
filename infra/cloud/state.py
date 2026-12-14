@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Cloud additions to the local installation state (infra/p1/.state-local), run on the nodes.
 
-prepare          After `dev.py init` on the manager: Consul credentials, public certificates and origin.
+prepare          After `dev.py init` on the manager: Consul credentials, B3 reserve certificate and selector,
+                 public certificates and origin.
 broker-reconcile On the broker-1 node: form the three-node RabbitMQ cluster and import the topology.
 audit-upgrade    On the audit-db node: widen the audit producer check (same as `dev.py up`).
 
@@ -22,7 +23,8 @@ MANAGE = runpy.run_path(str(ROOT / "infra/p1/manage.py"), run_name="vault_cloud"
 STATE: Path = MANAGE["STATE"]
 RUN = MANAGE["run"]
 COMPOSE_FILES = ["compose.yaml", "infra/broker/compose.yaml", "infra/audit/compose.yaml",
-                 "infra/local/compose.service-discovery.yaml", "infra/cloud/compose.cloud.yaml"]
+                 "infra/local/compose.service-discovery.yaml", "infra/local/compose.ssr-cold-spare.yaml",
+                 "infra/cloud/compose.cloud.yaml"]
 
 
 def read_env() -> dict[str, str]:
@@ -66,6 +68,13 @@ def prepare(edge_host: str, edge_ip: str, media_host: str, media_ip: str) -> Non
     env = {**os.environ, **read_env()}
     if not (STATE / "consul.json").is_file():
         runpy.run_path(str(ROOT / "infra/local/discovery_config.py"))["initialize"](env, STATE, RUN)
+    # B3 (ADR-035): certificate of the cold reserve and the selector both Gateways mount.
+    runpy.run_path(str(ROOT / "infra/local/notifications_config.py"))["certificate"](STATE, RUN, "web-spare", ())
+    selection = STATE / "ssr-failover"
+    if not (selection / "active").is_file():
+        selection.mkdir(mode=0o755, exist_ok=True)
+        (selection / "active").write_text("primary\n", encoding="ascii")
+        (selection / "active").chmod(0o644)
     https_port = env["P1_HTTPS_PORT"]
     reissue("web", ["DNS:web", "DNS:proxy", "DNS:localhost", "IP:127.0.0.1", "DNS:" + edge_host, "IP:" + edge_ip])
     reissue("mediamtx", ["DNS:mediamtx", "DNS:media-server", "DNS:localhost", "IP:127.0.0.1",

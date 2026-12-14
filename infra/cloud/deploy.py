@@ -2,21 +2,24 @@
 """Deploy Vault TV on the P4 EC2 nodes created by infra/cloud/terraform (see infra/cloud/README.md).
 
 Runs on the operator machine and reaches every node by SSH. Stages, in order:
-  sync      check out the same commit on every node and copy infra/cloud
+  sync      wait for the node bootstrap, check out the same commit everywhere and copy infra/cloud
   swarm     join the nodes in one Docker Swarm (control plane for the overlay networks)
-  init      on the manager: dev.py init, then cloud certificates and public origin
+  init      on the manager: dev.py init, then cloud certificates, B3 selector and public origin
   networks  create the attachable overlay networks used by compose.cloud.yaml
-  state     copy the private state directory from the manager to the other nodes
+  state     give each worker only the private files its own services mount
   build     build, on each node, the images of the services it runs
   up        start the services in dependency waves
   check     verify HTTPS through the WAF and print the access data
   all       every stage
-Secrets never leave the nodes except the private state copied between them over SSH.
+Operations (B3, ADR-035): `ssr --to spare|primary` switches the SSR used by both Gateways under the
+operator's supervision; `ssr --watch` probes the primary and activates the reserve after two failures.
 """
 from __future__ import annotations
 
 import argparse
 from concurrent.futures import ThreadPoolExecutor
+import copy
+import io
 import json
 import os
 from pathlib import Path
@@ -24,15 +27,18 @@ import shlex
 import ssl
 import subprocess
 import sys
+import tarfile
 import time
 import urllib.request
 
 HERE = Path(__file__).resolve().parent
 REMOTE = "/opt/vault/streaming"
-STATE = f"{REMOTE}/infra/p1/.state-local"
+STATE_PARENT = f"{REMOTE}/infra/p1"
+STATE = f"{STATE_PARENT}/.state-local"
 PROJECT = "streaming-local"
 FILES = ["compose.yaml", "infra/broker/compose.yaml", "infra/audit/compose.yaml",
-         "infra/local/compose.service-discovery.yaml", "infra/cloud/compose.cloud.yaml"]
+         "infra/local/compose.service-discovery.yaml", "infra/local/compose.ssr-cold-spare.yaml",
+         "infra/cloud/compose.cloud.yaml"]
 INTERNAL = {"gateway-ingress", "presentation", "core-data", "catalog-cache-data", "chat-cache", "chat-data",
             "streaming-data", "notifications-data", "vod-data", "vod-storage", "broker-cluster", "messaging",
             "audit-messaging", "waf-messaging", "audit-data", "audit-query", "discovery"}
@@ -42,7 +48,7 @@ ADDRESSED = {"default": ("LOCAL_SUBNET", "LOCAL_DYNAMIC_RANGE"),
              "gateway-ingress": ("LOCAL_INGRESS_SUBNET", "LOCAL_INGRESS_DYNAMIC_RANGE"),
              "edge": ("LOCAL_EDGE_SUBNET", None)}
 ONE_SHOT = {"minio-init", "discovery-provision"}
-OPTIONAL = {"web-spare"}  # B3 cold spare: created stopped, started by its exercise
+OPTIONAL = {"web-spare"}  # B3 cold spare: created stopped, started by `ssr`
 WAVES = [
     ["core-db", "catalog-cache", "chat-db", "chat-pg", "live-db", "notifications-db", "vod-db", "minio", "audit-db",
      "broker-1", "broker-2", "broker-3", "consul", "mailpit"],
@@ -51,13 +57,36 @@ WAVES = [
     ["media-recorder", "waf-relay", "gateway", "gateway-2"],
     ["web", "discovery-registrar", "proxy", "waf", "web-spare"],
 ]
+LABEL_FILES = {"WEB_CERT_SHA256": "web.crt", "GATEWAY_EDGE_CONFIG_SHA256": "Caddyfile",
+               "BROKER_DEFINITIONS_SHA256": "broker-definitions.json"}
+UNUSED = "/unused-on-this-node"  # absolute, so Compose never reads it as a named volume
+
+
+def terraform_output(name):
+    out = subprocess.run(["terraform", "output", "-json", name], cwd=HERE / "terraform",
+                         capture_output=True, text=True, check=True).stdout
+    return json.loads(out)
 
 
 def load():
     topology = json.loads((HERE / "topology.json").read_text())
-    out = subprocess.run(["terraform", "output", "-json", "nodes"], cwd=HERE / "terraform",
-                         capture_output=True, text=True, check=True).stdout
-    inventory = json.loads(out)
+    inventory = terraform_output("nodes")
+    # Nodes without an Elastic IP get a new public address after a stop/start; ask EC2, not the state file.
+    try:
+        aws = terraform_output("aws")
+        ids = [node["id"] for node in inventory.values()]
+        out = subprocess.run(["aws", "ec2", "describe-instances", "--profile", aws["profile"], "--region", aws["region"],
+                              "--instance-ids", *ids, "--query",
+                              "Reservations[].Instances[].[InstanceId,PublicIpAddress,PublicDnsName,State.Name]",
+                              "--output", "json"], capture_output=True, text=True, check=True).stdout
+        current = {row[0]: row[1:] for row in json.loads(out)}
+        for name, node in inventory.items():
+            ip, dns, status = current[node["id"]]
+            if status != "running":
+                raise RuntimeError(f"Node {name} is {status}; start it first")
+            node["public_ip"], node["public_dns"] = ip, dns
+    except (subprocess.CalledProcessError, KeyError) as error:
+        print(f"warning: using addresses from the Terraform state ({type(error).__name__})", file=sys.stderr)
     placement = {svc: node for node, spec in topology["nodes"].items() for svc in spec["services"]}
     return topology, inventory, placement
 
@@ -66,33 +95,49 @@ class Nodes:
     def __init__(self, key: str, known_hosts: str):
         self.topology, self.inventory, self.placement = load()
         self.manager = self.topology["manager"]
+        control = os.path.expanduser("~/.ssh/vault-tv-p4-%C")
         self.base = ["ssh", "-i", key, "-o", "StrictHostKeyChecking=accept-new", "-o", f"UserKnownHostsFile={known_hosts}",
-                     "-o", "ConnectTimeout=10", "-o", "ServerAliveInterval=30", "-o", "LogLevel=ERROR"]
+                     "-o", "ConnectTimeout=10", "-o", "ServerAliveInterval=30", "-o", "LogLevel=ERROR",
+                     "-o", "ControlMaster=auto", "-o", f"ControlPath={control}", "-o", "ControlPersist=120"]
+        self._labels = None
 
-    def ssh(self, node: str, command: str, *, check=True, timeout=1800, stdin=None) -> str:
+    def ssh(self, node: str, command: str, *, label="remote command", check=True, timeout=1800, stdin=None) -> str:
         target = "ubuntu@" + self.inventory[node]["public_ip"]
         result = subprocess.run([*self.base, target, command], input=stdin, capture_output=True,
                                 timeout=timeout, text=stdin is None or isinstance(stdin, str))
         out = result.stdout if isinstance(result.stdout, str) else result.stdout.decode(errors="replace")
         err = result.stderr if isinstance(result.stderr, str) else result.stderr.decode(errors="replace")
         if check and result.returncode:
-            raise RuntimeError(f"[{node}] exit {result.returncode}: {command[:120]}\n{(out + err)[-3000:]}")
+            # The command may carry tokens; report only the node, the operation and the remote output.
+            raise RuntimeError(f"[{node}] {label} failed (exit {result.returncode})\n{(out + err)[-3000:]}")
         return out
 
     def each(self, function, nodes=None):
         nodes = list(nodes or self.inventory)
         with ThreadPoolExecutor(len(nodes)) as pool:
-            results = dict(zip(nodes, pool.map(function, nodes)))
-        return results
+            return dict(zip(nodes, pool.map(function, nodes)))
 
-    def compose(self, node: str, args: str, *, timeout=1800, check=True) -> str:
+    def labels(self) -> str:
+        """Hashes that make Compose recreate the edge after a certificate or config change, taken from the
+        manager so every node computes the same service configuration."""
+        if self._labels is None:
+            names = " ".join(f"{STATE}/{f}" for f in LABEL_FILES.values())
+            sums = n_split(self.ssh(self.manager, f"sha256sum {names}", label="label hashes"))
+            self._labels = " ".join(f"{key}={sums[f'{STATE}/{f}']}" for key, f in LABEL_FILES.items())
+        return self._labels
+
+    def compose(self, node: str, args: str, *, timeout=1800, check=True, label="docker compose") -> str:
         files = " ".join(f"-f {f}" for f in FILES)
-        cmd = (f"cd {REMOTE} && set -a && . {STATE}/environment.env && set +a && "
-               f"WEB_CERT_SHA256=$(sha256sum {STATE}/web.crt | cut -d' ' -f1) "
-               f"GATEWAY_EDGE_CONFIG_SHA256=$(sha256sum {STATE}/Caddyfile | cut -d' ' -f1) "
-               f"BROKER_DEFINITIONS_SHA256=$(sha256sum {STATE}/broker-definitions.json | cut -d' ' -f1) "
+        cmd = (f"cd {REMOTE} && set -a && . {STATE}/environment.env && set +a && {self.labels()} "
                f"docker compose --env-file {STATE}/environment.env -p {PROJECT} {files} {args}")
-        return self.ssh(node, cmd, timeout=timeout, check=check)
+        return self.ssh(node, cmd, timeout=timeout, check=check, label=label)
+
+    def model(self):
+        return json.loads(self.compose(self.manager, "--profile cold-spare config --format json", label="compose config"))
+
+
+def n_split(output: str) -> dict:
+    return {path: digest for digest, path in (line.split(None, 1) for line in output.splitlines() if line)}
 
 
 def log(message: str):
@@ -104,8 +149,19 @@ def stage_sync(n: Nodes, ref: str):
                              capture_output=True, check=True).stdout
 
     def sync(node):
+        deadline = time.monotonic() + 900
+        while True:  # user data installs Docker and clones the repository after the instance boots
+            try:
+                if n.ssh(node, "test -f /var/lib/vault-node-ready && docker info >/dev/null && echo ready",
+                         label="bootstrap check", timeout=30).strip() == "ready":
+                    break
+            except (RuntimeError, subprocess.TimeoutExpired):
+                pass
+            if time.monotonic() > deadline:
+                raise RuntimeError(f"[{node}] bootstrap did not finish in 15 min")
+            time.sleep(10)
         n.ssh(node, f"cd {REMOTE} && git fetch -q origin {shlex.quote(ref)} && git checkout -q --detach FETCH_HEAD "
-                    f"&& mkdir -p infra/cloud && tar -C infra/cloud -xzf - && git rev-parse --short HEAD", stdin=archive)
+                    f"&& mkdir -p infra/cloud && tar -C infra/cloud -xzf -", stdin=archive, label="checkout")
         return n.ssh(node, f"git -C {REMOTE} rev-parse --short HEAD").strip()
     shas = n.each(sync)
     if len(set(shas.values())) != 1:
@@ -117,14 +173,15 @@ def stage_swarm(n: Nodes):
     manager_ip = n.inventory[n.manager]["private_ip"]
     state = n.ssh(n.manager, "docker info --format '{{.Swarm.LocalNodeState}}'").strip()
     if state != "active":
-        n.ssh(n.manager, f"docker swarm init --advertise-addr {manager_ip}")
-    token = n.ssh(n.manager, "docker swarm join-token -q worker").strip()
+        n.ssh(n.manager, f"docker swarm init --advertise-addr {manager_ip}", label="swarm init")
+    token = n.ssh(n.manager, "docker swarm join-token -q worker", label="swarm token").strip()
 
     def join(node):
         if node == n.manager:
             return "manager"
         if n.ssh(node, "docker info --format '{{.Swarm.LocalNodeState}}'").strip() != "active":
-            n.ssh(node, f"docker swarm join --token {token} --advertise-addr {n.inventory[node]['private_ip']} {manager_ip}:2377")
+            n.ssh(node, f"docker swarm join --token {token} --advertise-addr {n.inventory[node]['private_ip']} {manager_ip}:2377",
+                  label="swarm join")
         return "worker"
     n.each(join)
     nodes = n.ssh(n.manager, "docker node ls --format '{{.Hostname}} {{.Status}}'").split("\n")
@@ -133,9 +190,12 @@ def stage_swarm(n: Nodes):
 
 def stage_init(n: Nodes):
     edge, media = n.inventory[n.manager], n.inventory[next(k for k, v in n.topology["nodes"].items() if 11938 in v["public_ports"])]
-    n.ssh(n.manager, f"cd {REMOTE} && (test -f {STATE}/environment.env || python3 infra/local/dev.py init)", timeout=900)
+    n.ssh(n.manager, f"cd {REMOTE} && (test -f {STATE}/environment.env || python3 infra/local/dev.py init)",
+          timeout=900, label="dev.py init")
     out = n.ssh(n.manager, f"cd {REMOTE} && python3 infra/cloud/state.py prepare --edge-host {edge['public_dns']} "
-                           f"--edge-ip {edge['public_ip']} --media-host {media['public_dns']} --media-ip {media['public_ip']}")
+                           f"--edge-ip {edge['public_ip']} --media-host {media['public_dns']} --media-ip {media['public_ip']}",
+                label="state.py prepare")
+    n._labels = None
     log("init: " + out.strip())
 
 
@@ -154,35 +214,75 @@ def stage_networks(n: Nodes):
             options.append(f"--subnet {env[subnet]}")
             if ip_range:
                 options.append(f"--ip-range {env[ip_range]}")
-        n.ssh(n.manager, f"docker network create {' '.join(options)} {full}")
+        n.ssh(n.manager, f"docker network create {' '.join(options)} {full}", label=f"network {full}")
     log(f"networks: {len(INTERNAL | PUBLIC)} overlay networks present")
 
 
+def worker_state(source: tarfile.TarFile, model: dict, services: list[str]) -> tuple[bytes, int]:
+    """Archive with the files the node's services mount, the public CA and an environment in which every
+    secret those services do not use is replaced. Compose still needs every variable to parse the
+    project, but a worker never receives the CA key or another service's credentials."""
+    defs = [model["services"][s] for s in services if s in model["services"]]
+    used = json.dumps(defs)
+    wanted = {"ca.crt"}
+    for spec in defs:
+        for volume in spec.get("volumes", []):
+            path = volume.get("source", "")
+            if volume.get("type") == "bind" and path.startswith(STATE + "/"):
+                wanted.add(path[len(STATE) + 1:])
+    out = io.BytesIO()
+    kept = 0
+    with tarfile.open(fileobj=out, mode="w:gz") as target:
+        for member in source.getmembers():
+            name = member.name.split("/", 1)[1] if "/" in member.name else ""
+            if member.name == ".state-local":
+                target.addfile(member)
+            elif name == "environment.env":
+                lines = []
+                for line in source.extractfile(member).read().decode().splitlines():
+                    key, _, value = line.partition("=")
+                    lines.append(f"{key}={value}" if len(value) < 20 or value in used else f"{key}={UNUSED}")
+                data = ("\n".join(lines) + "\n").encode()
+                info = copy.copy(member)  # the source members are shared by every node's archive
+                info.size = len(data)
+                target.addfile(info, io.BytesIO(data))
+            elif name != "ca.key" and any(name == w or name.startswith(w + "/") for w in wanted):
+                target.addfile(member, source.extractfile(member) if member.isfile() else None)
+                kept += member.isfile()
+    return out.getvalue(), kept
+
+
 def stage_state(n: Nodes):
-    blob = n.ssh(n.manager, f"sudo tar -C {REMOTE}/infra/p1 -czf - .state-local | base64 -w0")
+    import base64
+    blob = base64.b64decode(n.ssh(n.manager, f"sudo tar -C {STATE_PARENT} -czf - .state-local | base64 -w0",
+                                  label="read state"))
+    source = tarfile.open(fileobj=io.BytesIO(blob), mode="r:gz")
+    model = n.model()
+
+    # tarfile is not thread-safe: build every archive first, then send them in parallel.
+    archives = {node: worker_state(source, model, spec["services"])
+                for node, spec in n.topology["nodes"].items() if node != n.manager}
 
     def copy(node):
-        if node != n.manager:
-            n.ssh(node, f"base64 -d | sudo tar -C {REMOTE}/infra/p1 -xzpf -", stdin=blob)
-        return True
-    n.each(copy)
-    log("state: private state copied to every node")
+        if node == n.manager:
+            return "full state (signs certificates)"
+        archive, kept = archives[node]
+        n.ssh(node, f"sudo rm -rf {STATE}.new && sudo mkdir -p {STATE}.new && sudo tar -C {STATE}.new --strip-components=1 -xzpf - "
+                    f"&& sudo chown ubuntu:ubuntu {STATE}.new && sudo chmod 700 {STATE}.new "
+                    f"&& sudo rm -rf {STATE} && sudo mv {STATE}.new {STATE} && test ! -e {STATE}/ca.key",
+              stdin=archive, label="write state")
+        return f"{kept} files"
+    for node, result in n.each(copy).items():
+        log(f"state {node}: {result}")
 
 
 def images_needed(n: Nodes):
     """Map each node to the services it must build (owners of the images its services run)."""
-    model = json.loads(n.compose(n.manager, "--profile cold-spare config --format json"))
-    services = model["services"]
+    services = n.model()["services"]
     builder = {spec["image"]: name for name, spec in services.items() if "build" in spec and "image" in spec}
-    plan = {}
-    for node, spec in n.topology["nodes"].items():
-        wanted = set()
-        for svc in spec["services"]:
-            image = services.get(svc, {}).get("image")
-            if image in builder:
-                wanted.add(builder[image])
-        plan[node] = sorted(wanted)
-    return plan
+    return {node: sorted({builder[services[s]["image"]] for s in spec["services"]
+                          if services.get(s, {}).get("image") in builder})
+            for node, spec in n.topology["nodes"].items()}
 
 
 def stage_build(n: Nodes):
@@ -192,18 +292,16 @@ def stage_build(n: Nodes):
         if not plan[node]:
             return "nothing to build"
         start = time.monotonic()
-        n.compose(node, "--profile cold-spare build " + " ".join(plan[node]), timeout=5400)
+        n.compose(node, "--profile cold-spare build " + " ".join(plan[node]), timeout=5400, label="build")
         return f"{' '.join(plan[node])} in {int(time.monotonic() - start)} s"
     for node, result in n.each(build).items():
         log(f"build {node}: {result}")
 
 
-def anchor_networks(n: Nodes):
+def anchor_networks(n: Nodes, model: dict):
     """A Swarm worker only resolves an attachable overlay once it has a local endpoint on it, so a
     container that joins several networks fails on the second one. Keep one idle anchor per network
     and node; each anchor joins a single network, so no extra container bridges two segments."""
-    model = json.loads(n.compose(n.manager, "--profile cold-spare config --format json"))
-
     def anchor(node):
         if node == n.manager:
             return 0  # the manager resolves every network; an anchor there could take a fixed edge address
@@ -215,45 +313,48 @@ def anchor_networks(n: Nodes):
         for name in sorted(names):
             if f"anchor-{name}" not in present:
                 n.ssh(node, f"docker run -d --name anchor-{name} --label vault.anchor=1 --restart unless-stopped "
-                            f"--network {name} --network-alias anchor-{node}-{name} busybox:1.37 sleep infinity", timeout=300)
+                            f"--network {name} --network-alias anchor-{node}-{name} busybox:1.37 sleep infinity",
+                      timeout=300, label=f"anchor {name}")
         return len(names)
     for node, count in n.each(anchor).items():
         log(f"up: {node} anchored on {count} networks")
 
 
 def stage_up(n: Nodes):
-    anchor_networks(n)
+    anchor_networks(n, n.model())
     for number, wave in enumerate(WAVES, 1):
         groups: dict[str, list[str]] = {}
         for item in wave:
             if item == "@broker-reconcile":
-                out = n.ssh(n.placement["broker-1"], f"cd {REMOTE} && python3 infra/cloud/state.py broker-reconcile", timeout=600)
+                out = n.ssh(n.placement["broker-1"], f"cd {REMOTE} && python3 infra/cloud/state.py broker-reconcile",
+                            timeout=600, label="broker reconcile")
                 log("up: " + out.strip())
-                continue
-            if item == "@audit-upgrade":
-                continue
-            groups.setdefault(n.placement[item], []).append(item)
+            elif item != "@audit-upgrade":
+                groups.setdefault(n.placement[item], []).append(item)
 
         def start(node):
             services = groups[node]
             regular = [s for s in services if s not in ONE_SHOT | OPTIONAL]
             if regular:
-                n.compose(node, "up -d --no-deps --no-build --wait --wait-timeout 300 " + " ".join(regular), timeout=900)
+                n.compose(node, "up -d --no-deps --no-build --wait --wait-timeout 300 " + " ".join(regular),
+                          timeout=900, label="up " + " ".join(regular))
             for svc in services:
                 if svc in ONE_SHOT:
-                    n.compose(node, f"up -d --no-deps --no-build {svc}", timeout=600)
+                    n.compose(node, f"up -d --no-deps --no-build {svc}", timeout=600, label=f"up {svc}")
                     cid = n.compose(node, f"ps -a -q {svc}").strip()
                     code = n.ssh(node, f"docker wait {cid}", timeout=600).strip()
                     if code != "0":
                         raise RuntimeError(f"{svc} exited {code}: " + n.ssh(node, f"docker logs --tail 40 {cid} 2>&1"))
                 elif svc in OPTIONAL:
-                    n.compose(node, f"--profile cold-spare up --no-deps --no-build --no-start {svc}", timeout=600)
+                    n.compose(node, f"--profile cold-spare up --no-deps --no-build --no-start {svc}",
+                              timeout=600, label=f"create {svc}")
             return ", ".join(services)
         if groups:
             for node, result in n.each(start, groups).items():
                 log(f"up wave {number} {node}: {result}")
         if "@audit-upgrade" in wave:
-            out = n.ssh(n.placement["audit-db"], f"cd {REMOTE} && python3 infra/cloud/state.py audit-upgrade")
+            out = n.ssh(n.placement["audit-db"], f"cd {REMOTE} && python3 infra/cloud/state.py audit-upgrade",
+                        label="audit upgrade")
             log("up: " + out.strip())
 
 
@@ -281,14 +382,90 @@ def stage_check(n: Nodes, ca_out: Path):
                 raise RuntimeError(f"HTTPS check failed: {exc}") from exc
             time.sleep(5)
     sha = n.ssh(n.manager, f"git -C {REMOTE} rev-parse HEAD").strip()
-    log(f"check: ready {origin['WEB_ORIGIN']} (CA: {ca_out})")
+    log(f"check: ready {origin['WEB_ORIGIN']} (CA: {ca_out}) · SSR {selected(n)}")
     log(f"check: RTMPS rtmps://{origin['CLOUD_MEDIA_HOST']}:{origin['P1_RTMPS_PORT']}/live · commit {sha}")
+
+
+# --- B3: SSR reserve shared by both Gateways (ADR-035) on two different nodes -----------------------------
+
+def gateway_nodes(n: Nodes):
+    return sorted({n.placement["gateway"], n.placement["gateway-2"]})
+
+
+def selected(n: Nodes) -> str:
+    values = {node: n.ssh(node, f"cat {STATE}/ssr-failover/active 2>/dev/null || echo unavailable").strip()
+              for node in gateway_nodes(n)}
+    return next(iter(values.values())) if len(set(values.values())) == 1 else f"inconsistent {values}"
+
+
+def select(n: Nodes, role: str):
+    """Atomic replacement of the selector on every Gateway node (the Gateways mount the directory)."""
+    n.each(lambda node: n.ssh(node, f"cd {STATE}/ssr-failover && printf '{role}\\n' > .active-next && "
+                                    f"chmod 644 .active-next && mv -f .active-next active", label="select SSR"),
+           gateway_nodes(n))
+
+
+def probe(n: Nodes, service: str, path: str = "/readyz") -> int:
+    """Ask the SSR process itself, on its node, with the project CA. A stopped container, a hung process
+    or an unreachable node all count as a failure (0)."""
+    script = ("require('https').get({host:'localhost',port:3443,path:'%s',ca:require('fs').readFileSync("
+              "'/run/secrets/ca.crt'),timeout:2000},r=>{console.log(r.statusCode);process.exit(0)})"
+              ".on('error',()=>{console.log(0);process.exit(0)})" % path)
+    cmd = f"timeout 4 docker exec {PROJECT}-{service}-1 node -e {shlex.quote(script)} 2>/dev/null || echo 0"
+    try:
+        out = n.ssh(n.placement[service], cmd, check=False, timeout=10).split()
+    except subprocess.TimeoutExpired:
+        return 0
+    return int(out[0]) if out and out[0].isdigit() else 0
+
+
+def activate_spare(n: Nodes, t0: float):
+    node = n.placement["web-spare"]
+    n.compose(node, "--profile cold-spare start web-spare", timeout=120, label="start web-spare")
+    log(f"ssr: web-spare starting on {node} (+{time.monotonic() - t0:.1f} s)")
+    deadline = time.monotonic() + 45
+    while probe(n, "web-spare") != 204:
+        if time.monotonic() > deadline:
+            raise RuntimeError("web-spare was not ready within 45 s; selector unchanged")
+        time.sleep(1)
+    select(n, "spare")
+    log(f"ssr: both Gateways now use web-spare (+{time.monotonic() - t0:.1f} s)")
+
+
+def stage_ssr(n: Nodes, to: str | None, watch: bool):
+    if to == "spare":
+        activate_spare(n, time.monotonic())
+    elif to == "primary":
+        if probe(n, "web") != 204:
+            raise RuntimeError("The primary SSR is not ready; selector unchanged")
+        select(n, "primary")
+        n.compose(n.placement["web-spare"], "--profile cold-spare stop web-spare", timeout=120, label="stop web-spare")
+        log("ssr: both Gateways use web again; web-spare stopped")
+    if watch:
+        log("ssr: watching web (two consecutive failures activate the reserve); Ctrl-C to stop")
+        failures = 0
+        first_failure = None
+        while True:
+            if probe(n, "web") == 204:
+                failures, first_failure = 0, None
+            else:
+                failures += 1
+                first_failure = first_failure or time.monotonic()
+                log(f"ssr: web probe failed ({failures})")
+                if failures >= 2 and selected(n) == "primary":
+                    activate_spare(n, first_failure)
+                    log(f"ssr: recovered {time.monotonic() - first_failure:.1f} s after the first failure")
+                    return
+            time.sleep(1)
+    log(f"ssr: selector = {selected(n)}")
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("stage", choices=("sync", "swarm", "init", "networks", "state", "build", "up", "check", "all"))
+    parser.add_argument("stage", choices=("sync", "swarm", "init", "networks", "state", "build", "up", "check", "all", "ssr"))
     parser.add_argument("--ref", default="develop", help="branch, tag or commit to deploy (default: develop)")
+    parser.add_argument("--to", choices=("primary", "spare"), help="ssr: switch both Gateways to this SSR")
+    parser.add_argument("--watch", action="store_true", help="ssr: activate the reserve after two failed probes")
     parser.add_argument("--key", default=os.path.expanduser("~/.ssh/vault-tv-p4"))
     parser.add_argument("--known-hosts", default=os.path.expanduser("~/.ssh/vault-tv-p4.known_hosts"))
     parser.add_argument("--ca-out", default=os.path.expanduser("~/vault-tv-p4/ca.crt"))
@@ -300,6 +477,8 @@ def main():
             stage_sync(n, args.ref)
         elif stage == "check":
             stage_check(n, Path(args.ca_out))
+        elif stage == "ssr":
+            stage_ssr(n, args.to, args.watch)
         else:
             globals()[f"stage_{stage}"](n)
 
@@ -309,3 +488,5 @@ if __name__ == "__main__":
         main()
     except RuntimeError as error:
         sys.exit(str(error))
+    except KeyboardInterrupt:
+        sys.exit(130)

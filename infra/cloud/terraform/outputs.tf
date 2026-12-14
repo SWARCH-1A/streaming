@@ -9,3 +9,11 @@ output "nodes" {
     }
   }
 }
+
+output "aws" {
+  description = "Profile and region deploy.py uses to read the current node addresses"
+  value = {
+    profile = var.aws_profile
+    region  = var.region
+  }
+}

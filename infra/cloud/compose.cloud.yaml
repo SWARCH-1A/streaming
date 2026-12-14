@@ -1,92 +1,71 @@
 # Multi-node P4 cloud profile (infra/cloud/README.md).
-# Every Compose network becomes an attachable Swarm overlay with the same name, internal flag and
-# addressing, created by infra/cloud/deploy.py before any service starts. Service names, TLS identities
+# Every Compose network becomes an external, attachable Swarm overlay with the same internal flag and
+# addressing, created by infra/cloud/deploy.py (stage networks) before any service starts. Service names, TLS identities
 # and the P3 segmentation therefore stay as in the single-host profile while services run on several EC2 nodes.
 networks:
   default: !override
     name: vault_default
     external: true
-    driver: overlay
   gateway-ingress: !override
     name: vault_gateway-ingress
     external: true
-    driver: overlay
   presentation: !override
     name: vault_presentation
     external: true
-    driver: overlay
   core-data: !override
     name: vault_core-data
     external: true
-    driver: overlay
   catalog-cache-data: !override
     name: vault_catalog-cache-data
     external: true
-    driver: overlay
   chat-cache: !override
     name: vault_chat-cache
     external: true
-    driver: overlay
   chat-data: !override
     name: vault_chat-data
     external: true
-    driver: overlay
   streaming-data: !override
     name: vault_streaming-data
     external: true
-    driver: overlay
   notifications-data: !override
     name: vault_notifications-data
     external: true
-    driver: overlay
   vod-data: !override
     name: vault_vod-data
     external: true
-    driver: overlay
   vod-storage: !override
     name: vault_vod-storage
     external: true
-    driver: overlay
   media: !override
     name: vault_media
     external: true
-    driver: overlay
   smtp: !override
     name: vault_smtp
     external: true
-    driver: overlay
   edge: !override
     name: vault_edge
     external: true
-    driver: overlay
   broker-cluster: !override
     name: vault_broker-cluster
     external: true
-    driver: overlay
   messaging: !override
     name: vault_messaging
     external: true
-    driver: overlay
   audit-messaging: !override
     name: vault_audit-messaging
     external: true
-    driver: overlay
   waf-messaging: !override
     name: vault_waf-messaging
     external: true
-    driver: overlay
   audit-data: !override
     name: vault_audit-data
     external: true
-    driver: overlay
   audit-query: !override
     name: vault_audit-query
     external: true
-    driver: overlay
   discovery: !override
     name: vault_discovery
     external: true
-    driver: overlay
 
 services:
   media-server:
