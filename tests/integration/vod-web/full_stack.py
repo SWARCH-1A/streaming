@@ -58,7 +58,8 @@ def main():
     os.environ["P1_PROFILE"] = "local"
     # Do not inherit personal ports or network selections.
     for key in ("P1_HTTPS_PORT", "P1_RTMPS_PORT", "LOCAL_SUBNET", "LOCAL_PROXY_IP", "LOCAL_GATEWAY_IP",
-                "LOCAL_EDGE_SUBNET", "LOCAL_WAF_IP", "LOCAL_EDGE_PROXY_IP"):
+                "LOCAL_EDGE_SUBNET", "LOCAL_WAF_IP", "LOCAL_EDGE_PROXY_IP", "P1_MOBILE_HTTPS_PORT", "MOBILE_ORIGIN",
+                "LOCAL_EDGE_MOBILE_PROXY_IP", "LOCAL_INGRESS_MOBILE_PROXY_IP"):
         os.environ.pop(key, None)
     project = "streaming-vod-web-" + uuid.uuid4().hex[:10]
     manager = load("fixture_manager", ROOT / "infra/p1/manage.py")

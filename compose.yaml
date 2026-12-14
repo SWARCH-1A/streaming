@@ -286,7 +286,9 @@ services:
       STREAMING_MEDIAMTX_CONTROL_API_USERNAME: streaming-control
       STREAMING_MEDIAMTX_CONTROL_API_PASSWORD: ${MEDIA_CONTROL_PASSWORD:?Run init}
       STREAMING_MEDIAMTX_HLS_INTERNAL_BASE_URL: https://live:8888
-      STREAMING_PUBLIC_HLS_BASE_URL: ${WEB_ORIGIN:?Run init}
+      # Origin-relative on purpose (ADR-040): the browser and the mobile entry each resolve /hls/... against
+      # the origin they connected to, so a client never receives a link to another entry.
+      STREAMING_PUBLIC_HLS_BASE_URL: /
       STREAMING_VIEWER_LEASE_HMAC_KEY: ${STREAMING_VIEWER_LEASE_HMAC_KEY:?Run init}
       MEDIA_DATABASE_URL: postgres://media_adapter:${MEDIA_DATABASE_PASSWORD:?Run init}@live-db:5432/streaming_media?sslmode=verify-full&sslrootcert=/run/secrets/ca.crt
       MEDIA_RUN_MIGRATIONS: "true"
@@ -483,14 +485,17 @@ services:
       - ${P1_STATE}/ca.crt:/run/secrets/ca.crt:ro
     restart: "no"
 
-  # Public entry (ADR-031): ModSecurity v3 + OWASP CRS in blocking mode, in front of Caddy. It terminates
-  # the public TLS, inspects each request and re-encrypts to the reverse proxy, which is no longer published.
+  # Public entry (ADR-031, ADR-040): ModSecurity v3 + OWASP CRS in blocking mode, in front of the reverse proxies.
+  # It terminates the public TLS, inspects each request and re-encrypts to the reverse proxy of the listener that
+  # accepted it (browser 3445 -> proxy, mobile 3446 -> proxy-mobile). The proxies are not published.
   waf:
     image: owasp/modsecurity-crs:4.25.2-nginx-alpine-202610180210-lts@sha256:57fd215e2894638a02d235f88510fa2a129d64740f0edb6798ca0e4aa2f02457
     ports:
       - "${LOCAL_HTTPS_BIND:-127.0.0.1}:${P1_HTTPS_PORT:-3445}:8443"
+      - "${LOCAL_HTTPS_BIND:-127.0.0.1}:${P1_MOBILE_HTTPS_PORT:-3446}:8444"
     environment:
       SSL_PORT: "8443"
+      MOBILE_SSL_PORT: "8444"
       SSL_CERT_FILE: /run/secrets/web.crt
       SSL_CERT_KEY_FILE: /run/secrets/web.key
       MODSEC_RULE_ENGINE: "On"
@@ -532,14 +537,15 @@ services:
       timeout: 5s
       start_period: 20s
       retries: 6
-    # Edge zone only (ADR-030/031): the WAF reaches Caddy and nothing else, so a compromised entry
-    # cannot address Core, Chat, Streaming or any datastore without passing through the proxy.
+    # Edge zone only (ADR-030/031): the WAF reaches the reverse proxies and nothing else, so a compromised
+    # entry cannot address Core, Chat, Streaming or any datastore without passing through a proxy.
     networks:
       edge:
         ipv4_address: ${LOCAL_WAF_IP:?Run init}
-    depends_on: [proxy]
+    depends_on: [proxy, proxy-mobile]
     restart: unless-stopped
 
+  # Reverse proxy of the browser entry (ADR-040): Web SSR, API, WebSocket and HLS through the Gateways.
   proxy:
     image: caddy:2-alpine
     environment:
@@ -565,6 +571,32 @@ services:
     depends_on: [gateway, web]
     restart: unless-stopped
 
+  # Reverse proxy of the mobile entry (ADR-040): the API, HLS, VOD media and chat socket the app uses, sent
+  # to the Gateways. It has its own configuration and no route to Web SSR. Same image, certificate and trust
+  # rules as `proxy`; only the WAF may state the client address.
+  proxy-mobile:
+    image: caddy:2-alpine
+    environment:
+      MOBILE_ORIGIN: ${MOBILE_ORIGIN:?Run init}
+      LOCAL_PUBLIC_HOST: ${LOCAL_PUBLIC_HOST:-localhost}
+      LOCAL_LAN_IP: ${LOCAL_LAN_IP:-127.0.0.1}
+      LOCAL_WAF_IP: ${LOCAL_WAF_IP:?Run init}
+    volumes:
+      - ${P1_STATE}/Caddyfile.mobile:/etc/caddy/Caddyfile:ro
+      - ${P1_STATE}/web.crt:/run/secrets/web.crt:ro
+      - ${P1_STATE}/web.key:/run/secrets/web.key:ro
+      - ${P1_STATE}/ca.crt:/run/secrets/ca.crt:ro
+    labels:
+      streaming.gateway-config: ${MOBILE_EDGE_CONFIG_SHA256:-}
+      streaming.web-certificate: ${WEB_CERT_SHA256:-}
+    networks:
+      gateway-ingress:
+        ipv4_address: ${LOCAL_INGRESS_MOBILE_PROXY_IP:?Run init}
+      edge:
+        ipv4_address: ${LOCAL_EDGE_MOBILE_PROXY_IP:?Run init}
+    depends_on: [gateway]
+    restart: unless-stopped
+
   gateway:
     image: streaming-local-gateway
     build:
@@ -579,7 +611,8 @@ services:
       GATEWAY_VOD_TOKEN: ${VOD_GATEWAY_SERVICE_TOKEN:?Run init}
       GATEWAY_TLS_CERT_FILE: /run/secrets/gateway.crt
       GATEWAY_TLS_KEY_FILE: /run/secrets/gateway.key
-      GATEWAY_TRUSTED_PROXIES: ${LOCAL_INGRESS_PROXY_IP:?Run init}
+      # Both reverse proxies (browser and mobile entry) state the client address; nothing else does.
+      GATEWAY_TRUSTED_PROXIES: ${LOCAL_INGRESS_PROXY_IP:?Run init},${LOCAL_INGRESS_MOBILE_PROXY_IP:?Run init}
       SSL_CERT_FILE: /run/secrets/ca.crt
     volumes:
       - ${P1_STATE}/gateway-a1.crt:/run/secrets/gateway.crt:ro
@@ -799,8 +832,9 @@ networks:
     driver: bridge
   smtp:
     driver: bridge
-  # Edge zone (ADR-031): only the WAF and Caddy. It publishes the HTTPS entry, so it cannot be internal;
-  # fixed addresses let Caddy trust exactly the WAF to state the client address.
+  # Edge zone (ADR-031, ADR-040): the WAF and the reverse proxies (browser and mobile entry). It publishes the
+  # HTTPS entries, so it cannot be internal; fixed addresses let each Caddy trust exactly the WAF to state the
+  # client address.
   edge:
     driver: bridge
     ipam:

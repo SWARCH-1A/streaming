@@ -431,7 +431,10 @@ Ejemplo de configuración aún no emitida: `{"streamId":"str_…","channelId":"c
 `GET /api/streams/sessions/{sessionId}` entrega disponibilidad, `playbackUrl` solo si es PLAYABLE,
 `timelinePositionMs`, `timelineSampledAtUtc`, `metadataVersion`, `sessionVersion`, `viewerCount`,
 `countVersion` y `viewerCountObservedAtUtc`. En PREPARING, RECONNECTING o ENDED no debe
-retornar un URL como si el medio fuera reproducible.
+retornar un URL como si el medio fuera reproducible. `playbackUrl` es la ruta
+`/hls/{sessionId}/index.m3u8`, relativa al origen de la entrada por la que llegó la petición
+(`STREAMING_PUBLIC_HLS_BASE_URL=/`): cada cliente, navegador o móvil, la resuelve contra su propio
+origen ([ADR-040](adr/ADR-040-entrada-por-cliente.md)).
 
 **Playback lease.** Crear lease solo después del primer frame reproducible y mandar un `Idempotency-Key`
 aleatorio en header para que una respuesta perdida no duplique el lease. Ejemplo de response:

@@ -496,6 +496,33 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn playable_session_with_an_origin_relative_base_exposes_only_the_hls_path() {
+        // ADR-040: the browser and mobile entries resolve /hls/... against their own origin.
+        let session_id = SessionId::new();
+        let path = format!("/hls/{}/index.m3u8", session_id.as_str());
+        let repository = Arc::new(SessionRepository {
+            snapshot: Some(snapshot(
+                session_id.clone(),
+                SessionStatus::Live,
+                Availability::Playable,
+                Some(path.clone()),
+            )),
+        });
+        let use_case =
+            GetPublicStreamSession::new(repository, Some(String::from("/")), clock_for(&session_id));
+
+        let result = use_case.execute(session_id.as_str().to_owned()).await;
+
+        assert_eq!(
+            result
+                .as_ref()
+                .ok()
+                .and_then(|view| view.playback_url.as_deref()),
+            Some(path.as_str())
+        );
+    }
+
+    #[tokio::test]
     async fn reconnecting_session_does_not_expose_a_playback_url() {
         let session_id = SessionId::new();
         let repository = Arc::new(SessionRepository {

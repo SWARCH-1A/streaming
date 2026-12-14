@@ -1,0 +1,73 @@
+{
+  admin off
+  auto_https off
+  servers {
+    trusted_proxies static {$LOCAL_WAF_IP}
+    trusted_proxies_strict
+    client_ip_headers X-Forwarded-For
+  }
+  log default {
+    format filter {
+      request delete
+      resp_headers delete
+      wrap json
+    }
+  }
+}
+
+# Reverse proxy of the mobile entry (ADR-040). The WAF sends only its mobile listener here.
+# It has no route to Web SSR: it admits what the mobile app calls and sends it to the Gateway.
+https://:3443 {
+  tls /run/secrets/web.crt /run/secrets/web.key
+  header Strict-Transport-Security "max-age=@HSTS_MAX_AGE@"
+  header X-Content-Type-Options nosniff
+  header Referrer-Policy same-origin
+  log {
+    format filter {
+      request delete
+      resp_headers delete
+      wrap json
+    }
+  }
+  log_append requestId {http.response.header.X-Request-ID}
+  log_append upstream {http.reverse_proxy.upstream.hostport}
+  route {
+    @foreignHost {
+      not host localhost 127.0.0.1
+      not host {$LOCAL_PUBLIC_HOST:localhost}
+      not host {$LOCAL_LAN_IP:127.0.0.1}
+    }
+    respond @foreignHost 421
+    # An alias goes to the mobile origin, never to the browser entry.
+    @aliasHost not host {$LOCAL_PUBLIC_HOST:localhost}
+    redir @aliasHost {$MOBILE_ORIGIN:https://localhost:3446}{uri} 307
+    # Admit only what the mobile app uses: its API families, HLS, VOD media and the chat socket.
+    # Everything else (pages, /internal, health, admin and watch-party APIs) is not part of this entry.
+    @notMobile not path /api/taxonomy /api/discovery/graphql /api/identity/* /api/profile/* /api/channels/* /api/me/* /api/chat/* /api/notifications /api/notifications/* /api/vods /api/vods/* /api/streams/* /api/screens/* /hls/* /vod-media/* /realtime/chat/sessions/*
+    header @notMobile Content-Type application/json
+    respond @notMobile `{"code":"NOT_FOUND","message":"Ruta no encontrada.","requestId":"proxy"}` 404
+    reverse_proxy @GATEWAY_UPSTREAMS@ {
+      lb_policy round_robin
+      health_uri /healthz
+      health_interval 2s
+      health_timeout 1s
+      health_status 200
+      header_up Host {http.request.hostport}
+      header_up -X-Service-*
+      header_up -X-Session-Credential
+      header_up -Forwarded
+      header_up X-Forwarded-For {client_ip}
+      header_up X-Real-IP {client_ip}
+      header_up X-Forwarded-Proto {scheme}
+      header_up X-Forwarded-Host {http.request.hostport}
+      transport http {
+        tls_trust_pool file /run/secrets/ca.crt
+        response_header_timeout 10s
+      }
+    }
+  }
+  handle_errors {
+    header Content-Type application/json
+    respond `{"code":"UPSTREAM_UNAVAILABLE","message":"Servicio no disponible.","requestId":"proxy"}` 503
+  }
+}

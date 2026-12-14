@@ -62,7 +62,7 @@ En este prototipo no incluimos pagos, suscripciones de pago ni contenido premium
 | vod-be | Lógica | Go | Biblioteca de grabaciones: metadatos, estado de publicación, manifiestos, subtítulos WebVTT y acceso a los archivos de video. |
 | notifications worker | Lógica | TypeScript (Node.js) | Bandeja, marcado de leído, preferencias y entregas. Decide destinatarios a partir de los eventos y envía correos, incluido el de recuperación de contraseña. |
 | broker | Comunicación | RabbitMQ | Reparte de forma durable los eventos y trabajos entre servicios, con una cola independiente por consumidor. No contiene reglas de negocio. |
-| reverse-proxy | Comunicación | Caddy | Recibe del WAF por HTTPS y dirige cada ruta al servicio que le corresponde, también por HTTPS. Envía la cabecera HSTS y elimina las cabeceras de identidad de servicio que mande un cliente externo. |
+| reverse-proxy | Comunicación | Caddy | Hay dos instancias, una por tipo de cliente (ADR-040): `proxy` para el navegador y `proxy-mobile` para la app. Reciben del WAF por HTTPS y dirigen cada ruta admitida al API Gateway, también por HTTPS. `proxy-mobile` solo admite lo que usa la app y no tiene ruta a Web SSR. Envían la cabecera HSTS y eliminan las cabeceras de identidad de servicio que mande un cliente externo. |
 | object-db | Datos | MinIO (S3) | Almacena los archivos de imagen: avatares de perfil y portadas de canal. Solo core-be lo lee y escribe; las imágenes se entregan al navegador a través de core-be. |
 | core-db | Datos | PostgreSQL | Persiste cuentas, sesiones, perfiles, canales, catálogo y la proyección de transmisiones que usa la búsqueda. Solo core-be lo lee y escribe. |
 | chat-db | Datos | Redis | Almacena temporalmente los chats, secuencias, cuotas. Solo chat lo lee y escribe |
@@ -70,7 +70,7 @@ En este prototipo no incluimos pagos, suscripciones de pago ni contenido premium
 | vod-db | Datos | PostgreSQL | Metadatos de las grabaciones y su estado de publicación. Solo vod-be lo lee y escribe. |
 | vod-object-db | Datos | MinIO (S3) | Segmentos de video, manifiestos y subtítulos de las grabaciones. Solo vod-be escribe en él. |
 | notifications-db | Datos | PostgreSQL | Avisos, preferencias, dispositivos e intentos de entrega. |
-| waf | Seguridad (entrada) | nginx + ModSecurity v3 + OWASP CRS 4.25 | Es la única entrada pública del sistema, por HTTPS. Revisa cada petición y bloquea con 403 los ataques (inyección SQL, XSS, path traversal) antes de que lleguen a Caddy. Lo que deja pasar lo reenvía cifrado a Caddy. |
+| waf | Seguridad (entrada) | nginx + ModSecurity v3 + OWASP CRS 4.25 | Es la única entrada pública del sistema, por HTTPS, con un listener por tipo de cliente (3445 navegador, 3446 móvil). Revisa cada petición y bloquea con 403 los ataques (inyección SQL, XSS, path traversal) antes de que lleguen a Caddy. Lo que deja pasar lo reenvía cifrado al Caddy de ese cliente. |
 | auditoria (Security Logger y Auditor) | Lógica | Go | Recibe por RabbitMQ los eventos de seguridad de Core, VOD y el WAF. Los guarda sin duplicados en audit-db y se los entrega a Core para la consola de administración (/admin/audit). |
 | waf-relay | Comunicación | Go | Lee los bloqueos que registra el WAF y los publica en RabbitMQ para que Auditoría los guarde. |
 | audit-db | Datos | PostgreSQL | Guarda la traza de eventos de seguridad. Auditoría escribe con un usuario y lee con otro, y ninguno puede editar ni borrar registros. |
@@ -109,8 +109,8 @@ En este prototipo no incluimos pagos, suscripciones de pago ni contenido premium
 | vod-be | vod-object-db | S3 | Escritura de segmentos de video, manifiestos y subtítulos. |
 | media-recorder | vod-object-db | S3 | Lectura de los objetos de las grabaciones. |
 | notifications worker | notifications-db | DB Connector | Avisos, preferencias, dispositivos e intentos de entrega. |
-| mobile-fe | waf | HTTPS (REST) | La app Android entra por el mismo origen HTTPS que la web. |
-| waf | reverse-proxy | HTTPS | Reenvía las peticiones permitidas y verifica el certificado de Caddy. |
+| mobile-fe | waf | HTTPS (REST) | La app Android entra por el listener móvil del WAF (puerto 3446), con su propio reverse proxy. |
+| waf | reverse-proxy | HTTPS | Reenvía las peticiones permitidas al `proxy` (navegador) o al `proxy-mobile` (móvil) y verifica el certificado de Caddy. |
 | reverse-proxy | web-fe, api-gateway, core-be, chat-be, streaming-be, vod-be, notifications | HTTPS | Envía cada ruta al servicio que la atiende. |
 | vod-be | broker | AMQPS | Publica eventos de seguridad, por ejemplo cuando se niega editar o borrar una grabación. |
 | core-be | broker | AMQPS | Publica eventos de seguridad (por ejemplo, accesos denegados de administración). |
@@ -178,7 +178,7 @@ Todos los entornos de ejecución de node-1 se ejecutan como contenedores Docker.
 
 - **Deployed-in (líneas punteadas)**. Cada elemento de software se asigna a exactamente un entorno de ejecución, mediante la relación deployed-in.
 
-- **Comunicación Android/iOS a node-1.** El cliente mobile-fe llega a node-1 por el puerto 8443 (WAF) / 3443 (Reverse Proxy) usando HTTPS.
+- **Comunicación Android/iOS a node-1.** El cliente mobile-fe llega a node-1 por el puerto 8444 (listener móvil del WAF) / 3443 (Reverse Proxy móvil) usando HTTPS.
 
 #### Descripción de patrones arquitectónicos utilizados
 
@@ -212,8 +212,8 @@ Las 37 flechas de la figura representan la relación «allowed-to-use». La punt
 
 | **Origen → destino** | **Propósito** |
 | --- | --- |
-| mobile-fe → WAF | Accede al origen web desde la aplicación móvil. |
-| WAF → Caddy | Reenvía por HTTPS las solicitudes que pasan la inspección. |
+| mobile-fe → WAF | Accede al listener móvil del WAF desde la aplicación móvil. |
+| WAF → Caddy | Reenvía por HTTPS, al Caddy del cliente, las solicitudes que pasan la inspección. |
 | Caddy → web-fe (SSR) | Enruta las peticiones de páginas y recursos web. |
 | Caddy → API Gateway | Enruta las consultas de pantalla y la orden de retirada administrativa. |
 | Caddy → Core | Enruta las operaciones de cuentas y canales, las consultas de Catálogo y Discovery y las consultas administrativas de auditoría. |
@@ -252,7 +252,7 @@ Las 37 flechas de la figura representan la relación «allowed-to-use». La punt
 
 #### Entrada e infraestructura
 
-En el perfil integrado, el WAF recibe el tráfico web en el puerto HTTPS 3445 del anfitrión por defecto y reenvía por HTTPS a Caddy, que escucha en el puerto interno 3443. Caddy selecciona el destino según la ruta. El API Gateway interviene para componer pantallas y reenviar la retirada administrativa a VOD.
+En el perfil integrado, el WAF recibe el tráfico web en el puerto HTTPS 3445 del anfitrión por defecto y el de la app móvil en el 3446. Reenvía por HTTPS al Caddy de cada cliente (`proxy` y `proxy-mobile`), que escucha en el puerto interno 3443. Caddy selecciona el destino según la ruta; el de la app solo lleva al API Gateway lo que ella usa. El API Gateway interviene para componer pantallas y reenviar la retirada administrativa a VOD.
 
 #### Dependencias hacia capas superiores
 
@@ -408,7 +408,7 @@ Tácticas aplicadas:
 
 - Limitar la exposición: la única entrada pública es el WAF por HTTPS; ningún servicio se alcanza directamente desde fuera.
 
-- Separar entidades: el WAF solo comparte la red edge con Caddy, y su relay solo alcanza al broker.
+- Separar entidades: el WAF solo comparte la red edge con los dos Caddy (navegador y móvil), y su relay solo alcanza al broker.
 
 - Auditar: cada bloqueo queda como evento de seguridad visible en /admin/audit.
 
@@ -920,6 +920,9 @@ Después de iniciar los servicios, acceder a:
 ```text
 https://localhost:3445
 ```
+
+La aplicación móvil usa su propia entrada, `https://localhost:3446`: el mismo WAF y un reverse proxy
+independiente hacia el API Gateway ([ADR-040](docs/adr/ADR-040-entrada-por-cliente.md)).
 
 Para detener el sistema:
 

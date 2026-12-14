@@ -3,6 +3,7 @@ import base64
 import importlib.util
 import json
 import os
+import re
 import runpy
 from pathlib import Path
 import tempfile
@@ -83,7 +84,9 @@ class Profiles(unittest.TestCase):
                 self.assertEqual(upgraded, kept + "LOCAL_GATEWAY_IP=192.168.241.3\nLOCAL_EDGE_SUBNET=192.168.242.0/24\n"
                                  "LOCAL_WAF_IP=192.168.242.2\nLOCAL_EDGE_PROXY_IP=192.168.242.3\n"
                                  "LOCAL_INGRESS_SUBNET=192.168.243.0/24\nLOCAL_INGRESS_PROXY_IP=192.168.243.2\n"
-                                 "LOCAL_INGRESS_DYNAMIC_RANGE=192.168.243.128/25\nLOCAL_GATEWAY_2_IP=192.168.241.4\n")
+                                 "LOCAL_INGRESS_DYNAMIC_RANGE=192.168.243.128/25\nLOCAL_GATEWAY_2_IP=192.168.241.4\n"
+                                 "LOCAL_EDGE_MOBILE_PROXY_IP=192.168.242.4\nLOCAL_INGRESS_MOBILE_PROXY_IP=192.168.243.3\n"
+                                 "P1_MOBILE_HTTPS_PORT=3446\nMOBILE_ORIGIN=https://localhost:3446\n")
                 self.assertEqual(path.stat().st_mode & 0o777, 0o600)
                 local.initialize()
                 self.assertEqual(path.read_text(), upgraded)
@@ -156,20 +159,76 @@ class Profiles(unittest.TestCase):
             self.assertNotIn("trusted_proxies", other)
             self.assertIn("header_up X-Forwarded-For {remote_host}", other)
 
+    def test_mobile_reverse_proxy_has_its_own_configuration_and_no_route_to_ssr(self):
+        # ADR-040: the mobile entry has a separate Caddy that forwards only the mobile app's paths to the Gateways.
+        local = module("local")
+        mobile = local.render_mobile_proxy()
+        web = local.render_proxy()
+        self.assertNotEqual(mobile, web)
+        self.assertIn("reverse_proxy https://gateway:8097 https://gateway-2:8097", mobile)
+        self.assertNotIn("https://gateway-2:", local.render_mobile_proxy(1))
+        for forbidden in ("web:3443", "@web", "WEB_ORIGIN"):
+            self.assertNotIn(forbidden, mobile)
+        # An alias host is redirected to the mobile origin, never to the browser entry.
+        self.assertIn("redir @aliasHost {$MOBILE_ORIGIN", mobile)
+        # Same client-address and TLS rules as the browser entry.
+        for expected in ("trusted_proxies static {$LOCAL_WAF_IP}", "trusted_proxies_strict",
+                         "client_ip_headers X-Forwarded-For", "header_up X-Forwarded-For {client_ip}",
+                         "tls_trust_pool file /run/secrets/ca.crt", "header_up -X-Session-Credential",
+                         'header Strict-Transport-Security "max-age=300"'):
+            self.assertIn(expected, mobile)
+        self.assertNotIn("{remote_host}", mobile)
+        # Everything the mobile app calls is admitted; pages and administration are not part of this entry.
+        allowed = re.search(r"@notMobile not path (.+)", mobile).group(1).split()
+        for used in ("/api/taxonomy", "/api/identity/*", "/api/profile/*", "/api/channels/*", "/api/me/*",
+                     "/api/chat/*", "/api/notifications", "/api/notifications/*", "/api/vods/*", "/api/streams/*",
+                     "/api/screens/*", "/api/discovery/graphql", "/hls/*", "/vod-media/*", "/realtime/chat/sessions/*"):
+            self.assertIn(used, allowed)
+        for other in ("/api/admin/*", "/api/watch-parties/*", "/internal/*", "/*"):
+            self.assertNotIn(other, allowed)
+        with patch.dict(os.environ, {"HSTS_MAX_AGE": "1y"}), self.assertRaisesRegex(RuntimeError, "HSTS_MAX_AGE"):
+            local.render_mobile_proxy()
+
+    def test_mobile_entry_is_derived_for_states_created_before_it_without_changing_the_browser_entry(self):
+        local = module("local")
+        env = {"P1_HTTPS_PORT": "3445", "P1_RTMPS_PORT": "11938", "LOCAL_PUBLIC_HOST": "vault.local",
+               "LOCAL_EDGE_SUBNET": "192.168.242.0/24", "LOCAL_INGRESS_SUBNET": "192.168.243.0/24"}
+        self.assertEqual(local.mobile_entry(env), {
+            "LOCAL_EDGE_MOBILE_PROXY_IP": "192.168.242.4", "LOCAL_INGRESS_MOBILE_PROXY_IP": "192.168.243.3",
+            "P1_MOBILE_HTTPS_PORT": "3446", "MOBILE_ORIGIN": "https://vault.local:3446"})
+        # Values already persisted are kept: init and lan never move an entry that is in use.
+        env.update(P1_MOBILE_HTTPS_PORT="3460", MOBILE_ORIGIN="https://vault.local:3460",
+                   LOCAL_EDGE_MOBILE_PROXY_IP="192.168.242.5")
+        self.assertEqual(local.mobile_entry(env)["P1_MOBILE_HTTPS_PORT"], "3460")
+        self.assertEqual(local.mobile_entry(env)["MOBILE_ORIGIN"], "https://vault.local:3460")
+        self.assertEqual(local.mobile_entry(env)["LOCAL_EDGE_MOBILE_PROXY_IP"], "192.168.242.5")
+
+    def test_mobile_port_must_differ_from_the_browser_and_rtmps_ports(self):
+        local = module("local")
+        for port in ("3445", "11938"):
+            env = {"P1_HTTPS_PORT": "3445", "P1_RTMPS_PORT": "11938", "P1_MOBILE_HTTPS_PORT": port}
+            with self.subTest(port=port), self.assertRaisesRegex(RuntimeError, "P1_MOBILE_HTTPS_PORT"):
+                local.mobile_entry(env)
+        with self.assertRaisesRegex(RuntimeError, "unprivileged"):
+            local.mobile_entry({"P1_MOBILE_HTTPS_PORT": "443"})
+
     def test_local_subnet_avoids_existing_docker_networks(self):
         local = module("local")
         with patch.dict(os.environ, {}, clear=True), patch.object(local, "run", side_effect=["network-id", '[{"IPAM":{"Config":null}},{"IPAM":{"Config":[{"Subnet":"192.168.240.0/24"}]}}]']):
             self.assertEqual(local.local_network(), {"LOCAL_SUBNET": "192.168.241.0/24", "LOCAL_PROXY_IP": "192.168.241.2", "LOCAL_DYNAMIC_RANGE": "192.168.241.128/25",
                                                      "LOCAL_GATEWAY_IP": "192.168.241.3", "LOCAL_EDGE_SUBNET": "192.168.242.0/24",
                                                      "LOCAL_WAF_IP": "192.168.242.2", "LOCAL_EDGE_PROXY_IP": "192.168.242.3",
+                                                     "LOCAL_EDGE_MOBILE_PROXY_IP": "192.168.242.4",
                                                      "LOCAL_INGRESS_SUBNET": "192.168.243.0/24", "LOCAL_INGRESS_PROXY_IP": "192.168.243.2",
+                                                     "LOCAL_INGRESS_MOBILE_PROXY_IP": "192.168.243.3",
                                                      "LOCAL_INGRESS_DYNAMIC_RANGE": "192.168.243.128/25", "LOCAL_GATEWAY_2_IP": "192.168.241.4"})
         # SPEC-16: the Gateway gets a static address distinct from the proxy and outside the dynamic range.
         self.assertEqual(local.gateway_ip("192.168.240.0/24", "192.168.240.3"), "192.168.240.4")
         # ADR-031: the edge zone is a separate subnet; an explicit one is validated, never overlapped.
         with patch.dict(os.environ, {"LOCAL_EDGE_SUBNET": "192.168.250.0/28"}):
             self.assertEqual(local.edge_network("192.168.240.0/24", []),
-                             {"LOCAL_EDGE_SUBNET": "192.168.250.0/28", "LOCAL_WAF_IP": "192.168.250.2", "LOCAL_EDGE_PROXY_IP": "192.168.250.3"})
+                             {"LOCAL_EDGE_SUBNET": "192.168.250.0/28", "LOCAL_WAF_IP": "192.168.250.2", "LOCAL_EDGE_PROXY_IP": "192.168.250.3",
+                              "LOCAL_EDGE_MOBILE_PROXY_IP": "192.168.250.4"})
         for invalid in ("192.168.240.0/25", "8.8.8.0/24", "192.168.250.0/30"):
             with patch.dict(os.environ, {"LOCAL_EDGE_SUBNET": invalid}), self.assertRaisesRegex(RuntimeError, "LOCAL_EDGE_SUBNET"):
                 local.edge_network("192.168.240.0/24", [])
@@ -259,7 +318,7 @@ class Profiles(unittest.TestCase):
             local.HERE = Path(directory)
             local.STATE = local.HERE / ".state-local"
             local.STATE.mkdir()
-            env = {"P1_STATE": str(local.STATE), "WEB_ORIGIN": "https://localhost:3445"}
+            env = {"P1_STATE": str(local.STATE), "WEB_ORIGIN": "https://localhost:3445", "MOBILE_ORIGIN": "https://localhost:3446"}
             bootstrap = Mock(return_value=env)
             with patch.object(local, "initialize", return_value=env) as initialize, \
                     patch.object(local, "environment", return_value=env), \
@@ -298,7 +357,7 @@ class Profiles(unittest.TestCase):
             local.HERE = Path(directory)
             local.STATE = local.HERE / ".state-local"
             local.STATE.mkdir()
-            env = {"P1_STATE": str(local.STATE), "WEB_ORIGIN": "https://localhost:3445"}
+            env = {"P1_STATE": str(local.STATE), "WEB_ORIGIN": "https://localhost:3445", "MOBILE_ORIGIN": "https://localhost:3446"}
 
             def command(_env, *args, **_kwargs):
                 events.append(("command", args))
@@ -324,7 +383,7 @@ class Profiles(unittest.TestCase):
         local = module("local")
         with tempfile.TemporaryDirectory() as directory:
             local.HERE = local.STATE = Path(directory)
-            env = {"P1_STATE": str(local.STATE), "WEB_ORIGIN": "https://localhost:3445"}
+            env = {"P1_STATE": str(local.STATE), "WEB_ORIGIN": "https://localhost:3445", "MOBILE_ORIGIN": "https://localhost:3446"}
 
             def provision(values, state, _run):
                 (state / "consul.json").touch()

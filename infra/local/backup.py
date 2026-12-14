@@ -92,7 +92,7 @@ def backup(target):
         config = target / 'config'
         config.mkdir(mode=0o700)
         for source in sorted(STATE.iterdir()):
-            if not source.is_file() or not (source.name in ('environment.env', 'broker-definitions.json', 'owner.json', 'Caddyfile') or source.suffix in MOUNTED):
+            if not source.is_file() or not (source.name in ('environment.env', 'broker-definitions.json', 'owner.json', 'Caddyfile', 'Caddyfile.mobile') or source.suffix in MOUNTED):
                 continue
             path = config / source.name
             path.write_bytes(source.read_bytes())
@@ -180,6 +180,23 @@ def ensure_waf_trust(state):
             os.environ['P1_PROFILE'] = previous
 
 
+def ensure_mobile_entry(state):
+    """Backups made before ADR-040 have no mobile reverse proxy configuration: render it for the restored copy."""
+    caddyfile = state / 'Caddyfile.mobile'
+    if caddyfile.is_file():
+        return
+    previous = os.environ.get('P1_PROFILE')
+    os.environ['P1_PROFILE'] = 'local'
+    try:
+        caddyfile.write_text(runpy.run_path(str(ROOT / 'infra/p1/manage.py'))['render_mobile_proxy']())
+    finally:
+        if previous is None:
+            os.environ.pop('P1_PROFILE')
+        else:
+            os.environ['P1_PROFILE'] = previous
+    caddyfile.chmod(0o600)
+
+
 def ensure_catalog_cache(state, env):
     """Provision missing cache credentials only in the restored copy."""
     def openssl(args, **kwargs):
@@ -229,6 +246,7 @@ def start_restored(source, prefix, manifest):
     ensure_catalog_cache(state, env)
     ensure_broker_cluster(state, env)
     ensure_waf_trust(state)
+    ensure_mobile_entry(state)
     networks = docker('network', 'ls', '-q').split()
     occupied = [ipaddress.ip_network(config['Subnet']) for network in json.loads(docker('network', 'inspect', *networks))
                 for config in (network.get('IPAM', {}).get('Config') or []) if config.get('Subnet')]
@@ -237,23 +255,26 @@ def start_restored(source, prefix, manifest):
     if len(free) < 3:
         raise RuntimeError('No unused recovery subnets available (API, edge and Gateway zones)')
     subnet, edge, ingress = free[:3]
-    sockets = [socket.socket() for _ in range(3)]
+    sockets = [socket.socket() for _ in range(4)]
     try:
         for sock in sockets:
             sock.bind(('127.0.0.1', 0))
-        https, rtmps, mailpit = [sock.getsockname()[1] for sock in sockets]
+        https, rtmps, mailpit, mobile = [sock.getsockname()[1] for sock in sockets]
     finally:
         for sock in sockets:
             sock.close()
     env.update(P1_STATE=str(state), P1_HTTPS_PORT=str(https), P1_RTMPS_PORT=str(rtmps), MAILPIT_UI_PORT=str(mailpit),
+               P1_MOBILE_HTTPS_PORT=str(mobile), MOBILE_ORIGIN=f'https://localhost:{mobile}',
                LOCAL_HTTPS_BIND='127.0.0.1', LOCAL_PUBLIC_HOST='localhost', LOCAL_LAN_IP='127.0.0.1',
                WEB_ORIGIN=f'https://localhost:{https}', LOCAL_SUBNET=str(subnet),
                LOCAL_PROXY_IP=str(subnet.network_address + 2), LOCAL_GATEWAY_IP=str(subnet.network_address + 3),
                LOCAL_INGRESS_SUBNET=str(ingress), LOCAL_INGRESS_PROXY_IP=str(ingress.network_address + 2),
+               LOCAL_INGRESS_MOBILE_PROXY_IP=str(ingress.network_address + 3),
                LOCAL_INGRESS_DYNAMIC_RANGE=str(list(ingress.subnets(prefixlen_diff=1))[1]),
                LOCAL_GATEWAY_2_IP=str(subnet.network_address + 4),
                LOCAL_DYNAMIC_RANGE=str(list(subnet.subnets(prefixlen_diff=1))[1]), LOCAL_EDGE_SUBNET=str(edge),
-               LOCAL_WAF_IP=str(edge.network_address + 2), LOCAL_EDGE_PROXY_IP=str(edge.network_address + 3))
+               LOCAL_WAF_IP=str(edge.network_address + 2), LOCAL_EDGE_PROXY_IP=str(edge.network_address + 3),
+               LOCAL_EDGE_MOBILE_PROXY_IP=str(edge.network_address + 4))
     (state / 'environment.env').write_text(''.join(f'{key}={value}\n' for key, value in sorted(env.items())))
     (state / 'environment.env').chmod(0o600)
     override = json.loads((source / (prefix + '.compose.json')).read_text())
@@ -288,7 +309,8 @@ def start_restored(source, prefix, manifest):
     docker(*compose, 'up', '-d', '--scale',
            'gateway-2=' + ('1' if 'gateway-2' in images else '0'),
            '--wait', '--wait-timeout', '240', timeout=360)
-    print('Recovery stack ready: ' + env['WEB_ORIGIN'] + '; original installation remains independent')
+    print('Recovery stack ready: ' + env['WEB_ORIGIN'] + ' (mobile entry ' + env['MOBILE_ORIGIN']
+          + '); original installation remains independent')
 
 
 def main():

@@ -25,7 +25,9 @@ expuesto sin otra barrera.
    (`owasp/modsecurity-crs`, variante nginx Alpine, rama LTS 4.25), fijada por etiqueta y digest, se
    coloca delante de Caddy. Publica el puerto 3445 (antes publicado por Caddy), termina el TLS público con
    el certificado `web.crt` y vuelve a cifrar hacia `proxy:3443`, verificando la CA del proyecto y el
-   nombre `proxy`. Caddy deja de publicar puertos y conserva el enrutamiento.
+   nombre `proxy`. Caddy deja de publicar puertos y conserva el enrutamiento. [ADR-040](ADR-040-entrada-por-cliente.md)
+   añade un segundo listener del mismo WAF (3446, móvil) con su propio reverse proxy; el resto de esta decisión
+   rige para ambas entradas.
 2. **Modo bloqueo con las reglas genéricas.** ModSecurity v3 aplica el OWASP Core Rule Set con
    `SecRuleEngine On`, nivel de paranoia 1 y umbrales de anomalía 5 (entrada) y 4 (salida), los valores
    recomendados por el CRS. Cubre inyección SQL, XSS, LFI/RFI, RCE, inyección PHP/Java, fijación de sesión,

@@ -39,6 +39,8 @@ class NetworkConfiguration(unittest.TestCase):
             path.write_text("".join(f"{key}={value}\n" for key, value in env.items()))
             updated = network.configure(env, state, run, host="Vault-Mac.local", address="192.168.0.7")
             self.assertEqual(updated["WEB_ORIGIN"], "https://vault-mac.local:3445")
+            # ADR-040: the mobile entry follows the same host on its own port.
+            self.assertEqual(updated["MOBILE_ORIGIN"], "https://vault-mac.local:3446")
             self.assertEqual(updated["LOCAL_HTTPS_BIND"], "0.0.0.0")
             self.assertEqual(updated["CORE_DB_PASSWORD"], env["CORE_DB_PASSWORD"])
             self.assertEqual(path.stat().st_mode & 0o777, 0o600)
@@ -50,6 +52,7 @@ class NetworkConfiguration(unittest.TestCase):
             run(["openssl", "verify", "-CAfile", str(state / "ca.crt"), "-verify_ip", "192.168.0.7", str(state / "web.crt")])
             restored = network.configure(updated, state, run, loopback=True)
             self.assertEqual(restored["WEB_ORIGIN"], "https://localhost:3445")
+            self.assertEqual(restored["MOBILE_ORIGIN"], "https://localhost:3446")
             self.assertEqual(restored["LOCAL_HTTPS_BIND"], "127.0.0.1")
             for name, contents in preserved.items():
                 self.assertEqual((state / name).read_bytes(), contents)

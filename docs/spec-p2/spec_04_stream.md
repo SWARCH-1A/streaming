@@ -156,3 +156,7 @@ origen para todas sus rendiciones. Una reconexión dentro de la gracia puede cre
 siguiente generación en otro origen con cupo y conservar el mismo `sessionId`. Los
 journals de captura nativa comparten almacenamiento durable con Media Recorder y
 conservan su identidad por sesión, generación y rendición.
+
+## URL pública de reproducción
+
+`playbackUrl` es la ruta `/hls/{sessionId}/index.m3u8` sin origen (`STREAMING_PUBLIC_HLS_BASE_URL=/`). El navegador y la app la resuelven contra el origen de la entrada por la que se conectaron, así que ningún cliente recibe un enlace hacia otra entrada ([ADR-040](../adr/ADR-040-entrada-por-cliente.md)). Con una base absoluta HTTP(S) el servicio conserva el comportamiento anterior.

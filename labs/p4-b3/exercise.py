@@ -28,14 +28,20 @@ def save(path, record):
     path.write_text(json.dumps(record, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
 
-def available_port():
+def available_port(exclude=()):
     with socket.socket() as listener:
         listener.bind(("127.0.0.1", 0))
-        return str(listener.getsockname()[1])
+        port = str(listener.getsockname()[1])
+    # Another call can be handed the port this one just released: never return an excluded one.
+    return port if port not in exclude else available_port(exclude)
 
 
 def prepare(path):
-    os.environ.update(P1_PROFILE="local", P1_HTTPS_PORT=available_port(), LOCAL_HTTPS_BIND="127.0.0.1")
+    # The browser and mobile entries (ADR-040) each publish their own loopback port. The mobile one must not
+    # keep its default (3446): it would collide with a running Vault TV or with another laboratory.
+    web_port = available_port()
+    os.environ.update(P1_PROFILE="local", P1_HTTPS_PORT=web_port, P1_MOBILE_HTTPS_PORT=available_port((web_port,)),
+                      LOCAL_HTTPS_BIND="127.0.0.1")
     for key in ("LOCAL_PUBLIC_HOST", "LOCAL_SUBNET", "LOCAL_PROXY_IP", "GATEWAY_WEB_URL", "COMPOSE_PROFILES"):
         os.environ.pop(key, None)
     spec = importlib.util.spec_from_file_location("manage", ROOT / "infra/p1/manage.py")

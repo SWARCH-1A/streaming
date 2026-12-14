@@ -21,7 +21,7 @@ PORTS = {
     'minio': [9000], 'core': [8081, 8082], 'chat': [8085, 8086],
     'live': [8080, 8091, 8090, 8888], 'vod': [8098, 8099],
     'notifications': [8095], 'audit': [8096], 'gateway': [8097], 'gateway-2': [8097], 'web': [3443],
-    'proxy': [3443], 'waf': [8443], 'media-server': [1936, 9997, 8888],
+    'proxy': [3443], 'proxy-mobile': [3443], 'waf': [8443, 8444], 'media-server': [1936, 9997, 8888],
     'media-recorder': [8890], 'mailpit': [1025, 8025],
     'broker-lb': [5671, 15671], 'broker-1': [5671, 15671],
     'broker-2': [5671, 15671], 'broker-3': [5671, 15671], 'waf-relay': [],
@@ -99,11 +99,12 @@ def dependencies(services=()):
         if 'web-spare' in services:
             edges.append(('web-spare', 'consul', 8501))
     for service in ('gateway', 'gateway-2'):
-        edges += [('proxy', service, 8097), ('web', service, 8097)]
+        edges += [('proxy', service, 8097), ('proxy-mobile', service, 8097), ('web', service, 8097)]
         for target, port in [('core', 8081), ('chat', 8085), ('live', 8080), ('live', 8888),
                              ('vod', 8098), ('vod', 8099), ('notifications', 8095), ('web', 3443)]:
             edges.append((service, target, port))
     edges.append(('waf', 'proxy', 3443))
+    edges.append(('waf', 'proxy-mobile', 3443))
     edges.append(('waf-relay', 'broker-lb', 5671))
     edges.append(('broker-ops', 'broker-lb', 15671))
     edges += [('broker-lb', node, port) for node in BROKER_NODES for port in (5671, 15671)]
@@ -145,29 +146,32 @@ def exercise(model, ids):
     # SSR includes the B3 spare when its profile is present; it inherits the primary's limits.
     ssr = tuple(name for name in ('web', 'web-spare') if name in cases)
     p4_targets = tuple(name for name in ('web-spare', 'consul') if name in cases)
-    for source in (*ssr, 'proxy'):
+    for source in (*ssr, 'proxy', 'proxy-mobile'):
         for target in ('core', 'live', 'chat', 'vod', 'notifications'):
             add(source, target, PORTS[target][0], False)
+    # ADR-040: the mobile entry has no route to Web SSR, by DNS or by direct address.
+    for spare in ssr:
+        add('proxy-mobile', spare, 3443, False)
     for source in cases.keys() - set(BROKER_NODES) - {'broker-lb'}:
         for node in BROKER_NODES:
             add(source, node, 5671, False)
-    for source in ('gateway', 'gateway-2', *ssr, 'proxy'):
+    for source in ('gateway', 'gateway-2', *ssr, 'proxy', 'proxy-mobile'):
         add(source, 'broker-lb', 5671, False)
         cases[source].append(['broker', 5671, False, f'{source}->broker:5671 (DNS alias)'])
     for source in BROKER_AMQP_CLIENTS:
         cases[source].append(['broker', 5671, True, f'{source}->broker:5671 (DNS alias)'])
     cases['broker-ops'].append(['broker', 15671, True, 'broker-ops->broker:15671 (DNS alias)'])
-    for source in ('gateway', 'gateway-2', *ssr, 'proxy', 'chat', 'live', 'vod', 'notifications', 'media-recorder', 'waf', 'waf-relay'):
+    for source in ('gateway', 'gateway-2', *ssr, 'proxy', 'proxy-mobile', 'chat', 'live', 'vod', 'notifications', 'media-recorder', 'waf', 'waf-relay'):
         add(source, 'audit', 8096, False)
-    # ADR-031: the public entry reaches only Caddy, never a service or the broker directly.
+    # ADR-031: the public entry reaches only the reverse proxies, never a service or the broker directly.
     # Published ports (RTMPS 1936) are public by design and stay reachable by IP from any bridge.
     for target in ('core', 'chat', 'live', 'vod', 'notifications', 'gateway', 'gateway-2', 'web', 'media-server', 'broker-lb',
                    *p4_targets):
         port = next(p for p in PORTS[target] if p not in policy.PUBLIC.get(target, ()))
         add('waf', target, port, False)
     # ADR-032: the relay publishes to the broker and reaches no service, store, Caddy or Auditor.
-    # (The WAF only listens on its published port, public by design like RTMPS.)
-    for target in ('core', 'chat', 'live', 'vod', 'notifications', 'gateway', 'gateway-2', 'web', 'proxy', 'core-db', 'minio',
+    # (The WAF only listens on its published ports, public by design like RTMPS.)
+    for target in ('core', 'chat', 'live', 'vod', 'notifications', 'gateway', 'gateway-2', 'web', 'proxy', 'proxy-mobile', 'core-db', 'minio',
                    *p4_targets):
         port = next(p for p in PORTS[target] if p not in policy.PUBLIC.get(target, ()))
         add('waf-relay', target, port, False)
@@ -179,7 +183,7 @@ def exercise(model, ids):
         # The registry and its jobs reach no domain service, broker, Caddy, Auditor or SMTP
         # (stores and RabbitMQ members are already denied to every non-owner above).
         for source in policy.REGISTRY:
-            for target in ('core', 'chat', 'live', 'vod', 'notifications', 'proxy', 'media-server',
+            for target in ('core', 'chat', 'live', 'vod', 'notifications', 'proxy', 'proxy-mobile', 'media-server',
                            'broker-lb', 'audit', 'mailpit'):
                 port = next(p for p in PORTS[target] if p not in policy.PUBLIC.get(target, ()))
                 add(source, target, port, False)
@@ -272,7 +276,8 @@ def main():
                     with socket.create_connection(('127.0.0.1', int(address.rsplit(':', 1)[1])), timeout=3):
                         pass
             print(json.dumps({'result': 'PASS', 'networks': len(model['networks']),
-                              'services': len(ids), 'tcp': result, 'published_ports': 3,
+                              'services': len(ids), 'tcp': result,
+                              'published_ports': sum(len(ports) for ports in policy.PUBLIC.values()),
                               'upgraded_single_network': args.upgrade, 'p4_overlays': args.p4}))
         finally:
             run(*command, 'down', '--volumes', '--remove-orphans')

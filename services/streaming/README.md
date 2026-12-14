@@ -99,7 +99,7 @@ audiovisual. La solución de empaquetado queda en P2-08 de [SPEC-04](../../docs/
 | `STREAMING_CORE_CONSUMER_TOKEN` | Bearer de Core para contextos/snapshots privados |
 | `STREAMING_CHAT_BASE_URL`, `STREAMING_CHAT_SERVICE_TOKEN` | Entrega de lifecycle a Chat |
 | `STREAMING_SESSION_COOKIE_NAME`, `STREAMING_WEB_ORIGIN` | Cookie opaca y control de origen en mutaciones |
-| `STREAMING_RTMP_INGEST_BASE_URL`, `STREAMING_PUBLIC_HLS_BASE_URL` | Endpoints de broadcaster/player |
+| `STREAMING_RTMP_INGEST_BASE_URL`, `STREAMING_PUBLIC_HLS_BASE_URL` | Endpoints de broadcaster/player. `STREAMING_PUBLIC_HLS_BASE_URL=/` hace `playbackUrl` origin-relativa (`/hls/...`); también admite una base HTTP(S) absoluta |
 | `STREAMING_MEDIAMTX_NODE_ID`, `STREAMING_MEDIAMTX_CONTROL_API_URL`, `STREAMING_MEDIAMTX_CONTROL_API_USERNAME`, `STREAMING_MEDIAMTX_CONTROL_API_PASSWORD` | Nodo y control del engine |
 | `STREAMING_MEDIAMTX_HLS_INTERNAL_BASE_URL`, `STREAMING_MEDIA_ADAPTER_SERVICE_TOKEN` | Probe privado del adaptador y auth de ingest/callbacks |
 | `STREAMING_VIEWER_LEASE_HMAC_KEY` | Tokens opacos de leases |

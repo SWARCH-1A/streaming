@@ -22,17 +22,17 @@ requieren daemon. Rechazan conexiones extra de almacenes, puertos publicados ine
 red de host, contenedores privilegiados, pérdida de redes internas y acceso amplio a Auditor.
 
 `run.py` copia las conexiones/IPAM del modelo completo, incluido el perfil `tools`, a un proyecto
-aleatorio de 30 contenedores y 20 bridges. Los 17 bridges auxiliares se asignan a subredes /28
+aleatorio de 31 contenedores y 20 bridges. Los 17 bridges auxiliares se asignan a subredes /28
 tomadas de tantos bloques privados /24 libres como hagan falta. Sustituye procesos por listeners TCP Python 3.13 Alpine
 en sus puertos reales, sin credenciales ni volúmenes de instalación. Comprueba cada almacén desde
 todos los otros servicios por DNS e IP directa, acceso de sus propietarios, dependencias API,
-medios, SMTP y AMQP, exclusión del Gateway/SSR/proxy del broker, aislamiento de SSR y Caddy
-respecto de los servicios de dominio, acceso exclusivo de Core
+medios, SMTP y AMQP, exclusión del Gateway/SSR/proxy del broker, aislamiento de SSR y de los dos Caddy
+respecto de los servicios de dominio (el proxy móvil tampoco alcanza a SSR, ADR-040), acceso exclusivo de Core
 a la API de Auditor entre aplicaciones y aislamiento de `waf-relay` (solo broker, ADR-032). Prueba
 el alias `broker`, el endpoint `broker-lb` y que los miembros RabbitMQ no sean alcanzables desde
 redes de aplicación. Espera a los listeners antes de verificar los bloqueos. La ejecución imprime
 los totales de conexiones permitidas y bloqueadas para el modelo vigente.
-Comprueba los tres puertos publicados mediante puertos loopback aleatorios y elimina solo su proyecto.
+Comprueba los cuatro puertos publicados (WAF navegador y móvil, RTMPS y Mailpit) mediante puertos loopback aleatorios y elimina solo su proyecto.
 Acredita la política de red con tráfico real; no acredita protocolos de aplicación, grabación ni carga.
 
 `--p4` agrega al mismo modelo la reserva fría de Web SSR (perfil `cold-spare`, B3,
@@ -44,7 +44,7 @@ Consul en 8501 y que Consul llega a `/healthz` de ambos Gateways en 8097. Tambi�
 ningún servicio fuera de la red `discovery` (dominios, almacenes, broker, Caddy, WAF, relay ni
 Auditor) llega a Consul por DNS o IP. Verifica además que Consul y sus dos trabajos no alcanzan
 dominios, broker, Caddy, Auditor ni SMTP y que `web-spare` conserva los mismos bloqueos que `web`.
-Los puertos publicados siguen siendo tres. `--p4` no se combina con `--upgrade`, que verifica la
+`proxy-mobile` tampoco alcanza a `web-spare`. Los puertos publicados siguen siendo cuatro. `--p4` no se combina con `--upgrade`, que verifica la
 migración de P3 del modelo base.
 
 `--upgrade` inicia primero esos mismos fixtures en la antigua red única y aplica después

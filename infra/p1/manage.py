@@ -30,6 +30,8 @@ PROFILES = {
 PROFILE = os.environ.get("P1_PROFILE", "default")
 if PROFILE not in PROFILES: raise RuntimeError("P1_PROFILE must be default, load or local")
 STATE_NAME, PROJECT, HTTPS_PORT, RTMPS_PORT, LOCK_NAME = PROFILES[PROFILE]
+# The mobile entry of the integrated local profile (ADR-040) listens on its own WAF port.
+MOBILE_HTTPS_PORT = "3446"
 STATE = HERE / STATE_NAME
 
 
@@ -107,6 +109,18 @@ def render_proxy(gateway_replicas=2, *, legacy_local=False):
     return source
 
 
+def render_mobile_proxy(gateway_replicas=2):
+    """Caddyfile of the mobile entry's reverse proxy (ADR-040): same Gateways, no route to Web SSR."""
+    hsts_max_age = os.environ.get("HSTS_MAX_AGE", "300")
+    if not hsts_max_age.isdigit():
+        raise RuntimeError("HSTS_MAX_AGE must be a whole number of seconds")
+    upstreams = ["https://gateway:8097"]
+    if gateway_replicas == 2:
+        upstreams.append("https://gateway-2:8097")
+    template = (ROOT / "infra/local/Caddyfile.mobile").read_text()
+    return template.replace("@GATEWAY_UPSTREAMS@", " ".join(upstreams)).replace("@HSTS_MAX_AGE@", str(int(hsts_max_age)))
+
+
 def local_network():
     """Choose an unused private Docker subnet; allow an explicit subnet/IP pair."""
     configured = os.environ.get("LOCAL_SUBNET")
@@ -149,7 +163,7 @@ def free_subnet(occupied, exclude=()):
 
 
 def edge_network(subnet, occupied):
-    """Edge zone shared only by the WAF and Caddy (ADR-031), with fixed addresses in its own subnet."""
+    """Edge zone shared only by the WAF and the reverse proxies (ADR-031, ADR-040), with fixed addresses."""
     configured = os.environ.get("LOCAL_EDGE_SUBNET")
     edge = ipaddress.ip_network(configured) if configured else free_subnet(edge_candidates(occupied), exclude=(subnet,))
     if edge is None:
@@ -157,7 +171,8 @@ def edge_network(subnet, occupied):
     if edge.version != 4 or not edge.is_private or edge.prefixlen > 29 or edge.overlaps(ipaddress.ip_network(subnet)):
         raise RuntimeError("LOCAL_EDGE_SUBNET must be a private IPv4 network separate from LOCAL_SUBNET")
     return {"LOCAL_EDGE_SUBNET": str(edge), "LOCAL_WAF_IP": str(edge.network_address + 2),
-            "LOCAL_EDGE_PROXY_IP": str(edge.network_address + 3)}
+            "LOCAL_EDGE_PROXY_IP": str(edge.network_address + 3),
+            "LOCAL_EDGE_MOBILE_PROXY_IP": str(edge.network_address + 4)}
 
 
 def static_ip(subnet, taken, role):
@@ -185,8 +200,30 @@ def gateway_network(subnet, proxy_ip, edge, occupied, configured=None, primary=N
         raise RuntimeError("Choose a private LOCAL_INGRESS_SUBNET separate from the API and edge networks")
     gateway = primary or gateway_ip(subnet, proxy_ip)
     return {"LOCAL_INGRESS_SUBNET": str(ingress), "LOCAL_INGRESS_PROXY_IP": str(ingress.network_address + 2),
+            "LOCAL_INGRESS_MOBILE_PROXY_IP": str(ingress.network_address + 3),
             "LOCAL_INGRESS_DYNAMIC_RANGE": str(list(ingress.subnets(prefixlen_diff=1))[1]),
             "LOCAL_GATEWAY_2_IP": static_ip(subnet, (proxy_ip, gateway), "second Gateway")}
+
+
+def mobile_entry(env):
+    """Mobile entry (ADR-040): port, origin and proxy addresses, kept or derived from the rest of `env`.
+
+    Installations created before the mobile entry have none of these values. They are derived on every
+    read and persisted by init, without rotating any secret.
+    """
+    entry = {}
+    if "LOCAL_EDGE_SUBNET" in env:
+        entry["LOCAL_EDGE_MOBILE_PROXY_IP"] = env.get("LOCAL_EDGE_MOBILE_PROXY_IP") or str(
+            ipaddress.ip_network(env["LOCAL_EDGE_SUBNET"]).network_address + 4)
+    if "LOCAL_INGRESS_SUBNET" in env:
+        entry["LOCAL_INGRESS_MOBILE_PROXY_IP"] = env.get("LOCAL_INGRESS_MOBILE_PROXY_IP") or str(
+            ipaddress.ip_network(env["LOCAL_INGRESS_SUBNET"]).network_address + 3)
+    mobile_port = port("P1_MOBILE_HTTPS_PORT", MOBILE_HTTPS_PORT, env)
+    if mobile_port in configured_ports(env):
+        raise RuntimeError("P1_MOBILE_HTTPS_PORT must differ from the browser HTTPS and RTMPS ports")
+    entry["P1_MOBILE_HTTPS_PORT"] = mobile_port
+    entry["MOBILE_ORIGIN"] = env.get("MOBILE_ORIGIN") or "https://" + env.get("LOCAL_PUBLIC_HOST", "localhost") + ":" + mobile_port
+    return entry
 
 
 def initialize():
@@ -206,16 +243,24 @@ def initialize():
             env.update(gateway_network(env["LOCAL_SUBNET"], env["LOCAL_PROXY_IP"], env["LOCAL_EDGE_SUBNET"],
                                        occupied, primary=env["LOCAL_GATEWAY_IP"]))
         keys = ("LOCAL_GATEWAY_IP", "LOCAL_EDGE_SUBNET", "LOCAL_WAF_IP", "LOCAL_EDGE_PROXY_IP",
-                "LOCAL_INGRESS_SUBNET", "LOCAL_INGRESS_PROXY_IP", "LOCAL_INGRESS_DYNAMIC_RANGE", "LOCAL_GATEWAY_2_IP")
+                "LOCAL_INGRESS_SUBNET", "LOCAL_INGRESS_PROXY_IP", "LOCAL_INGRESS_DYNAMIC_RANGE", "LOCAL_GATEWAY_2_IP",
+                "LOCAL_EDGE_MOBILE_PROXY_IP", "LOCAL_INGRESS_MOBILE_PROXY_IP", "P1_MOBILE_HTTPS_PORT", "MOBILE_ORIGIN")
+        if PROFILE == "local" and "LOCAL_SUBNET" in env:
+            # States initialized before ADR-040 get the mobile entry's port, origin and addresses.
+            env.update(mobile_entry(env))
         missing = [key for key in keys if PROFILE == "local" and key in env
                    and not any(line.startswith(key + "=") for line in lines)]
         if missing:
             # Persist the derived addresses so documented raw Compose commands work after upgrading
-            # a state initialized before SPEC-16 or ADR-031, without rotation.
+            # a state initialized before SPEC-16, ADR-031 or ADR-040, without rotation.
             temporary = path.with_suffix(".network.tmp")
             temporary.write_text("\n".join(lines) + "\n" + "".join(f"{key}={env[key]}\n" for key in missing))
             os.chmod(temporary, 0o600)
             os.replace(temporary, path)
+        if PROFILE == "local" and "LOCAL_SUBNET" in env and not (STATE / "Caddyfile.mobile").exists():
+            mobile_caddyfile = STATE / "Caddyfile.mobile"
+            mobile_caddyfile.write_text(render_mobile_proxy())
+            os.chmod(mobile_caddyfile, 0o600)
         print(f"Existing {PROJECT} state retained: {STATE}")
         return env
     https_port, rtmps_port = configured_ports(os.environ)
@@ -251,7 +296,11 @@ def initialize():
                     "STREAMING_CERT_FINGERPRINT":fingerprint})
         if PROFILE == "local":
             env.update(local_network())
+            # configured_ports validated the browser and RTMPS ports; the mobile entry adds its own (ADR-040).
+            env.update(mobile_entry({**os.environ, **env}))
         (temporary / "Caddyfile").write_text(render_proxy())
+        if PROFILE == "local":
+            (temporary / "Caddyfile.mobile").write_text(render_mobile_proxy())
         (temporary / "environment.env").write_text("".join(f"{key}={value}\n" for key,value in sorted(env.items())))
         (temporary / "owner.json").write_text(json.dumps({"project":PROJECT,"root":str(ROOT)},indent=2)+"\n")
         # Only individual files are bind-mounted. Their host parent stays 0700; runtime UID can read them.
@@ -289,7 +338,10 @@ def environment():
         import runpy
         network = runpy.run_path(str(ROOT / "infra/local/network_config.py"))
         network["validate"](env)
+        env.update(mobile_entry(env))
     if env["WEB_ORIGIN"]!="https://"+host+":"+https_port:raise RuntimeError("Origin and HTTPS port differ; keep the initialized ports")
+    if PROFILE == "local" and env["MOBILE_ORIGIN"] != "https://" + host + ":" + env["P1_MOBILE_HTTPS_PORT"]:
+        raise RuntimeError("Mobile origin and port differ; keep the initialized ports")
     return env
 
 
@@ -320,6 +372,8 @@ def command(env, *args, s3=False, broker=None, discovery=False, timeout=180):
     certificate = STATE / "web.crt"
     if PROFILE == "local" and (STATE / "Caddyfile").exists():
         env = {**env, "GATEWAY_EDGE_CONFIG_SHA256": hashlib.sha256((STATE / "Caddyfile").read_bytes()).hexdigest()}
+    if PROFILE == "local" and (STATE / "Caddyfile.mobile").exists():
+        env = {**env, "MOBILE_EDGE_CONFIG_SHA256": hashlib.sha256((STATE / "Caddyfile.mobile").read_bytes()).hexdigest()}
     if PROFILE == "local" and certificate.exists():
         # Containers keep a replaced web.crt through their bind mount; its fingerprint (a label in
         # compose.yaml) makes Compose recreate web, proxy and waf after lan reissues it.
@@ -396,7 +450,7 @@ def reconcile_broker_cluster(env, timeout=150, *, runner=None):
 
 
 def wait_local(env, timeout=180):
-    """Check TLS and both real public API and the separately built Web image."""
+    """Check TLS and both real public API and the separately built Web image, on both public entries."""
     context = ssl.create_default_context(cafile=str(STATE / "ca.crt"))
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), urllib.request.HTTPSHandler(context=context))
     deadline = time.monotonic() + timeout
@@ -407,6 +461,9 @@ def wait_local(env, timeout=180):
             request = urllib.request.Request(env["WEB_ORIGIN"] + "/", headers={"Accept": "text/html"})
             with opener.open(request, timeout=5) as response:
                 assert '<div id="root">' in response.read().decode()
+            # The mobile entry serves the same API through its own reverse proxy (ADR-040).
+            with opener.open(env["MOBILE_ORIGIN"] + "/api/taxonomy", timeout=5) as response:
+                assert "categories" in json.load(response)
             return
         except (urllib.error.URLError, TimeoutError, ValueError, AssertionError):
             time.sleep(2)
@@ -498,6 +555,9 @@ def main():
                         "broker-1", "broker-2", "broker-3", **compose_options, timeout=360)
                 reconcile_broker_cluster(env)
             (STATE / "Caddyfile").write_text(render_proxy(args.gateway_replicas or 2))
+            if PROFILE == "local":
+                # Both entries list the same Gateways (ADR-040); each proxy has its own file and fingerprint.
+                (STATE / "Caddyfile.mobile").write_text(render_mobile_proxy(args.gateway_replicas or 2))
             up_args = ("up", "-d", "--remove-orphans", "--wait", "--wait-timeout", "180") if PROFILE == "local" else ("up", "-d")
             if PROFILE == "local":
                 up_args += ("--scale", f"gateway-2={(args.gateway_replicas or 2) - 1}")
@@ -508,6 +568,7 @@ def main():
                     upgrade_audit_store(env)
                 wait_local(env)
                 print(f"Ready {PROJECT}: {env['WEB_ORIGIN']} (local CA required in the browser)")
+                print(f"Mobile entry: {env['MOBILE_ORIGIN']} (build the app with -PvaultOrigin={env['MOBILE_ORIGIN']})")
                 print("Emails sent by Notifications are caught by Mailpit: http://127.0.0.1:8025")
                 return
             web_id = command(env,"ps","-q","web",s3=args.s3,broker=args.broker).strip()

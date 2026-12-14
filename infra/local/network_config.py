@@ -88,8 +88,10 @@ def configure(env, state, run, *, host=None, address=None, loopback=False):
              "-out", str(temporary / "web.crt"), "-days", "90", "-sha256", "-extfile", str(extension)])
         run(["openssl", "x509", "-in", str(state / "ca.crt"), "-outform", "DER", "-out", str(temporary / "ca.cer")])
         values = dict(line.split("=", 1) for line in (state / "environment.env").read_text().splitlines())
+        mobile_port = env.get("P1_MOBILE_HTTPS_PORT", "3446")
         values.update(LOCAL_PUBLIC_HOST=host, LOCAL_LAN_IP=address, LOCAL_HTTPS_BIND=bind,
-                      WEB_ORIGIN=f"https://{host}:{env['P1_HTTPS_PORT']}")
+                      WEB_ORIGIN=f"https://{host}:{env['P1_HTTPS_PORT']}",
+                      P1_MOBILE_HTTPS_PORT=mobile_port, MOBILE_ORIGIN=f"https://{host}:{mobile_port}")
         validate(values)
         path = temporary / "environment.env"
         path.write_text("".join(f"{key}={value}\n" for key, value in sorted(values.items())))
@@ -99,7 +101,9 @@ def configure(env, state, run, *, host=None, address=None, loopback=False):
         os.replace(temporary / "ca.cer", state / "ca.cer")
         os.replace(temporary / "web.crt", state / "web.crt")
         os.replace(path, state / "environment.env")
-    print(f"HTTPS origin: {values['WEB_ORIGIN']}; bind: {bind}; RTMPS and Mailpit remain loopback-only")
+    print(f"HTTPS origin: {values['WEB_ORIGIN']}; mobile origin: {values['MOBILE_ORIGIN']}; bind: {bind}; "
+          "RTMPS and Mailpit remain loopback-only")
     if not loopback:
-        print("Install only ca.crt on the iPhone and enable full root trust. Use this origin in the app and browser.")
+        print("Install only ca.crt on the iPhone and enable full root trust. Use the browser origin in the browser "
+              "and the mobile origin in the app.")
     return {**env, **values}

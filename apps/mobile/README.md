@@ -51,14 +51,14 @@ python3 contracts/generate_mobile.py
 ```
 
 Arrancar el backend actual con `python3 infra/local/dev.py build` y `up` desde la raíz. Su entrada
-pública es `https://localhost:3445`. Mobile requiere TLS válido; nunca se desactiva su verificación.
+pública para navegadores es `https://localhost:3445` y la de la app móvil es `https://localhost:3446` (ADR-040): ambas pasan por el mismo WAF y cada una tiene su reverse proxy. Mobile requiere TLS válido; nunca se desactiva su verificación.
 Las lecturas compuestas usan Gateway; los comandos conservan las APIs públicas de su dominio.
 
 ## Android
 
 ```sh
 ./gradlew :shared:desktopTest :androidApp:assembleDebug
-adb reverse tcp:3445 tcp:3445
+adb reverse tcp:3446 tcp:3446
 adb install -r androidApp/build/outputs/apk/debug/androidApp-debug.apk
 adb shell am start -n dev.swarch.vault/streaming.mobile.android.MainActivity
 ```
@@ -87,7 +87,7 @@ en el archivo ignorado `iosApp/Config.local.xcconfig` y ejecutar. El host incluy
 del permiso Red local; se instala y confía en la CA pública en el teléfono.
 
 ```sh
-python3 iosApp/build.py --origin https://localhost:3445
+python3 iosApp/build.py --origin https://localhost:3446
 xcrun simctl boot <UDID>
 xcrun simctl keychain <UDID> add-root-cert ../../infra/p1/.state-local/ca.crt
 xcrun simctl install <UDID> build/ios/iphonesimulator/VaultTV.app

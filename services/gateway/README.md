@@ -27,8 +27,8 @@ identidad. En watch, una credencial presentada se valida con `GET /api/profile/m
 rechaza), porque sus demás lecturas son públicas. Ningún header `X-Service-*`, `X-Session-Credential` ni `Forwarded` del cliente se reenvía.
 
 Variables: `GATEWAY_CORE_URL`, `GATEWAY_VOD_URL`, `GATEWAY_STREAMING_URL` (upstreams privados),
-`GATEWAY_TRUSTED_PROXIES` (IP/CIDR separados por coma cuyo X-Forwarded-For se acepta; en local, la
-IP fija de Caddy), `GATEWAY_TLS_CERT_FILE`, `GATEWAY_TLS_KEY_FILE`, `SSL_CERT_FILE`,
+`GATEWAY_TRUSTED_PROXIES` (IP/CIDR separados por coma cuyo X-Forwarded-For se acepta; en local, las
+IP fijas de los dos reverse proxies Caddy, navegador y móvil), `GATEWAY_TLS_CERT_FILE`, `GATEWAY_TLS_KEY_FILE`, `SSL_CERT_FILE`,
 `GATEWAY_PUBLIC_ORIGIN`, `GATEWAY_VOD_TOKEN`, `GATEWAY_VOD_INTERNAL_URL`,
 `GATEWAY_VOD_BREAKER_FAILURES` (5) y `GATEWAY_VOD_BREAKER_OPEN` (`15s`). La imagen copia las
 consultas GraphQL generadas; `GATEWAY_QUERIES_FILE` permite otra ubicación de ese mismo artefacto.

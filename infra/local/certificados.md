@@ -11,7 +11,7 @@ Ejecuta los comandos desde la raíz del repositorio, después de inicializar el 
 
 | Perfil | CA pública | Web / RTMPS predeterminados |
 | --- | --- | --- |
-| Instalación local de equipo | `infra/p1/.state-local/ca.crt` | `3445` / `11938` |
+| Instalación local de equipo | `infra/p1/.state-local/ca.crt` | `3445` (navegador) y `3446` (app móvil) / `11938` |
 | Aceptación P1 | `infra/p1/.state/ca.crt` | `3443` / `11936` |
 | Carga aislada | `infra/p1/.state-load/ca.crt` | `3444` / `11937` |
 
