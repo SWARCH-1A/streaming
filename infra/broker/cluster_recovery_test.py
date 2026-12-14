@@ -118,6 +118,9 @@ else: raise SystemExit("unknown action")
 '''
 
 
+DIST_TLS = "-proto_dist inet_tls -ssl_dist_optfile /etc/rabbitmq/inter-node-tls.conf"
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, help="Write sanitized JSON test evidence to this path")
@@ -210,7 +213,16 @@ def main():
                                            "extendedKeyUsage=serverAuth\n", encoding="utf-8")
         run(["openssl", "x509", "-req", "-in", "broker.csr", "-CA", "ca.crt", "-CAkey", "ca.key",
              "-CAcreateserial", "-out", "broker.crt", "-days", "2", "-sha256", "-extfile", "broker.ext"], cwd=state)
-        for filename in ("ca.crt", "broker.crt", "broker.key"):
+        run(["openssl", "req", "-newkey", "rsa:2048", "-nodes", "-keyout", "broker-node.key", "-out", "broker-node.csr",
+             "-subj", "/CN=broker"], cwd=state)
+        (state / "broker-node.ext").write_text("subjectAltName=DNS:broker,DNS:broker-2,DNS:broker-3\n"
+                                                "extendedKeyUsage=serverAuth,clientAuth\n", encoding="utf-8")
+        run(["openssl", "x509", "-req", "-in", "broker-node.csr", "-CA", "ca.crt", "-CAkey", "ca.key",
+             "-CAcreateserial", "-out", "broker-node.crt", "-days", "2", "-sha256", "-extfile", "broker-node.ext"],
+            cwd=state)
+        shutil.copyfile(HERE / "inter-node-tls.conf", shared / "inter-node-tls.conf")
+        (shared / "inter-node-tls.conf").chmod(0o644)
+        for filename in ("ca.crt", "broker.crt", "broker.key", "broker-node.crt", "broker-node.key"):
             shutil.copyfile(state / filename, shared / filename)
             (shared / filename).chmod(0o644)
         for filename in ("rabbitmq.conf",):
@@ -237,9 +249,11 @@ def main():
             start(name, IMAGE_RABBIT, network=project + "-cluster", hostname="broker" if index == 1 else name,
                   aliases=(("broker", "broker-1") if index == 1 else (name,)),
                   environment={"RABBITMQ_NODENAME": "rabbit@" + ("broker" if index == 1 else name),
-                               "RABBITMQ_ERLANG_COOKIE": cookie},
+                               "RABBITMQ_ERLANG_COOKIE": cookie,
+                               "RABBITMQ_SERVER_ADDITIONAL_ERL_ARGS": DIST_TLS, "RABBITMQ_CTL_ERL_ARGS": DIST_TLS},
                   mounts=(f"type=bind,source={shared},target=/run/secrets,readonly",
                           f"type=bind,source={shared / 'rabbitmq.conf'},target=/etc/rabbitmq/rabbitmq.conf,readonly",
+                          f"type=bind,source={shared / 'inter-node-tls.conf'},target=/etc/rabbitmq/inter-node-tls.conf,readonly",
                           f"type=volume,source={volume},target=/var/lib/rabbitmq"), user="rabbitmq")
 
         start("broker-lb", "haproxy:3.2-alpine", network=project + "-cluster", hostname="broker-lb",

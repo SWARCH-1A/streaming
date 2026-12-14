@@ -25,10 +25,18 @@ def initialize(env, state, run):
         extension.write_text("basicConstraints=CA:FALSE\nkeyUsage=digitalSignature,keyEncipherment\nextendedKeyUsage=serverAuth\nsubjectAltName=DNS:broker,DNS:localhost,IP:127.0.0.1\n")
         run(["openssl", "x509", "-req", "-in", "broker.csr", "-CA", "ca.crt", "-CAkey", "ca.key",
              "-CAcreateserial", "-out", "broker.crt", "-days", "90", "-sha256", "-extfile", str(extension)], cwd=state)
+    # Certificado propio de los nodos (cliente y servidor) para la distribución Erlang; el de AMQPS no rota.
+    if not (state / "broker-node.crt").exists():
+        run(["openssl", "req", "-newkey", "rsa:2048", "-nodes", "-keyout", "broker-node.key",
+             "-out", "broker-node.csr", "-subj", "/CN=broker"], cwd=state)
+        extension = state / "broker-node.ext"
+        extension.write_text("basicConstraints=CA:FALSE\nkeyUsage=digitalSignature,keyEncipherment\nextendedKeyUsage=serverAuth,clientAuth\nsubjectAltName=DNS:broker,DNS:broker-2,DNS:broker-3\n")
+        run(["openssl", "x509", "-req", "-in", "broker-node.csr", "-CA", "ca.crt", "-CAkey", "ca.key",
+             "-CAcreateserial", "-out", "broker-node.crt", "-days", "90", "-sha256", "-extfile", str(extension)], cwd=state)
     passwords = {role: env["BROKER_" + role.upper().replace("-", "_") + "_PASSWORD"] for role in roles}
     definitions = state / "broker-definitions.json"
     definitions.write_text(json.dumps(topology["definitions"](passwords), indent=2) + "\n")
-    for name in ("broker.crt", "broker.key", "broker-definitions.json"):
+    for name in ("broker.crt", "broker.key", "broker-node.crt", "broker-node.key", "broker-definitions.json"):
         os.chmod(state / name, 0o644)  # Individual read-only bind mounts; host parent is 0700.
     env_file = state / "environment.env"
     values = dict(line.split("=", 1) for line in env_file.read_text().splitlines())

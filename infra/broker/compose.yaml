@@ -8,6 +8,8 @@ services:
     environment:
       RABBITMQ_NODENAME: rabbit@broker
       RABBITMQ_ERLANG_COOKIE: ${BROKER_ERLANG_COOKIE:?Run python3 infra/local/dev.py init}
+      RABBITMQ_SERVER_ADDITIONAL_ERL_ARGS: -proto_dist inet_tls -ssl_dist_optfile /etc/rabbitmq/inter-node-tls.conf
+      RABBITMQ_CTL_ERL_ARGS: -proto_dist inet_tls -ssl_dist_optfile /etc/rabbitmq/inter-node-tls.conf
     labels:
       # Definitions load only at boot; changing the fingerprint recreates this bootstrap node.
       streaming.broker-definitions: ${BROKER_DEFINITIONS_SHA256:-}
@@ -17,6 +19,9 @@ services:
       - ${P1_STATE}/broker-definitions.json:/run/secrets/broker-definitions.json:ro
       - ${P1_STATE}/broker.crt:/run/secrets/broker.crt:ro
       - ${P1_STATE}/broker.key:/run/secrets/broker.key:ro
+      - ./infra/broker/inter-node-tls.conf:/etc/rabbitmq/inter-node-tls.conf:ro
+      - ${P1_STATE}/broker-node.crt:/run/secrets/broker-node.crt:ro
+      - ${P1_STATE}/broker-node.key:/run/secrets/broker-node.key:ro
       - ${P1_STATE}/ca.crt:/run/secrets/ca.crt:ro
     networks:
       broker-cluster: {}
@@ -34,11 +39,16 @@ services:
     environment:
       RABBITMQ_NODENAME: rabbit@broker-2
       RABBITMQ_ERLANG_COOKIE: ${BROKER_ERLANG_COOKIE:?Run python3 infra/local/dev.py init}
+      RABBITMQ_SERVER_ADDITIONAL_ERL_ARGS: -proto_dist inet_tls -ssl_dist_optfile /etc/rabbitmq/inter-node-tls.conf
+      RABBITMQ_CTL_ERL_ARGS: -proto_dist inet_tls -ssl_dist_optfile /etc/rabbitmq/inter-node-tls.conf
     volumes:
       - broker-data-2:/var/lib/rabbitmq
       - ./infra/broker/rabbitmq-cluster.conf:/etc/rabbitmq/rabbitmq.conf:ro
       - ${P1_STATE}/broker.crt:/run/secrets/broker.crt:ro
       - ${P1_STATE}/broker.key:/run/secrets/broker.key:ro
+      - ./infra/broker/inter-node-tls.conf:/etc/rabbitmq/inter-node-tls.conf:ro
+      - ${P1_STATE}/broker-node.crt:/run/secrets/broker-node.crt:ro
+      - ${P1_STATE}/broker-node.key:/run/secrets/broker-node.key:ro
       - ${P1_STATE}/ca.crt:/run/secrets/ca.crt:ro
     networks:
       broker-cluster: {}
@@ -56,11 +66,16 @@ services:
     environment:
       RABBITMQ_NODENAME: rabbit@broker-3
       RABBITMQ_ERLANG_COOKIE: ${BROKER_ERLANG_COOKIE:?Run python3 infra/local/dev.py init}
+      RABBITMQ_SERVER_ADDITIONAL_ERL_ARGS: -proto_dist inet_tls -ssl_dist_optfile /etc/rabbitmq/inter-node-tls.conf
+      RABBITMQ_CTL_ERL_ARGS: -proto_dist inet_tls -ssl_dist_optfile /etc/rabbitmq/inter-node-tls.conf
     volumes:
       - broker-data-3:/var/lib/rabbitmq
       - ./infra/broker/rabbitmq-cluster.conf:/etc/rabbitmq/rabbitmq.conf:ro
       - ${P1_STATE}/broker.crt:/run/secrets/broker.crt:ro
       - ${P1_STATE}/broker.key:/run/secrets/broker.key:ro
+      - ./infra/broker/inter-node-tls.conf:/etc/rabbitmq/inter-node-tls.conf:ro
+      - ${P1_STATE}/broker-node.crt:/run/secrets/broker-node.crt:ro
+      - ${P1_STATE}/broker-node.key:/run/secrets/broker-node.key:ro
       - ${P1_STATE}/ca.crt:/run/secrets/ca.crt:ro
     networks:
       broker-cluster: {}

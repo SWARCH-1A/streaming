@@ -37,6 +37,7 @@ Un atacante conectado a la misma red que Vault tv captura el tráfico entre el n
 | Servicios → PostgreSQL | TLS | `sslmode=verify-full` con `ca.crt` |
 | Chat → Redis | `rediss://` (TLS) | CA privada |
 | Servicios → RabbitMQ | AMQPS (puerto 5671) | Verificación de certificado y de nombre |
+| RabbitMQ → RabbitMQ (nodos del clúster, puerto 25672) | TLS mutuo en la distribución Erlang | `inter-node-tls.conf`: cada nodo presenta `broker-node.crt` y verifica el del otro |
 | VOD y grabador → MinIO | HTTPS | CA privada |
 | Notifications → servidor SMTP | STARTTLS obligatorio | `NOTIFICATIONS_SMTP_REQUIRE_TLS=true` |
 
