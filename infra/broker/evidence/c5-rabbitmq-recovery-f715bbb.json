@@ -1,0 +1,73 @@
+{
+  "test": "rabbitmq-three-node-leader-recovery",
+  "created_at_utc": "2026-12-14T11:06:53.945763Z",
+  "topology": {
+    "members": 3,
+    "internal_network": true,
+    "individual_data_volumes": true,
+    "physical_hosts": 1,
+    "failure_scope": "logical container/node",
+    "events": "synthetic WAF fixtures through the real Audit consumer"
+  },
+  "initial": {
+    "members": [
+      "rabbit@broker",
+      "rabbit@broker-2",
+      "rabbit@broker-3"
+    ],
+    "queue": "audit.waf",
+    "type": "quorum",
+    "leader": "rabbit@broker",
+    "replicas": 3
+  },
+  "failure": {
+    "node": "rabbit@broker",
+    "remaining_members": [
+      "rabbit@broker-2",
+      "rabbit@broker-3"
+    ],
+    "new_leader": "rabbit@broker-3",
+    "all_during_events_confirmed_and_audited_ms": 9337.4,
+    "within_30s": true
+  },
+  "recovery": {
+    "members": [
+      "rabbit@broker",
+      "rabbit@broker-2",
+      "rabbit@broker-3"
+    ],
+    "queue_replicas": 3,
+    "ready": 0,
+    "unacknowledged": 0
+  },
+  "events": {
+    "confirmed": 15,
+    "audited": 15,
+    "missing": [],
+    "duplicate_rows": 0,
+    "ids": [
+      "2016f989-65c9-48ef-9144-25df6d9ed310",
+      "336e9c57-2ac0-4d7a-bf20-88f559a3a809",
+      "393e34da-eb8d-46db-af93-54c50bb4159a",
+      "40576154-88e5-4ac8-a8de-8338b22c2f82",
+      "597e3902-ffc1-492c-b7c7-c1871b7d6088",
+      "80ab1471-9d01-408d-bf8b-bbcdb7c7afd6",
+      "923abbd1-41d8-44ad-9908-ec1d2a74b08e",
+      "9d7efd4d-ba45-4bc0-a2ea-154c22583f18",
+      "a08b45a8-87ba-44db-8695-25834f6124b9",
+      "a0e2de34-9616-4bb2-854c-15f6bf7399a6",
+      "a863f341-081b-4cee-b397-8c0135bcf493",
+      "a91004e3-2fe8-4280-9f77-3f333c1476a4",
+      "b3e13dd5-68e1-48a9-915b-d3603e069dd6",
+      "c1df2ff9-24c3-4c31-bea7-e5394dc912e9",
+      "eb1b9d29-b541-48a9-bd9e-c452f6434714"
+    ],
+    "by_phase": {
+      "before": 5,
+      "during": 5,
+      "after": 5
+    },
+    "retry_same_id_confirmed": true
+  },
+  "result": "PASS"
+}

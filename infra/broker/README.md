@@ -146,7 +146,14 @@ Auditoría en ≤30 s. Solo ensaya caída de nodo lógico en un anfitrión; no r
 fallo físico multi-zona ni una conciliación con eventos reales aportados por C6.
 El resultado ejecutado está en `evidence/c5-rabbitmq-recovery.json`: 15/15 IDs confirmados
 conciliados sin duplicados, 13.920 ms para confirmar y auditar la serie durante la caída, y tres
-réplicas restauradas con las colas drenadas.
+réplicas restauradas con las colas drenadas. Se tomó antes del cifrado entre nodos (`370ab07`).
+
+Repetición en `f715bbb`, con el cifrado entre nodos, el 14-dic-2026 en WSL con Docker Desktop:
+`evidence/c5-rabbitmq-recovery-f715bbb.json`. 15/15 IDs conciliados sin duplicados, 9.337 ms
+para la serie durante la caída, nuevo líder `rabbit@broker-3` y retorno a tres réplicas con las
+colas drenadas. Una corrida anterior en el mismo commit abortó: tras la caída, el consumidor de
+Auditoría registró dos reconexiones y la serie no llegó a Auditoría dentro de los 25 s de espera
+de la prueba. No se reprodujo en la repetición; queda como riesgo de reconexión por observar.
 
 El registro neutral conserva once tipos/dieciocho suscripciones con schemas ejecutables.
 El contrato de recuperación permite publicar desde Cuentas a `notifications.recovery.email`;
