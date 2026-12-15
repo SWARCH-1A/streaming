@@ -1,0 +1,93 @@
+# Static two-origin counterpart of ADR-037 for the EC2/Swarm network profile.
+# Both origins and Recorder share one host and native-recording volume.
+services:
+  live:
+    environment:
+      STREAMING_RTMP_INGEST_BASE_URL: rtmps://${CLOUD_MEDIA_HOST:?Run cloud state prepare}:${P1_RTMPS_PORT:-11938}/live
+      STREAMING_MEDIAMTX_NODE_ID: media-origin-0
+      STREAMING_MEDIA_ORIGINS: ${STREAMING_MEDIA_ORIGINS:?Run cloud state prepare}
+      STREAMING_MEDIA_ORIGIN_OPERATOR_TOKEN: ${STREAMING_MEDIA_ORIGIN_OPERATOR_TOKEN:?Run cloud state prepare}
+      STREAMING_MAX_LIVE_SESSIONS: ${CLOUD_MAX_LIVE_SESSIONS:-10}
+  media-server:
+    labels:
+      streaming.public-media-certificate: ${CLOUD_MEDIA_CERT_SHA256:-}
+    ports: !reset []
+    environment:
+      MTX_AUTHHTTPADDRESS: ${MEDIA_ORIGIN_0_AUTH_URL:?Run cloud state prepare}
+      MTX_RTMPSERVERCERT: /run/secrets/media-public.crt
+      MTX_RTMPSERVERKEY: /run/secrets/media-public.key
+    volumes:
+      - ${P1_STATE}/media-public.crt:/run/secrets/media-public.crt:ro
+      - ${P1_STATE}/media-public.key:/run/secrets/media-public.key:ro
+  media-origin-1:
+    image: streaming-local-mediamtx
+    labels:
+      streaming.public-media-certificate: ${CLOUD_MEDIA_CERT_SHA256:-}
+    networks:
+      media: {}
+    environment:
+      MEDIA_NATIVE_RECORDING: "true"
+      MTX_PATHDEFAULTS_RECORD: "true"
+      MTX_PATHDEFAULTS_RECORDFORMAT: mpegts
+      MTX_PATHDEFAULTS_RECORDPARTDURATION: 200ms
+      MTX_PATHDEFAULTS_RECORDSEGMENTDURATION: 2s
+      MTX_PATHDEFAULTS_RECORDDELETEAFTER: 0s
+      MTX_AUTHHTTPADDRESS: ${MEDIA_ORIGIN_1_AUTH_URL:?Run cloud state prepare}
+      MTX_AUTHHTTPFINGERPRINT: ${STREAMING_CERT_FINGERPRINT:?Run init}
+      MTX_HLSCDNSECRET: ${MEDIA_HLS_SECRET:?Run init}
+      MTX_APIENCRYPTION: "true"
+      MTX_APISERVERCERT: /run/secrets/media-origin-1.crt
+      MTX_APISERVERKEY: /run/secrets/media-origin-1.key
+      MTX_HLSENCRYPTION: "true"
+      MTX_HLSVARIANT: fmp4
+      MTX_HLSSERVERCERT: /run/secrets/media-origin-1.crt
+      MTX_HLSSERVERKEY: /run/secrets/media-origin-1.key
+      MTX_RTMPENCRYPTION: strict
+      MTX_RTMPSERVERCERT: /run/secrets/media-public.crt
+      MTX_RTMPSERVERKEY: /run/secrets/media-public.key
+    volumes:
+      - ./services/streaming/media-adapter/mediamtx.yml:/mediamtx.yml:ro
+      - media-native-recordings:/data/native
+      - ${P1_STATE}/media-origin-1.crt:/run/secrets/media-origin-1.crt:ro
+      - ${P1_STATE}/media-origin-1.key:/run/secrets/media-origin-1.key:ro
+      - ${P1_STATE}/media-public.crt:/run/secrets/media-public.crt:ro
+      - ${P1_STATE}/media-public.key:/run/secrets/media-public.key:ro
+    read_only: true
+    tmpfs: ["/tmp:rw,noexec,nosuid,size=64m"]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    restart: unless-stopped
+  media-ingress:
+    image: haproxy:3.2-alpine@sha256:eafff59d618230cbbfac285637a1d4e8320b44f36d5fafde41926e86b2bb126e
+    networks:
+      media: {}
+    ports:
+      - "0.0.0.0:${P1_RTMPS_PORT:-11938}:1936"
+    volumes:
+      - ./infra/cloud/media-haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    healthcheck:
+      test: ["CMD-SHELL", "nc -z 127.0.0.1 1936"]
+      interval: 2s
+      timeout: 2s
+      retries: 30
+    restart: unless-stopped
+  media-router:
+    image: python:3.12-alpine
+    # The control socket binds only to loopback in this shared network namespace.
+    network_mode: service:media-ingress
+    user: "10001:10001"
+    entrypoint: ["python3", "/opt/media-router.py"]
+    environment:
+      MEDIA_ORIGIN_OPERATOR_TOKEN: ${STREAMING_MEDIA_ORIGIN_OPERATOR_TOKEN:?Run cloud state prepare}
+    volumes:
+      - ./infra/cloud/media_router.py:/opt/media-router.py:ro
+      - ${P1_STATE}/ca.crt:/run/secrets/ca.crt:ro
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    restart: unless-stopped

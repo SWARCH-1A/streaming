@@ -414,7 +414,7 @@ Tácticas aplicadas:
 
 ### Pruebas de Rendimiento
 
-Se registraron 180 mediciones en 21 escenarios. Se estimaron rodillas en Web SSR y en el canal con arranque gradual. Las cuotas del firewall de aplicación web (WAF) marcaron varios umbrales HTTP.
+El artefacto P3 anunció 180 mediciones en 21 escenarios; su desglose verificable contiene 174 mediciones en 20 escenarios ([inventario](docs/p4/inventario-p3.csv)). Se conserva esta diferencia de trazabilidad. Se estimaron rodillas en Web SSR y en el canal con arranque gradual; las cuotas del WAF marcaron varios umbrales HTTP.
 
 #### Resultados por escenario
 

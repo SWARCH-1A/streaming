@@ -43,6 +43,7 @@ y cuáles fueron sustituidos. Las fechas conservan el momento de cada decisión.
 | [ADR-036](ADR-036-descubrimiento-gateway-consul.md) | Propuesta para revisión de B4 | Consul registra los Gateways; ambos SSR leen las instancias saludables con TLS, ACL y una vigencia acotada. |
 | [ADR-037](ADR-037-origenes-mediamtx.md) | Perfil optativo de C5 | Reserva y afinidad de ingesta por origen MediaMTX, con escalado y drenaje por cupos. |
 | [ADR-038](ADR-038-circuit-breaker-vod-explorar.md) | Propuesta para revisión de C6 | Circuit Breaker por réplica del Gateway en la lectura de VOD de Explorar: 5 fallos, 15 s abierto y una sola sonda. |
+| [ADR-039](ADR-039-despliegue-nube-ec2.md) | Aceptada para ensayo AWS | Ocho EC2, generador separado, imágenes ECR por digest, overlay por propiedad, pool Media compartiendo captura y arranque con parada programada. |
 | [ADR-040](ADR-040-entrada-por-cliente.md) | Propuesta para revisión (integración local) | Entrada por cliente: un WAF con un listener por cliente (3445 navegador, 3446 móvil), un reverse proxy Caddy por cliente hacia los Gateways y `playbackUrl` relativa al origen de entrada. |
 
 Chat conserva Go; ADR-010 describe su perfil efímero P1 y ADR-024 su almacenamiento P2 (Redis + PostgreSQL); las herramientas pendientes de operación y despliegue se registran conforme
