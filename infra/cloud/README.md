@@ -23,6 +23,10 @@ captura con Recorder: se balancean procesos, sin tolerancia a la caída de ese h
 
 ## Mañana: arrancar y comprobar
 
+El [manual de operación AWS](../../docs/p4/operacion-aws.md) prepara el acceso
+individual y las pruebas de tráfico. El [guion de la demo](../../docs/p4/guion-demo-aws.md)
+recoge la secuencia para la sustentación.
+
 Desde la raíz del mismo checkout y equipo del operador, con AWS configurado:
 
 ```sh

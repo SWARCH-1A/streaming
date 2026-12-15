@@ -1,5 +1,8 @@
 # Entorno local con Docker
 
+El [manual de pruebas locales de P4](../../docs/p4/operacion-local.md) reúne
+el arranque, las peticiones con trazas y los ensayos de caída y recuperación.
+
 El perfil P4 usa dos Gateways privados por defecto. Para medir una sola réplica, ejecutar
 `python3 infra/local/dev.py up --gateway-replicas 1`. La [guía de A1 y A2](../../labs/p4-a1/README.md)
 recoge el selector, las comprobaciones de seguridad y el protocolo k6.

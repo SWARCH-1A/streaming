@@ -74,6 +74,10 @@ TERRAFORM = shutil.which("terraform") or str(HERE / ".state/bin/terraform")
 
 
 def terraform_output(name):
+    # A checkout without the Terraform state reads the inventory rebuilt by recover_operator.py.
+    recovered = HERE / ".state/outputs.json"
+    if not (HERE / "terraform/terraform.tfstate").is_file() and recovered.is_file():
+        return json.loads(recovered.read_text())[name]
     env = os.environ.copy()
     if (HERE / ".state/terraform-data").is_dir():
         env.setdefault("TF_DATA_DIR", str(HERE / ".state/terraform-data"))
@@ -162,7 +166,8 @@ class Nodes:
         target = "ubuntu@" + self.inventory[node]["public_ip"]
         identity=self.inventory[node].get('id',node+'-'+self.inventory[node]['public_ip'])
         options=['-o','HostKeyAlias='+self.aliases.get(node,'vault-'+identity),
-                 '-o',f'ControlPath={self.control}-{identity}-%C']
+                 # %C already hashes host, port and user; adding the ID overflows macOS's 104-byte socket path.
+                 '-o',f'ControlPath={self.control}-%C']
         try:
             result = subprocess.run([*self.base, *options, target, command], input=stdin, capture_output=True,
                                     timeout=timeout, text=stdin is None or isinstance(stdin, str))
@@ -431,7 +436,16 @@ def anchor_networks(n: Nodes, model: dict):
             wanted |= set((model["services"].get(svc, {}).get("networks") or {}).keys())
         names = {model["networks"][key]["name"] for key in wanted}
         present = set(n.ssh(node, "docker ps -a --filter label=vault.anchor --format '{{.Names}}'").split())
+        running = set(n.ssh(node, "docker ps --filter label=vault.anchor --format '{{.Names}}'").split())
         for name in sorted(names):
+            if f"anchor-{name}" in present and f"anchor-{name}" not in running:
+                # After an EC2 stop/start the anchor's restart policy fires before the node rejoins the
+                # overlay, so it stays exited and the network is missing for the services on this node.
+                n.ssh(node, f"docker start anchor-{name} >/dev/null 2>&1 || docker rm -f anchor-{name}",
+                      timeout=120, label=f"restart anchor {name}")
+                if f"anchor-{name}" in set(n.ssh(node, "docker ps --filter label=vault.anchor --format '{{.Names}}'").split()):
+                    continue
+                present.discard(f"anchor-{name}")
             if f"anchor-{name}" not in present:
                 n.ssh(node, f"docker run -d --name anchor-{name} --label vault.anchor=1 --restart unless-stopped "
                             f"--network {name} --network-alias anchor-{node}-{name} busybox:1.37 sleep infinity",
