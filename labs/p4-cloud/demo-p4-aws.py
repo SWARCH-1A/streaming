@@ -31,6 +31,18 @@ class PublicClient:
     def __init__(self, nodes):
         self.origin = "https://" + nodes.inventory["edge"]["public_host"] + ":3445"
         context = ssl.create_default_context()
+        # The public entry uses Let's Encrypt. Python from python.org on macOS ships without
+        # system roots, so add certifi's bundle when it is installed.
+        try:
+            import certifi
+            context.load_verify_locations(cafile=certifi.where())
+        except ImportError:
+            if not context.get_ca_certs() and sys.platform == "darwin":
+                roots = subprocess.run(["security", "find-certificate", "-a", "-p",
+                                        "/System/Library/Keychains/SystemRootCertificates.keychain"],
+                                       capture_output=True, text=True, check=False).stdout
+                if roots:
+                    context.load_verify_locations(cadata=roots)
         ca = STATE / "ca.crt"
         if ca.is_file():
             context.load_verify_locations(cafile=str(ca))
