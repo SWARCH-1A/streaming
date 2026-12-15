@@ -1,0 +1,23 @@
+{
+  "vod_id": "vod_7372e78ac62eb5c880b2cb179e6362d0",
+  "generations": [
+    {
+      "source_generation": 1,
+      "asset_url": "https://3.137.126.88:3445/vod-media/vod_7372e78ac62eb5c880b2cb179e6362d0/rend_source/1/0.ts",
+      "media_ms": 1688.0,
+      "decoded_frames": 5,
+      "exit_code": 0,
+      "tls_verified": true
+    },
+    {
+      "source_generation": 2,
+      "asset_url": "https://3.137.126.88:3445/vod-media/vod_7372e78ac62eb5c880b2cb179e6362d0/rend_source/2/0.ts",
+      "media_ms": 67913,
+      "decoded_frames": 5,
+      "exit_code": 0,
+      "tls_verified": true
+    }
+  ],
+  "checked_utc": "2026-12-15T00:21:09.042642+00:00",
+  "scope": "Decode confirmed segments from both source generations; timeline checked separately"
+}

@@ -1,0 +1,88 @@
+# Multi-node P4 cloud profile (infra/cloud/README.md).
+# Every Compose network becomes an external, attachable Swarm overlay with the same internal flag and
+# addressing, created by infra/cloud/deploy.py (stage networks) before any service starts. Service names, TLS identities
+# and the P3 segmentation therefore stay as in the single-host profile while services run on several EC2 nodes.
+networks:
+  default: !override
+    name: vault_default
+    external: true
+  gateway-ingress: !override
+    name: vault_gateway-ingress
+    external: true
+  presentation: !override
+    name: vault_presentation
+    external: true
+  core-data: !override
+    name: vault_core-data
+    external: true
+  catalog-cache-data: !override
+    name: vault_catalog-cache-data
+    external: true
+  chat-cache: !override
+    name: vault_chat-cache
+    external: true
+  chat-data: !override
+    name: vault_chat-data
+    external: true
+  streaming-data: !override
+    name: vault_streaming-data
+    external: true
+  notifications-data: !override
+    name: vault_notifications-data
+    external: true
+  vod-data: !override
+    name: vault_vod-data
+    external: true
+  vod-storage: !override
+    name: vault_vod-storage
+    external: true
+  media: !override
+    name: vault_media
+    external: true
+  smtp: !override
+    name: vault_smtp
+    external: true
+  edge: !override
+    name: vault_edge
+    external: true
+  broker-cluster: !override
+    name: vault_broker-cluster
+    external: true
+  messaging: !override
+    name: vault_messaging
+    external: true
+  audit-messaging: !override
+    name: vault_audit-messaging
+    external: true
+  waf-messaging: !override
+    name: vault_waf-messaging
+    external: true
+  audit-data: !override
+    name: vault_audit-data
+    external: true
+  audit-query: !override
+    name: vault_audit-query
+    external: true
+  discovery: !override
+    name: vault_discovery
+    external: true
+
+services:
+  waf:
+    labels:
+      streaming.public-certificate: ${CLOUD_PUBLIC_CERT_SHA256:-}
+    # Public entry certificate (for example Let's Encrypt for the sslip.io name of the Elastic IP). The WAF
+    # still verifies Caddy with the project CA, so the internal TLS chain of P3 does not change.
+    environment:
+      SSL_CERT_FILE: /run/secrets/public.crt
+      SSL_CERT_KEY_FILE: /run/secrets/public.key
+    volumes:
+      - ${P1_STATE}/public.crt:/run/secrets/public.crt:ro
+      - ${P1_STATE}/public.key:/run/secrets/public.key:ro
+  media-server:
+    # OBS publishes from outside the VPC; the security group limits who reaches the port.
+    ports: !override
+      - "0.0.0.0:${P1_RTMPS_PORT:-11938}:1936"
+  live:
+    environment:
+      STREAMING_RTMP_INGEST_BASE_URL: rtmps://${CLOUD_MEDIA_HOST:?Run infra/cloud/deploy.py}:${P1_RTMPS_PORT:-11938}/live

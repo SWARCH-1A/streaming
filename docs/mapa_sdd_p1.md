@@ -34,7 +34,11 @@ sus invariantes de registro transaccional, identidad opaca, propiedad y aislamie
 La retención efímera de Chat, SPA y eventos HTTPS punto a punto son perfiles P1; para P2 rigen
 las SPEC actuales, SSR y broker con consumidores independientes.
 
-Integración mantiene infra/local/dev.py e infra/p1/manage.py. El arranque local incluye RabbitMQ
+Integración mantiene infra/local/dev.py, infra/p1/manage.py y el
+[perfil AWS de P4](../infra/cloud/README.md) (Terraform, redes, certificados, imágenes
+y encendido/parada; ADR-039). El [arnés de rendimiento cloud](../labs/p4-cloud/README.md)
+genera tráfico desde AWS y conserva la propiedad de datos de los servicios.
+El arranque local incluye RabbitMQ
 por defecto junto con VOD, PostgreSQL privado, MinIO, buffer Media y agregación Gateway. Cuentas publica la solicitud de recuperación y
 ofrece claim/result privados; Notificaciones incorpora el consumidor, PostgreSQL y SMTP con
 Mailpit local según ADR-020. Los fixtures P1

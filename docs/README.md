@@ -26,6 +26,15 @@ La [segmentación P3](p3/segmentacion-red.md) define el escenario de movimiento 
 la matriz de redes y su vista de despliegue. [ADR-030](adr/ADR-030-segmentacion-red.md)
 registra la decisión; [pruebas](../tests/integration/network-segmentation/README.md).
 
+## Perfil cloud y rendimiento P4
+
+La [metodología de rendimiento](p4/README.md) explica las curvas de carga, las
+ventanas y la distinción entre rodilla, cuota y saturación del generador.
+El [manual AWS](../infra/cloud/README.md) describe el arranque/parada para la demo,
+Terraform, certificados públicos, ECR y el balanceo Media. La
+[estimación de costos](p4/costos.md) conserva tarifas y alcance del presupuesto.
+Este perfil de ensayo no cambia las responsabilidades de negocio.
+
 ## Documentación de P1
 
 Las [SPEC P1](spec-p1/README.md), los [recorridos P1](matriz_recorridos_p1.md), la

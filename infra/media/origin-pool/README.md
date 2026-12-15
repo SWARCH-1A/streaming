@@ -1,5 +1,11 @@
 # Orígenes MediaMTX en Kubernetes
 
+Para EC2/Swarm existe además un [perfil estático de dos orígenes](../../cloud/README.md),
+sin dependencia de Kubernetes. Conserva el control de sesión y los callbacks de
+este perfil. Sus orígenes comparten anfitrión con Recorder para mantener el
+volumen de captura. Su validación se informa por separado y no acredita el
+autoescalado de este manifiesto.
+
 OBS usa una sola URL, por ejemplo `rtmps://ingest.example.test:1936/live`, y la clave que
 muestra el Estudio. HAProxy distribuye conexiones nuevas a los orígenes disponibles
 según el número de conexiones en curso. TLS termina en MediaMTX. Live admite la

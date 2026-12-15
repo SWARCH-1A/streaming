@@ -41,6 +41,21 @@ Para el prototipo 2 el objetivo es que la plataforma funcione más allá del mom
 
 En este prototipo no incluimos pagos, suscripciones de pago ni contenido premium. La aplicación móvil no permite transmitir desde la cámara del teléfono. Los subtítulos se cargan como archivos WebVTT. No hay transcripción automática ni subtítulos en vivo. Las watch parties no sincronizan la reproducción entre dispositivos. El envío de notificaciones push al teléfono quedó pendiente. Los avisos funcionan por bandeja y correo.
 
+## Prototipo 4 · AWS y rendimiento
+
+El perfil de entrega usa ocho EC2: siete nodos de aplicación y un generador AWS
+separado. Conserva un WAF y dos reverse proxies, uno para Web y otro para móvil;
+dos Gateways y dos orígenes MediaMTX con captura compartida.
+
+- [Resultados medidos, gráficas y CSV](docs/p4/resultados.md).
+- [Arranque y parada de la demo, Terraform y ECR](infra/cloud/README.md).
+- [Metodología y alcance de la campaña abreviada](docs/p4/README.md).
+- [Costo del entorno](docs/p4/costos.md).
+
+Las curvas distinguen la última carga con 0 % de errores, el primer nivel con
+errores y el aumento de latencia. Los datos de P3 siguientes se conservan como
+referencia histórica; no se presentan como mediciones del hardware AWS.
+
 ## Estructuras Arquitectónicas
 
 ### Vista de componentes y conectores
@@ -414,7 +429,7 @@ Tácticas aplicadas:
 
 ### Pruebas de Rendimiento
 
-Se registraron 180 mediciones en 21 escenarios. Se estimaron rodillas en Web SSR y en el canal con arranque gradual. Las cuotas del firewall de aplicación web (WAF) marcaron varios umbrales HTTP.
+El artefacto P3 anunció 180 mediciones en 21 escenarios; su desglose verificable contiene 174 mediciones en 20 escenarios ([inventario](docs/p4/inventario-p3.csv)). Se conserva esta diferencia de trazabilidad. Se estimaron rodillas en Web SSR y en el canal con arranque gradual; las cuotas del WAF marcaron varios umbrales HTTP.
 
 #### Resultados por escenario
 

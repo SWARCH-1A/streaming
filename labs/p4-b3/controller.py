@@ -77,20 +77,27 @@ class Project:
 
     def tls_probe(self, role, path, timeout=2.0):
         service = SERVICES[role]
-        # Core shares the API bridge and already has OpenSSL and the public CA mounted.
-        # The probe sends no credentials and never exports a private port.
-        request = f"GET {path} HTTP/1.0\r\nHost: {service}\r\nConnection: close\r\n\r\n"
-        command = [*self.command, "exec", "-T", "core", "openssl", "s_client",
-                   "-connect", f"{service}:3443", "-servername", service,
-                   "-verify_hostname", service, "-CAfile", "/run/secrets/ca.crt",
-                   "-verify_return_error", "-quiet"]
+        # SSR's private listener is on presentation, which Core cannot reach.
+        # Use Node from the target container to probe its HTTPS listener by name.
+        probe = r"""
+const https = require('node:https');
+const { readFileSync } = require('node:fs');
+const [service, path] = process.argv.slice(1);
+const ca = readFileSync('/run/secrets/ca.crt');
+https.get({ hostname: service, port: 3443, path, ca }, (response) => {
+  process.stdout.write(`${response.statusCode}\n`);
+  response.on('error', () => { process.exitCode = 1; });
+  response.pipe(process.stdout);
+}).on('error', () => { process.exitCode = 1; });
+"""
+        command = [*self.command, "--profile", "cold-spare", "exec", "-T", service,
+                   "node", "-e", probe, service, path]
         try:
-            result = subprocess.run(command, input=request.encode(), capture_output=True, timeout=timeout)
+            result = subprocess.run(command, capture_output=True, timeout=timeout)
         except subprocess.TimeoutExpired:
             return 0, b""
-        head, _, body = result.stdout.partition(b"\r\n\r\n")
-        first = head.split(b"\r\n", 1)[0].split()
-        return (int(first[1]), body) if len(first) > 1 and first[0].startswith(b"HTTP/") else (0, b"")
+        status, _, body = result.stdout.partition(b"\n")
+        return (int(status), body) if result.returncode == 0 and status.isdigit() else (0, b"")
 
     def ready(self, role):
         return self.tls_probe(role, "/readyz", timeout=1.5)[0] == 204

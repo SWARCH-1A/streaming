@@ -1,0 +1,41 @@
+{
+  "sha256": "f7646843f734d02023ba279be484620fadd29d2e5fe55e4d1e81739831fcfa73",
+  "reason": "Initial client fetched earlier playlist entries after starting at live edge; these HLS points are excluded and the complete transport curve is repeated.",
+  "points": [
+    {
+      "viewers": 15,
+      "seconds": 120,
+      "errors": 3,
+      "stalls": 0,
+      "mbps": 34.961217600000005
+    },
+    {
+      "viewers": 1,
+      "seconds": 120,
+      "errors": 0,
+      "stalls": 0,
+      "mbps": 2.3873131333333335
+    },
+    {
+      "viewers": 5,
+      "seconds": 120,
+      "errors": 3,
+      "stalls": 0,
+      "mbps": 11.755832066666667
+    },
+    {
+      "viewers": 100,
+      "seconds": 120,
+      "errors": 12639,
+      "stalls": 475,
+      "mbps": 15.717183533333333
+    },
+    {
+      "viewers": 50,
+      "seconds": 120,
+      "errors": 3489,
+      "stalls": 3,
+      "mbps": 65.75697833333334
+    }
+  ]
+}

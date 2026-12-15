@@ -96,6 +96,19 @@ El dominio usa HTTPS. Local conserva autenticación y aislamiento con un arranqu
 el perfil completo se ejecuta con `python3 infra/local/dev.py init/build/up/status`. Se documenta qué
 servicios requieren credenciales/provisión externa y qué pruebas se realizaron con S3 local.
 
+El [perfil AWS P4](../../infra/cloud/README.md), definido en
+[ADR-039](../adr/ADR-039-despliegue-nube-ec2.md), conserva esas fronteras en ocho EC2:
+siete anfitriones de aplicación y un generador separado. Terraform limita el perfil
+a 16 vCPU y ocho nodos. Swarm proporciona redes overlay attachable; Compose conserva
+la ubicación explícita y las identidades TLS por servicio. La aplicación se descarga
+desde ECR por digest de un SHA fijo. Solo las entradas WAF/RTMPS tienen puertos públicos.
+Las IP elásticas usan certificados públicos de corta duración; la CA privada interna
+permanece en el coordinador. `power.py start` recupera servicios sobre discos conservados
+y rearma una parada a las seis horas. Esto no equivale a restaurar discos perdidos.
+Los dos orígenes Media y Recorder comparten el anfitrión/volumen de captura; el balanceo
+de procesos no tolera la caída de ese anfitrión. Las mediciones y limitaciones se
+documentan en [P4 cloud](../p4/README.md), sin cerrar los criterios transversales pendientes.
+
 La entrada HTTPS la publica el WAF (ModSecurity v3 + OWASP CRS en modo bloqueo, ADR-031), que la
 reenvía cifrada a un reverse proxy Caddy; los proxies no publican puertos. Hay una entrada por tipo de
 cliente ([ADR-040](../adr/ADR-040-entrada-por-cliente.md)): el WAF escucha en el puerto del navegador

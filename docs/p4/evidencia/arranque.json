@@ -1,0 +1,20 @@
+{
+  "started_utc": "2026-12-15T01:01:50.820356+00:00",
+  "stopped_utc": "2026-12-15T01:02:30.188942+00:00",
+  "finished_utc": "2026-12-15T01:05:24.441326+00:00",
+  "elapsed_s": 213.62094808999973,
+  "nodes": 8,
+  "login_preserved": true,
+  "catalog_preserved": true,
+  "vod_metadata_preserved": true,
+  "timeline_preserved": true,
+  "vod_assets_readable": true,
+  "vod_asset_sizes": [
+    130472
+  ],
+  "entry_ips_preserved": true,
+  "web_tls_verified": true,
+  "mobile_tls_verified": true,
+  "state": "running",
+  "automatic_stop": "six hours after start readiness; use power.py stop to stop earlier"
+}

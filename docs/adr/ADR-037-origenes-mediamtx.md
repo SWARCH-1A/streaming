@@ -1,6 +1,6 @@
 # ADR-037 · Balanceo y escalado de orígenes MediaMTX
 
-**Estado** · Implementado como perfil optativo para evaluación en C5.
+**Estado** · Perfil Kubernetes optativo existente; integración estática EC2/Swarm en validación.
 
 ## Contexto
 
@@ -33,6 +33,22 @@ HAProxy con un controlador en el mismo pod. El reinicio de ese pod requiere
 reconexión de los emisores. La disponibilidad de entrada se mide con el clúster
 elegido.
 
+El perfil EC2 de [ADR-039](ADR-039-despliegue-nube-ec2.md) usa dos orígenes fijos con
+la misma admisión y afinidad por generación. `compose.media-pool.yaml` publica
+únicamente HAProxy; los listeners RTMPS de ambos MediaMTX permanecen privados.
+Un controlador consulta por HTTPS la salud y la aceptación autoritativas de Live y
+aplica `ready`/`drain` al balanceador. Si no puede verificar la salud, deja de
+asignar conexiones nuevas y conserva las existentes. El socket administrativo
+escucha solo en loopback, dentro del espacio de red compartido por el controlador
+y HAProxy. Los callbacks usan un HMAC diferente por origen.
+
+En EC2 los dos orígenes y Media Recorder comparten anfitrión y volumen de captura.
+Esto permite balancear procesos y conservar grabaciones entre generaciones;
+no acredita tolerancia a la caída de ese anfitrión ni autoescalado Kubernetes.
+Separarlos en anfitriones requiere antes almacenamiento compartido durable, como
+el PVC ReadWriteMany exigido por el perfil Kubernetes. El cupo de ensayo EC2 es
+de diez sesiones, cinco por origen; el perfil ordinario conserva cinco.
+
 Una reserva manual por emisión obligaría a modificar el destino en OBS cuando
 cambiara la asignación. Un reparto TCP sin estado de sesión tampoco bastaría por sí
 solo, porque HLS y los callbacks deben seguir el origen de la generación vigente.
@@ -51,3 +67,8 @@ Las pruebas del controlador cubren aumento, espera de arranque, drenaje y cancel
 ante demanda nueva. Queda pendiente aplicar el manifiesto en la nube y medir la
 admisión con el bitrate previsto. La configuración y el ensayo están en la
 [guía de orígenes](../../infra/media/origin-pool/README.md).
+
+La integración EC2 debe acreditar seis publicaciones por una URL, HLS por sesión,
+drenaje y reconexión con el mismo `sessionId`, y VOD reproducible con segmentos de
+ambas generaciones. Las comprobaciones de configuración y del controlador no
+sustituyen esa aceptación audiovisual ni una medición de capacidad.

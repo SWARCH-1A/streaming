@@ -1,0 +1,7 @@
+{
+  "name": "vault-tv-p3-video-tests",
+  "private": true,
+  "type": "module",
+  "engines": {"node": ">=20"},
+  "dependencies": {"playwright": "1.63.0", "hls.js": "1.7.3"}
+}
