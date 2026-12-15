@@ -1,12 +1,13 @@
 """Real RTMPS publishers and origin/drain evidence for the static cloud media pool."""
 import json
+import http.cookiejar
 from pathlib import Path
 import re
 import sys
 import time
 import uuid
 from urllib.parse import urljoin
-from urllib.request import HTTPSHandler, ProxyHandler, build_opener
+from urllib.request import HTTPSHandler, HTTPCookieProcessor, ProxyHandler, build_opener
 import ssl
 
 from fixture import PRIVATE, prepare as prepare_fixture, save as save_fixture
@@ -93,7 +94,7 @@ finally:
 
 def prepare(n, fixture):
     folder = WORK + "/publishers"
-    n.ssh(GEN, "sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null", timeout=300,
+    n.ssh(GEN, "command -v ffmpeg >/dev/null || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null)", timeout=300,
           label="publisher dependencies")
     n.ssh(GEN, f"install -d -m 700 {folder}")
     n.ssh(GEN,f'cat > {folder}/streams.json && chmod 600 {folder}/streams.json',
@@ -131,7 +132,7 @@ def playable(fixture, timeout=90,indices=None):
 
 
 def hls_assets(base, path):
-    opener = build_opener(ProxyHandler({}), HTTPSHandler(context=ssl.create_default_context()))
+    opener = build_opener(ProxyHandler({}),HTTPCookieProcessor(http.cookiejar.CookieJar()),HTTPSHandler(context=ssl.create_default_context()))
     visited, assets = set(), []
     def walk(url, depth=0):
         if depth > 4 or url in visited:
@@ -175,25 +176,41 @@ def wait_vod(fixture, out, timeout=300,n=None):
     save(out/'media-vod.json',dict(vod=vod,timeline=timeline,source_generations=generations,assets=assets,
                                   checked_utc=utc()))
     if n is not None:
+        op=build_opener(ProxyHandler({}),HTTPCookieProcessor(http.cookiejar.CookieJar()),HTTPSHandler(context=ssl.create_default_context()))
+        master=urljoin(fixture['baseUrl'],vod['playbackPath'])
+        with op.open(master,timeout=10) as response:playlist=response.read().decode()
+        playlist_url=master
+        if '#EXT-X-STREAM-INF' in playlist:
+            playlist_url=urljoin(master,next(x for x in playlist.splitlines() if x and not x.startswith('#')))
+            with op.open(playlist_url,timeout=10) as response:playlist=response.read().decode()
+        segment_paths=[urljoin(playlist_url,x) for x in playlist.splitlines() if x and not x.startswith('#')]
         locations=[]
         for generation in generations:
             interval=next(x for x in timeline['intervals'] if x['sourceGeneration']==generation)
-            locations.append(dict(source_generation=generation,
+            asset=next((x for x in segment_paths if x.split('/')[-2]==str(generation)),None)
+            assert asset,'A confirmed media asset must exist for each source generation'
+            locations.append(dict(source_generation=generation,asset_url=asset,
                  media_ms=interval['mediaStartMs']+min(500,interval['durationMs']/2)))
-        code=f"""import json,re,subprocess
+        code=f"""import http.cookiejar,json,re,ssl,subprocess,urllib.request
 rows=[]
 for point in {locations!r}:
- result=subprocess.run(['ffmpeg','-hide_banner','-loglevel','error','-ss',str(point['media_ms']/1000),
+ jar=http.cookiejar.CookieJar()
+ op=urllib.request.build_opener(urllib.request.ProxyHandler({{}}),urllib.request.HTTPCookieProcessor(jar),urllib.request.HTTPSHandler(context=ssl.create_default_context()))
+ with op.open({fixture['baseUrl'] + vod['playbackPath']!r},timeout=10) as response:response.read()
+ cookie='; '.join(c.name+'='+c.value for c in jar)
+ result=subprocess.run(['ffmpeg','-hide_banner','-loglevel','error',
   '-tls_verify','1','-ca_file','/etc/ssl/certs/ca-certificates.crt','-verifyhost',{fixture['baseUrl'].split('://')[1].split(':')[0]!r},
-  '-i',{fixture['baseUrl'] + vod['playbackPath']!r},'-frames:v','5','-an','-progress','pipe:1','-nostats','-f','null','-'],
+  '-headers','Cookie: '+cookie+'\\r\\n',
+  '-i',point['asset_url'],'-frames:v','5','-an','-progress','pipe:1','-nostats','-f','null','-'],
   capture_output=True,text=True,timeout=60)
  frames=max([int(x) for x in re.findall(r'^frame=(\\d+)',result.stdout,re.M)] or [0])
  rows.append(dict(point,decoded_frames=frames,exit_code=result.returncode,tls_verified=True))
 print(json.dumps(rows))
 """
         decoded=json.loads(python(n,GEN,code))
-        save(out/'media-vod-decoded.json',dict(vod_id=vod['vodId'],generations=decoded,checked_utc=utc()))
         assert all(r['exit_code']==0 and r['decoded_frames']>=5 for r in decoded), 'Both source generations must decode actual frames'
+        save(out/'media-vod-decoded.json',dict(vod_id=vod['vodId'],generations=decoded,checked_utc=utc(),
+                  scope='Decode confirmed segments from both source generations; timeline checked separately'))
     return fixture
 
 

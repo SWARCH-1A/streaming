@@ -44,6 +44,8 @@ def export(fig,output,footnote):
     output.parent.mkdir(parents=True,exist_ok=True)
     fig.savefig(output.with_suffix('.png'),dpi=180)
     fig.savefig(output.with_suffix('.svg'))
+    svg=output.with_suffix('.svg')
+    svg.write_text('\n'.join(line.rstrip() for line in svg.read_text().splitlines())+'\n')
     plt.close(fig)
 
 
@@ -82,16 +84,19 @@ def a1(root,output):
     group=[dict(r,first=100*r['gateway']/max(1,r['gateway']+r['gateway_2'])) for r in rows if r['replicas']==2]
     series(a[1,1],group,'tasa_min','first','Gateway 1',COLORS[0]);a[1,1].axhline(50,color='#555',linestyle=':')
     a[1,1].set(title='Reparto con dos réplicas',ylabel='Tráfico observado en Gateway 1 (%)',ylim=(0,100))
-    for ax in (a[0,1],a[1,0]):ax.axvspan(600,720,color=COLORS[1],alpha=.12)
+    for ax in (a[0,1],a[1,0]):ax.axvspan(480,600,color=COLORS[1],alpha=.12)
     repeats=sorted({r['repeticion'] for r in rows})
     export(fig,output,f'{len(rows)}/18 puntos · rondas presentes {repeats} · 60 s/punto · mediana y rango entre corridas\n'
-           'TLS y WAF activos; Consul activo; caché apagada. La banda 600–720/min corresponde al umbral de cuota Discovery, no a CPU.')
+           'Banda 480–600/min: último nivel con 0 % de error a primer nivel con error. Cuota Discovery 600/min; no es saturación de CPU.')
 
 
 def a2(root,output):
     folder=root/'A2';rows=[read(p) for p in folder.glob('*/row.json')]
     if not rows:return
-    state=' · SERIE EN CURSO' if len(rows)<27 else ''
+    selection=read(folder/'selection.json') if (folder/'selection.json').exists() else None
+    if selection:rows=[r for r in rows if r['case'] in selection['selected']]
+    expected=8 if selection else 27
+    state=' · SERIE EN CURSO' if len(rows)<expected else ' · SERIE ABREVIADA' if selection else ''
     fig,a=canvas('A2 · Catálogo · caché apagada y caliente'+state,'Usuarios virtuales · pausa 500 ms')
     for mode,label,color in (('off','Apagada',COLORS[0]),('hot','Caliente',COLORS[2])):
         group=[r for r in rows if r['mode']==mode and r['consistent']]
@@ -101,7 +106,7 @@ def a2(root,output):
     a[0,1].set(title='Rendimiento útil',ylabel='Catálogos válidos/min')
     a[1,0].set(title='Trabajo de PostgreSQL',ylabel='SQL snapshot + versión / respuesta válida')
     a[1,1].set(title='Efectividad de caché',ylabel='Aciertos (%)',ylim=(0,100))
-    export(fig,output,f'{len(rows)}/27 puntos (incluye frío) · mediana y rango · 120 s/punto de carga · dos Gateways\n'
+    export(fig,output,f'{len(rows)}/{expected} puntos · '+('una repetición pareada' if selection else 'mediana y rango')+' · 120 s/punto de carga · dos Gateways\n'
            'Solo corridas con contadores consistentes. Caché privada TLS/ACL; se conserva la validación de contenido, orden y versión.')
 
 
@@ -115,6 +120,9 @@ def curves(root,output):
     for folder in sorted((root/'curves').glob('*')):
         if not (folder/'runs.json').exists():continue
         rows=read(folder/'runs.json');record=read(folder/'knee.json')
+        bad=sorted(r['offered'] for r in rows if r['error_pct']>0)
+        good=sorted(r['offered'] for r in rows if r['error_pct']==0 and (not bad or r['offered']<bad[0]))
+        record.update(last_accepted_before_failure=good[-1] if good else None,first_rejected=bad[0] if bad else None)
         factor=60 if rows[0]['unit']=='req/s' else 1
         rows=[dict(r,display_load=r['offered']*factor) for r in rows]
         display_record={k:(v*factor if k in ('last_accepted_before_failure','first_rejected') and v is not None else v) for k,v in record.items()}
@@ -141,7 +149,7 @@ def curves(root,output):
         a[1,1].set(title='CPU observada',ylabel='% de las 2 vCPU del host');a[1,1].legend(frameon=False,fontsize=8)
         for ax in a.flat:knee(ax,display_record)
         export(fig,output/folder.name,f'{len(rows)} puntos reales · 120 s/punto · calentamiento y enfriamiento · mediana y rango de repeticiones\n'
-               'Banda naranja: última carga aceptada a primer fallo; no equivale por sí sola a saturación. CPU de contenedor normalizada a 2 vCPU.')
+               'Banda naranja: último 0 % a primer error. No equivale por sí sola a saturación. CPU de contenedor normalizada a 2 vCPU.')
         fields=['offered','offered_per_minute','repeat','measured_s','valid_per_minute','attempted_per_minute','valid_rps','p50_valid_ms','p95_valid_ms','p99_valid_ms','p50_ms','p95_ms','p99_ms','error_pct','http_429','dropped',
                 'generator_host_busy_percent','generator_cpu_percent','accepted','limiting_signal']
         with (folder/'runs.csv').open('w') as stream:
@@ -151,22 +159,25 @@ def curves(root,output):
 def chat(root,output):
     folder=root/'chat'
     if not (folder/'runs.json').exists():return
-    rows=read(folder/'runs.json');fig,a=canvas('Chat · WebSocket real · 1 200 mensajes/min','Lectores simultáneos en una sala')
+    rows=read(folder/'runs.json');fig,a=canvas('Chat · 1 200 mensajes/min · mezcla con HLS','Lectores simultáneos en una sala')
+    for r in rows:
+        if not r.get('delivered'):
+            for key in ('p50_ms','p95_ms','p99_ms'):r[key]=None
     for key,label,color in (('p50_ms','p50',COLORS[2]),('p95_ms','p95',COLORS[0]),('p99_ms','p99',COLORS[1])):
         series(a[0,0],rows,'readers',key,label,color)
     a[0,0].axhline(1000,color='#555',linestyle=':');a[0,0].set(title='Entrega a cada lector',ylabel='Milisegundos');a[0,0].legend(frameon=False)
     series(a[0,1],rows,'readers','delivered_per_minute','Entregas reales')
     xs=sorted({r['readers'] for r in rows});a[0,1].plot(xs,[1200*x for x in xs],':',color='#555',label='1 200 × lectores')
     a[0,1].set(title='Fan-out útil',ylabel='Entregas/min');a[0,1].legend(frameon=False)
-    series(a[1,0],rows,'readers','delivery_error_pct','Entregas ausentes',COLORS[4]);a[1,0].set(title='Pérdidas',ylabel='% de entregas esperadas')
+    series(a[1,0],rows,'readers','delivery_error_pct','Oferta no completada',COLORS[4]);a[1,0].set(title='Rechazos y entregas respecto a lo ofrecido',ylabel='% de entregas esperadas')
     for r in rows:r['chat_cpu']=resource_cpu(folder,r,'chat')
     series(a[1,1],rows,'readers','chat_cpu','Chat p95')
     series(a[1,1],rows,'readers','generator_host_busy_percent','Host generador (media)',COLORS[2])
     a[1,1].set(title='CPU observada',ylabel='% de 2 vCPU');a[1,1].legend(frameon=False)
     if (folder/'knee.json').exists():
         for ax in a.flat:knee(ax,read(folder/'knee.json'))
-    export(fig,output,'25 emisores respetan 1 mensaje/cuenta/s · ACK, entrega por lector, pérdidas, duplicados y retraso del generador\n'
-           'Se conservan TLS, autenticación, persistencia y WAF. Rechazos o retrasos del generador no prueban saturación de Chat.')
+    export(fig,output,'120 s/escalón · 25 emisores respetan 1 mensaje/cuenta/s · ACK y entrega a cada lector\n'
+           'Incluye rechazos por estado de Streaming; no equivale a pérdida de mensajes confirmados. Sin entregas, el percentil se omite.')
 
 
 def browser(root,output):
@@ -186,9 +197,31 @@ def browser(root,output):
            'El generador también decodifica video; si se satura, el límite del servidor queda sin determinar.')
 
 
+def hls(root,output):
+    folder=root/'hls'
+    if not (folder/'runs.json').exists():return
+    rows=read(folder/'runs.json');isolated=all(r.get('load_profile')=='isolated-hls-corrected' for r in rows)
+    fig,a=canvas('Media · HLS real · '+('curva aislada' if isolated else 'carga integrada con Chat'),'Clientes HLS simultáneos')
+    for key,label,color in (('p50_ms','p50',COLORS[2]),('p95_ms','p95',COLORS[0]),('p99_ms','p99',COLORS[1])):
+        series(a[0,0],rows,'viewers',key,label,color)
+    a[0,0].set(title='Latencia HTTP de medios',ylabel='Milisegundos');a[0,0].legend(frameon=False)
+    series(a[0,1],rows,'viewers','mbps','Medios transferidos');a[0,1].set(title='Rendimiento HLS',ylabel='Mbit/s')
+    series(a[1,0],rows,'viewers','error_pct','Errores HTTP',COLORS[4]);a[1,0].set(title='Cambio desde 0 % de error',ylabel='Peticiones fallidas (%)')
+    for r in rows:r['waf_cpu']=resource_cpu(folder,r,'waf')
+    series(a[1,1],rows,'viewers','waf_cpu','WAF p95')
+    series(a[1,1],rows,'viewers','generator_host_busy_percent','Generador, ventana activa',COLORS[2])
+    a[1,1].set(title='CPU observada',ylabel='% de 2 vCPU');a[1,1].legend(frameon=False)
+    if (folder/'knee.json').exists():
+        for ax in a.flat:knee(ax,read(folder/'knee.json'))
+    seconds=rows[0].get('seconds',120)
+    export(fig,output,f'{seconds} s/escalón · segmentos completos nuevos + leases/heartbeats · cinco fuentes RTMPS reales\n'
+           +('Sin Chat concurrente. ' if isolated else 'Chat crece simultáneamente. ')+'Transporte no equivale a fotogramas decodificados.')
+
+
 if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--root',type=Path,default=Path('test-results/p4-cloud'))
     p.add_argument('--out',type=Path,default=Path('assets/p4'))
     a=p.parse_args();a1(a.root,a.out/'a1');a2(a.root,a.out/'a2');curves(a.root,a.out)
     chat(a.root,a.out/'chat');browser(a.root,a.out/'media-hls')
+    hls(a.root,a.out/'media-transporte')

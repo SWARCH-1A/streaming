@@ -8,6 +8,16 @@ variable "availability_zone" {
   default = "us-east-2a"
 }
 
+variable "ami_id" {
+  description = "Pin the deployed Ubuntu AMI after first provisioning to avoid replacements on a later plan"
+  type        = string
+  default     = null
+  validation {
+    condition     = var.ami_id == null || can(regex("^ami-[0-9a-f]+$", var.ami_id))
+    error_message = "ami_id must be null or an EC2 AMI identifier in the selected region."
+  }
+}
+
 variable "aws_profile" {
   description = "AWS CLI profile that assumes the team Terraform role"
   type        = string

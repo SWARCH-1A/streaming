@@ -5,52 +5,47 @@ según [infra/cloud](../../infra/cloud/README.md). La
 [metodología y criterios](../../docs/p4/README.md) distinguen curvas, cuotas,
 transporte HLS y reproducción decodificada.
 
+## Perfil de entrega abreviado
+
+A1 ya conserva sus tres repeticiones originales. A2 usa ocho puntos pareados,
+una ronda; SSR y la mezcla Chat/HLS usan cinco niveles de dos minutos. El
+[resultado publicado](../../docs/p4/resultados.md) separa lo ejecutado de lo omitido.
+
 ```sh
 python3 infra/cloud/power.py start
-python3 labs/p4-cloud/run.py pilot
-python3 labs/p4-cloud/run.py a1
-python3 labs/p4-cloud/run.py a2
-python3 labs/p4-cloud/campaign.py
+python3 labs/p4-cloud/run.py a2 --a2-repeats 1
+python3 labs/p4-cloud/media.py
+python3 labs/p4-cloud/fast.py --until "$FIN_MEDICIONES_UTC"
 ```
 
-`campaign.py --wait-a2` espera el marcador de finalización de A2 antes de iniciar
-los fixtures o cualquier carga nueva. No ejecutar clientes auxiliares de Catálogo
-durante A2 ni de Discovery desde el generador durante A1. La serie A1 implementada
-conserva ventanas de 60 s; A2 y las curvas posteriores usan 120 s por punto.
+`FIN_MEDICIONES_UTC` es un ISO UTC con zona, por ejemplo `2026-12-15T01:02:00+00:00`.
+La campaña abreviada espera la aceptación Media, ejecuta SSR y cinco pares
+Chat/HLS, y solo inicia controles de Firefox/nominal si queda el tiempo reservado.
+Los pares Chat/HLS son carga integrada y comparten WAF/Gateway; no se interpretan
+como mediciones aisladas de capacidad. El cierre del arnés detiene sus publicadores.
 
-La campaña comprueba fallback/frescura de la caché, el pool Media y VOD de una
-reconexión, las curvas HTTP importantes, Chat, HLS, Firefox y la mezcla nominal
-de diez minutos. Las fases y puntos completos se reconocen por sus JSON. Los
-trabajos remotos usan UUID y flock; se consultan resultados persistidos antes
-de repetir su inicio. Un error conserva los resultados y detiene los publicadores
-propios. Reejecutar la campaña reanuda fases completas y restablece fuentes si
-fuera necesario; revisar primero el error funcional o de infraestructura.
+A1 se reproduce con `run.py a1` y conserva ventanas de 60 s. La variante extendida
+A2 usa `--a2-repeats 3`; no mezclarla con la selección abreviada. No ejecutar
+clientes auxiliares de Catálogo durante A2 ni Discovery desde el generador en A1.
 
-La campaña rearma una parada de seis horas al iniciar cada fase, para que una
-serie larga no se interrumpa en la mitad. Esa protección no limita a seis horas
-la suma de todas las fases. Al finalizar se deben comprobar los servicios y
-apagar el entorno con power.py stop para conservar discos y evitar cómputo ocioso.
+Las entradas genéricas curves.py, chat_curve.py, hls_curve.py, browser_curve.py,
+nominal.py y campaign.py permiten protocolos más largos. No son el alcance ejecutado
+por la entrega de una hora. La ejecución real se acredita mediante sus JSON, no por
+la existencia de esos scripts. Los puntos son trabajos desacoplados de SSH con
+UUID y flock; sus resultados quedan en AWS ante un corte del operador.
 
-Las curvas también tienen entradas independientes:
-
-```sh
-python3 labs/p4-cloud/curves.py --flows ssr-channel gateway-channel taxonomy login vod-segment
-python3 labs/p4-cloud/chat_curve.py
-python3 labs/p4-cloud/hls_curve.py
-python3 labs/p4-cloud/browser_curve.py
-python3 labs/p4-cloud/nominal.py
-```
-
-Requieren el fixture privado y cinco emisiones activas preparados por la campaña.
 `clients.py` configura exclusivamente las IP secundarias ya gestionadas por
-Terraform sobre la interfaz del generador AWS. No toca el PC. Su número queda
-en la configuración de cada curva; los puntos de A1/A2 no usan esas direcciones.
+Terraform en el generador AWS. No toca el PC. La población real de IP queda en
+la configuración de las curvas; A1/A2 conservan una sola dirección primaria.
 
-`p3/k6` y el controlador Firefox de `p3/video` reutilizan los flujos del arnés P3.
-Las consultas se copian al generador desde `contracts/generated`; no se mantiene
-otra definición de contrato. El contenedor de Firefox se construye en AWS, con
-Playwright/Firefox y la CA de ensayo; no omite la verificación TLS. Las medidas
-del primer fotograma son del navegador real, no estimaciones desde un GET HLS.
+El arnés rearma una parada a las seis horas; eso limita inactividad, no el costo
+monetario ni la suma de fases. Finalizar la sesión con power.py stop conserva
+los discos. El procedimiento de encendido de la demo está en infra/cloud.
+
+`p3/k6` y Firefox reutilizan los flujos P3. Las consultas se copian desde
+contracts/generated; no se mantiene otra definición de contrato. Firefox se
+construye en AWS, verifica TLS y mide fotogramas reales. El transporte HLS no
+equivale a reproducción decodificada.
 
 ## Gráficas
 

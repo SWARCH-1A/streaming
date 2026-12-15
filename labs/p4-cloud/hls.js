@@ -12,6 +12,8 @@ const start=Number(__ENV.START_AT_MS || Date.now()+2000);
 const requests=new Counter('hls_requests'),errors=new Counter('hls_errors'),segments=new Counter('hls_segments');
 const received=new Counter('hls_bytes'),first=new Trend('hls_first_segment_ms',true),latency=new Trend('hls_latency_ms',true);
 const stalls=new Counter('hls_stalls'),leases=new Counter('hls_leases'),leaseErrors=new Counter('hls_lease_errors');
+const statusCounters={};
+for(const status of [0,200,400,401,403,404,408,429,500,502,503,504,'other'])statusCounters[status]=new Counter('hls_status_'+status);
 export const options={
   scenarios:{viewers:{executor:'per-vu-iterations',vus:viewers,iterations:1,maxDuration:(seconds+120)+'s'}},
   insecureSkipTLSVerify:false,summaryTrendStats:['avg','med','p(95)','p(99)','max'],
@@ -29,6 +31,7 @@ function absolute(path,url){
 function media(url,binary=false){
   const r=http.get(url,{timeout:'5s',responseType:binary?'binary':'text',tags:{kind:'hls'}});
   requests.add(1);latency.add(r.timings.duration);errors.add(r.status===200?0:1);
+  (statusCounters[r.status]||statusCounters.other).add(1);
   if(r.status===200)received.add(binary?r.body?.byteLength||0:(r.body||'').length);
   return r.status===200?r:null;
 }
@@ -60,7 +63,9 @@ export default function(){
       }
       // First request starts at the live edge. Later requests fetch every newly
       // published complete segment, never a fixed object repeatedly.
-      const wanted=seen.size?lines:lines.slice(-1);
+      const initial=seen.size===0;
+      const wanted=initial?lines.slice(-1):lines;
+      if(initial)for(const path of lines.slice(0,-1))seen.add(path);
       for(const path of wanted){
         if(seen.has(path))continue;
         if(media(absolute(path,url),true)){
@@ -86,7 +91,7 @@ export default function(){
 export function handleSummary(data){
   const count=k=>data.metrics[k]?.values?.count||0;
   const times=data.metrics.hls_latency_ms?.values||{};
-  return {'k6.json':JSON.stringify({viewers,seconds,requests:count('hls_requests'),errors:count('hls_errors'),
+  return {'k6.json':JSON.stringify({viewers,seconds,statuses:Object.fromEntries(Object.keys(statusCounters).map(s=>[s,count('hls_status_'+s)])),requests:count('hls_requests'),errors:count('hls_errors'),
     segments:count('hls_segments'),bytes:count('hls_bytes'),stalls:count('hls_stalls'),leases:count('hls_leases'),lease_errors:count('hls_lease_errors'),
     first_segment:data.metrics.hls_first_segment_ms?.values||{},p50_ms:times.med,p95_ms:times['p(95)'],p99_ms:times['p(99)'],
     elapsed_ms:data.state.testRunDurationMs},null,2)};

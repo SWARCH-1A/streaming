@@ -136,7 +136,7 @@ host=[];done=threading.Event();cpu_before=cpu();net_before=network()
 def sample():
  while not done.wait(1):
   mem={{key:int(value.split()[0]) for key,value in (line.split(':',1) for line in Path('/proc/meminfo').read_text().splitlines())}}
-  host.append({{'epoch':time.time(),'available_kib':mem['MemAvailable'],'load1':os.getloadavg()[0]}})
+  host.append({{'epoch':time.time(),'available_kib':mem['MemAvailable'],'load1':os.getloadavg()[0],'cpu_ticks':cpu()}})
 monitor=threading.Thread(target=sample,daemon=True);monitor.start()
 t=time.monotonic();epoch=time.time()
 with (p/'console.log').open('w') as output:
@@ -153,6 +153,11 @@ summary['k6_exit_code']=os.waitstatus_to_exitcode(status)
 delta=[a-b for a,b in zip(cpu_after,cpu_before)]
 summary['generator_host_busy_percent']=100*(1-(delta[3]+delta[4])/max(1,sum(delta[:8])))
 summary['generator_host_steal_percent']=100*delta[7]/max(1,sum(delta[:8]))
+active_from=float(env.get('START_AT_MS',epoch*1000))/1000
+active=[r for r in host if r['epoch']>=active_from]
+if len(active)>1:
+ d=[a-b for a,b in zip(active[-1]['cpu_ticks'],active[0]['cpu_ticks'])]
+ summary['generator_active_busy_percent']=100*(1-(d[3]+d[4])/max(1,sum(d[:8])))
 summary['generator_host_min_available_kib']=min((r['available_kib'] for r in host),default=None)
 summary['generator_network_bytes']={{name:{{'received':value[0]-net_before.get(name,[0]*16)[0],
  'sent':value[8]-net_before.get(name,[0]*16)[8]}} for name,value in net_after.items()}}
@@ -262,7 +267,7 @@ def counters(n):
     return json.loads(python(n, "core", code))
 
 
-def a2(n, context, root):
+def a2(n, context, root, repeats=1):
     out = root / "A2"
     out.mkdir(parents=True, exist_ok=True)
     replicas(n, 2)
@@ -275,7 +280,7 @@ def a2(n, context, root):
                     generator=GEN, hardware=context["hardware"])
     save(out / "series.json", metadata)
     try:
-        for repeat in range(1, 4):
+        for repeat in range(1, repeats+1):
             for enabled in ((False, True) if repeat % 2 else (True, False)):
                 core_mode(n, enabled)
                 mode = "hot" if enabled else "off"
@@ -339,6 +344,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("action", choices=("prepare", "pilot", "a1", "a2"))
     parser.add_argument("--out", type=Path, default=ROOT / "test-results/p4-cloud")
+    parser.add_argument('--a2-repeats',type=int,choices=(1,2,3),default=1,
+                        help='one paired A2 round (eight load points); use three only for the extended protocol')
     args = parser.parse_args()
     n = Nodes(str(ROOT / "infra/cloud/.state/operator"), str(ROOT / "infra/cloud/.state/known_hosts"))
     context = prepare(n)
@@ -348,7 +355,7 @@ def main():
     elif args.action == "a1":
         a1(n, context, args.out, False)
     elif args.action == "a2":
-        a2(n, context, args.out)
+        a2(n, context, args.out,args.a2_repeats)
     save(args.out / (args.action + '-complete.json'),dict(finished_utc=utc(),sha=context['sha']))
     print("Saved", args.out, flush=True)
 

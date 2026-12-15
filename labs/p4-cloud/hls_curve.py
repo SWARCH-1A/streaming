@@ -8,17 +8,19 @@ from curves import setup
 from run import GEN, ROOT, WORK, Nodes, k6, prepare, save, utc
 
 
-def measure(n,context,root,viewers,repeat):
+def measure(n,context,root,viewers,repeat,seconds=120,start_at_ms=None,cooldown=15):
     token='hls-'+uuid.uuid4().hex[:12]
-    time.sleep(15)
-    env=dict(P4_FIXTURE=WORK+'/fixture.json',P4_ORIGIN=context['origin'],P4_SECONDS='120',P4_LOAD=str(viewers),
-             START_AT_MS=str(int((time.time()+3)*1000)),K6_LOCAL_IPS=','.join(context['client_addresses']))
+    time.sleep(cooldown)
+    env=dict(P4_FIXTURE=WORK+'/fixture.json',P4_ORIGIN=context['origin'],P4_SECONDS=str(seconds),P4_LOAD=str(viewers),
+             START_AT_MS=str(start_at_ms or int((time.time()+3)*1000)),K6_LOCAL_IPS=','.join(context['client_addresses']))
     print(utc(),'HLS transport viewers',viewers,'repeat',repeat,flush=True)
     m=k6(n,root/token,'hls.js',env)['metrics']
-    row=dict(id=token,viewers=viewers,repeat=repeat,**m,sha=context['sha'],finished_utc=utc(),
-             mbps=m['bytes']*8/1e6/120,error_pct=100*m['errors']/max(1,m['requests']),
+    row=dict(m,id=token,viewers=viewers,repeat=repeat,sha=context['sha'],finished_utc=utc(),
+             mbps=m['bytes']*8/1e6/seconds,error_pct=100*m['errors']/max(1,m['requests']),
+             requests_per_minute=m['requests']/seconds*60,
              first_segment_p95_ms=m['first_segment'].get('p(95)'),client_ip_count=len(context['client_addresses']))
     row['accepted']=(m['leases']==viewers and m['segments']>=viewers and not m['errors'] and not m['stalls'] and not m['lease_errors'])
+    row['generator_host_busy_percent']=m.get('generator_active_busy_percent',m.get('generator_host_busy_percent'))
     save(root/token/'row.json',row)
     print('HLS result',viewers,'Mbps',round(row['mbps'],1),'errors',m['errors'],'stalls',m['stalls'],
           'generator busy%',m.get('generator_host_busy_percent'),flush=True)

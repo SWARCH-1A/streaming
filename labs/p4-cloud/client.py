@@ -29,7 +29,9 @@ class Client:
             response = error
         with response:
             if response.status not in expected:
-                raise RuntimeError(f"{method} {path.split('?')[0]} returned HTTP {response.status}; body withheld")
+                try:code=json.loads(response.read(4096)).get('code','')
+                except (ValueError,AttributeError):code=''
+                raise RuntimeError(f"{method} {path.split('?')[0]} returned HTTP {response.status} {code}; body withheld")
             content = response.read()
             return json.loads(content) if content else None
 

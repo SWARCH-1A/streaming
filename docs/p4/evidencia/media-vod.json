@@ -1,0 +1,395 @@
+{
+  "vod": {
+    "categoryId": "cat_00000000000000000000000000000004",
+    "channelId": "chn_6c1ad50b52b34101a7609cf0c42ef683",
+    "createdAtUtc": "2026-12-15T00:16:19.82183066Z",
+    "description": "",
+    "durationMs": 111822,
+    "mappingVersion": 1,
+    "playbackPath": "/vod-media/vod_7372e78ac62eb5c880b2cb179e6362d0/master.m3u8",
+    "processingState": "READY",
+    "publicationState": "PUBLISHED",
+    "renditions": [
+      {
+        "audioCodec": "mp4a.40.2",
+        "bitrateBps": 2844076,
+        "height": 720,
+        "renditionId": "rend_source",
+        "videoCodec": "avc1.42c01f",
+        "width": 1280
+      }
+    ],
+    "restriction": "NONE",
+    "sessionId": "ses_01a2770e-a653-7321-9606-8a7ee24fd58e",
+    "streamGeneration": 1,
+    "streamId": "str_01a2770e-0a74-748c-9c69-df0b2cd2632f",
+    "tagIds": [
+      "tag_00000000000000000000000000000005"
+    ],
+    "title": "Ensayo P4 0",
+    "version": 2,
+    "vodId": "vod_7372e78ac62eb5c880b2cb179e6362d0"
+  },
+  "timeline": {
+    "vodId": "vod_7372e78ac62eb5c880b2cb179e6362d0",
+    "sessionId": "ses_01a2770e-a653-7321-9606-8a7ee24fd58e",
+    "mappingVersion": 1,
+    "durationMs": 111822,
+    "gapPolicy": "COMPACT_NEAREST_SEAM",
+    "intervals": [
+      {
+        "sourceGeneration": 1,
+        "sessionStartMs": 0,
+        "mediaStartMs": 1355,
+        "durationMs": 666
+      },
+      {
+        "sourceGeneration": 1,
+        "sessionStartMs": 666,
+        "mediaStartMs": 2021,
+        "durationMs": 2000
+      },
+      {
+        "sourceGeneration": 1,
+        "sessionStartMs": 2666,
+        "mediaStartMs": 4021,
+        "durationMs": 2000
+      },
+      {
+        "sourceGeneration": 1,
+        "sessionStartMs": 4666,
+        "mediaStartMs": 6021,
+        "durationMs": 2000
+      },
+      {
+        "sourceGeneration": 1,
+        "sessionStartMs": 6666,
+        "mediaStartMs": 8021,
+        "durationMs": 2000
+      },
+      {
+        "sourceGeneration": 1,
+        "sessionStartMs": 8666,
+        "mediaStartMs": 10021,
+        "durationMs": 2000
+      },
+      {
+        "sourceGeneration": 1,
+        "sessionStartMs": 10666,
+        "mediaStartMs": 12021,
+        "durationMs": 2000
+      },
+      {
+        "sourceGeneration": 1,
+        "sessionStartMs": 12666,
+        "mediaStartMs": 14021,
+        "durationMs": 2000
+      },
+      {
+        "sourceGeneration": 1,
+        "sessionStartMs": 14666,
+        "mediaStartMs": 16021,
+        "durationMs": 2000
+      },
+      {
+        "sourceGeneration": 1,
+        "sessionStartMs": 16666,
+        "mediaStartMs": 18021,
+        "durationMs": 2011
+      },
+      {
+        "sourceGeneration": 1,
+        "sessionStartMs": 18677,
+        "mediaStartMs": 20032,
+        "durationMs": 2000
+      },
+      {
+        "sourceGeneration": 1,
+        "sessionStartMs": 20677,
+        "mediaStartMs": 22032,
+        "durationMs": 2000
+      },
+      {
+        "sourceGeneration": 1,
+        "sessionStartMs": 22677,
+        "mediaStartMs": 24032,
+        "durationMs": 2000
+      },
+      {
+        "sourceGeneration": 1,
+        "sessionStartMs": 24677,
+        "mediaStartMs": 26032,
+        "durationMs": 2000
+      },
+      {
+        "sourceGeneration": 1,
+        "sessionStartMs": 26677,
+        "mediaStartMs": 28032,
+        "durationMs": 2000
+      },
+      {
+        "sourceGeneration": 1,
+        "sessionStartMs": 28677,
+        "mediaStartMs": 30032,
+        "durationMs": 2000
+      },
+      {
+        "sourceGeneration": 1,
+        "sessionStartMs": 30677,
+        "mediaStartMs": 32032,
+        "durationMs": 2000
+      },
+      {
+        "sourceGeneration": 1,
+        "sessionStartMs": 32677,
+        "mediaStartMs": 34032,
+        "durationMs": 2000
+      },
+      {
+        "sourceGeneration": 1,
+        "sessionStartMs": 34677,
+        "mediaStartMs": 36032,
+        "durationMs": 2000
+      },
+      {
+        "sourceGeneration": 1,
+        "sessionStartMs": 36677,
+        "mediaStartMs": 38032,
+        "durationMs": 2010
+      },
+      {
+        "sourceGeneration": 1,
+        "sessionStartMs": 38687,
+        "mediaStartMs": 40042,
+        "durationMs": 2000
+      },
+      {
+        "sourceGeneration": 1,
+        "sessionStartMs": 40687,
+        "mediaStartMs": 42042,
+        "durationMs": 2000
+      },
+      {
+        "sourceGeneration": 1,
+        "sessionStartMs": 42687,
+        "mediaStartMs": 44042,
+        "durationMs": 2000
+      },
+      {
+        "sourceGeneration": 1,
+        "sessionStartMs": 44687,
+        "mediaStartMs": 46042,
+        "durationMs": 2000
+      },
+      {
+        "sourceGeneration": 1,
+        "sessionStartMs": 46687,
+        "mediaStartMs": 48042,
+        "durationMs": 2000
+      },
+      {
+        "sourceGeneration": 1,
+        "sessionStartMs": 48687,
+        "mediaStartMs": 50042,
+        "durationMs": 2000
+      },
+      {
+        "sourceGeneration": 1,
+        "sessionStartMs": 50687,
+        "mediaStartMs": 52042,
+        "durationMs": 2000
+      },
+      {
+        "sourceGeneration": 1,
+        "sessionStartMs": 52687,
+        "mediaStartMs": 54042,
+        "durationMs": 2000
+      },
+      {
+        "sourceGeneration": 1,
+        "sessionStartMs": 54687,
+        "mediaStartMs": 56042,
+        "durationMs": 2000
+      },
+      {
+        "sourceGeneration": 1,
+        "sessionStartMs": 56687,
+        "mediaStartMs": 58042,
+        "durationMs": 2011
+      },
+      {
+        "sourceGeneration": 1,
+        "sessionStartMs": 58698,
+        "mediaStartMs": 60053,
+        "durationMs": 2000
+      },
+      {
+        "sourceGeneration": 1,
+        "sessionStartMs": 60698,
+        "mediaStartMs": 62053,
+        "durationMs": 2000
+      },
+      {
+        "sourceGeneration": 1,
+        "sessionStartMs": 62698,
+        "mediaStartMs": 64053,
+        "durationMs": 2000
+      },
+      {
+        "sourceGeneration": 1,
+        "sessionStartMs": 64698,
+        "mediaStartMs": 66053,
+        "durationMs": 1360
+      },
+      {
+        "sourceGeneration": 2,
+        "sessionStartMs": 66720,
+        "mediaStartMs": 67413,
+        "durationMs": 2021
+      },
+      {
+        "sourceGeneration": 2,
+        "sessionStartMs": 68741,
+        "mediaStartMs": 69434,
+        "durationMs": 2000
+      },
+      {
+        "sourceGeneration": 2,
+        "sessionStartMs": 70741,
+        "mediaStartMs": 71434,
+        "durationMs": 2000
+      },
+      {
+        "sourceGeneration": 2,
+        "sessionStartMs": 72741,
+        "mediaStartMs": 73434,
+        "durationMs": 2000
+      },
+      {
+        "sourceGeneration": 2,
+        "sessionStartMs": 74741,
+        "mediaStartMs": 75434,
+        "durationMs": 2000
+      },
+      {
+        "sourceGeneration": 2,
+        "sessionStartMs": 76741,
+        "mediaStartMs": 77434,
+        "durationMs": 2000
+      },
+      {
+        "sourceGeneration": 2,
+        "sessionStartMs": 78741,
+        "mediaStartMs": 79434,
+        "durationMs": 2000
+      },
+      {
+        "sourceGeneration": 2,
+        "sessionStartMs": 80741,
+        "mediaStartMs": 81434,
+        "durationMs": 2000
+      },
+      {
+        "sourceGeneration": 2,
+        "sessionStartMs": 82741,
+        "mediaStartMs": 83434,
+        "durationMs": 2000
+      },
+      {
+        "sourceGeneration": 2,
+        "sessionStartMs": 84741,
+        "mediaStartMs": 85434,
+        "durationMs": 2011
+      },
+      {
+        "sourceGeneration": 2,
+        "sessionStartMs": 86752,
+        "mediaStartMs": 87445,
+        "durationMs": 2000
+      },
+      {
+        "sourceGeneration": 2,
+        "sessionStartMs": 88752,
+        "mediaStartMs": 89445,
+        "durationMs": 2000
+      },
+      {
+        "sourceGeneration": 2,
+        "sessionStartMs": 90752,
+        "mediaStartMs": 91445,
+        "durationMs": 2000
+      },
+      {
+        "sourceGeneration": 2,
+        "sessionStartMs": 92752,
+        "mediaStartMs": 93445,
+        "durationMs": 2000
+      },
+      {
+        "sourceGeneration": 2,
+        "sessionStartMs": 94752,
+        "mediaStartMs": 95445,
+        "durationMs": 2000
+      },
+      {
+        "sourceGeneration": 2,
+        "sessionStartMs": 96752,
+        "mediaStartMs": 97445,
+        "durationMs": 2000
+      },
+      {
+        "sourceGeneration": 2,
+        "sessionStartMs": 98752,
+        "mediaStartMs": 99445,
+        "durationMs": 2000
+      },
+      {
+        "sourceGeneration": 2,
+        "sessionStartMs": 100752,
+        "mediaStartMs": 101445,
+        "durationMs": 2000
+      },
+      {
+        "sourceGeneration": 2,
+        "sessionStartMs": 102752,
+        "mediaStartMs": 103445,
+        "durationMs": 2000
+      },
+      {
+        "sourceGeneration": 2,
+        "sessionStartMs": 104752,
+        "mediaStartMs": 105445,
+        "durationMs": 2010
+      },
+      {
+        "sourceGeneration": 2,
+        "sessionStartMs": 106762,
+        "mediaStartMs": 107455,
+        "durationMs": 2000
+      },
+      {
+        "sourceGeneration": 2,
+        "sessionStartMs": 108762,
+        "mediaStartMs": 109455,
+        "durationMs": 2000
+      },
+      {
+        "sourceGeneration": 2,
+        "sessionStartMs": 110762,
+        "mediaStartMs": 111455,
+        "durationMs": 367
+      }
+    ]
+  },
+  "source_generations": [
+    1,
+    2
+  ],
+  "assets": [
+    {
+      "path": "/vod-media/vod_7372e78ac62eb5c880b2cb179e6362d0/rend_source/2/22.ts",
+      "bytes": 130472
+    }
+  ],
+  "checked_utc": "2026-12-15T00:21:07.138478+00:00"
+}

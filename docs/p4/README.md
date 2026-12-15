@@ -23,8 +23,10 @@ fuentes, reproductores y Mbit/s. Concurrencia y tasa no son intercambiables.
 Los escalones nuevos duran **120 segundos**, con calentamiento/enfriamiento aparte.
 Se repiten los puntos alrededor del primer deterioro. A1 conserva sus 18 mediciones
 originales de 60 segundos, ejecutadas antes del ajuste de duración. A2 mantiene
-30 segundos de calentamiento, tres repeticiones alternadas y 120 segundos por
-punto de carga; la lectura fría es una única petición después del vencimiento.
+30 segundos de calentamiento y 120 segundos por punto de carga. La entrega
+abreviada conserva una ronda pareada: ocho puntos en total. La lectura fría
+es una única petición después del vencimiento. Las mediciones suplementarias
+quedan conservadas aparte de los ocho puntos seleccionados.
 
 ## Curvas y aceptación
 
@@ -32,23 +34,16 @@ punto de carga; la lectura fría es una única petición después del vencimient
 | --- | --- | --- |
 | A1 · Explorar | 480, 600 y 720 solicitudes/min; 1/2 Gateways | JSON completo, parciales correlacionados por requestId, p95, errores, reparto; meta +15 % de capacidad útil |
 | A2 · Catálogo | 1, 5, 10 y 25 VU; caché apagada/caliente | Contenido, orden y versión; SQL snapshot + versión por respuesta válida; meta de reducción ≥50 % |
-| Entrada estática | Solicitudes/min | WAF/Caddy y recorrido público del recurso, errores y CPU |
-| SSR canal | VU, pausa 1 s | HTML válido, latencia y rendimiento útil; recurso SSR y dependencias |
-| Agregado de canal | Solicitudes/min | Composición completa del Gateway y CPU del recorrido |
-| Taxonomía | Solicitudes/min | Core/PostgreSQL con caché apagada, latencia y contenido |
-| Login | Solicitudes/min | Contraseñas válidas de cuentas ficticias, sesión y costo de autenticación |
-| Segmentos VOD | Solicitudes/min | Objetos reales con Range de 128 KiB, latencia, bytes y errores |
-| Publicación RTMPS | 1, 3, 5, 7, 9, 10, 11 y 12 fuentes | Fuentes realmente PLAYABLE, reparto por origen y admisión al alcanzar el cupo 10 |
-| Chat | Lectores, 1 200 mensajes/min | ACK, entrega a cada lector, p50/p95/p99, pérdidas, duplicados, conexiones y retraso del generador |
-| HLS transporte | Clientes concurrentes | Listas, inicialización y segmentos completos nuevos, leases, heartbeats, bytes, fallos y pausas |
-| HLS Firefox | Reproductores concurrentes | Primer fotograma decodificado, frames, pausas, leases y recursos del generador |
-| Nominal integrado | API 600 solicitudes/min + Chat 1 200 mensajes/min + 100 clientes HLS | Diez minutos simultáneos, cinco fuentes RTMPS; resultados por flujo y endpoint |
+| SSR canal | Cinco niveles de VU, pausa 1 s | HTML válido, latencia y rendimiento útil; recursos SSR y dependencias |
+| Chat + HLS integrado | Cinco pares de lectores Chat/clientes HLS | 1 200 mensajes/min; entrega a cada lector, ACK, pérdidas, duplicados, medios nuevos y leases |
+| Firefox | Control de reproducción decodificada | Primer fotograma, frames, pausas y heartbeats; no acredita una curva de cien reproductores |
+| Nominal integrado, si permite el plazo | API 600 solicitudes/min + Chat 1 200 mensajes/min + 100 clientes HLS | Diez minutos simultáneos; el resultado declara expresamente si se ejecutó o se omitió |
 
 Los niveles se espacian ampliamente al principio y se añade un punto intermedio
-entre el último aceptado y el primer rechazado. Se confirma ese intervalo con una
-repetición. Para HTTP se requiere contenido válido, errores <1 %, cero iteraciones
-descartadas y p95 dentro del objetivo del recorrido (500 ms en agregado, 2 s en
-las rutas de RNF-011). La carga nominal RNF-011 conserva su criterio más estricto:
+entre el último aceptado y el primer rechazado. La banda de las curvas de entrega señala el último nivel con **0 % de errores**
+y el primero con error. No se sustituye ese criterio por un porcentaje tolerable.
+La comparación formal A1 conserva su criterio propio de errores <1 %, cero
+iteraciones descartadas y p95 ≤500 ms; ambos umbrales se distinguen en el informe. La carga nominal RNF-011 conserva su criterio más estricto:
 ninguna operación válida puede fallar, aunque los percentiles cumplan.
 
 Una **rodilla estimada** requiere observar aumento de latencia junto con escaso
@@ -65,7 +60,7 @@ latencia de entrega se acompaña siempre de las entregas ausentes y duplicadas.
 
 ## Aislamiento, población y paralelismo
 
-A1 y A2 usan una sola dirección primaria del generador. En estrés, hasta seis
+A1, A2 y Firefox usan una sola dirección primaria del generador. En estrés HTTP/HLS, hasta seis
 direcciones privadas **realmente asignadas por EC2** representan clientes distintos.
 k6 enlaza sus sockets a ellas mediante
 [local IPs](https://grafana.com/docs/k6/latest/using-k6/k6-options/reference/#local-ips).
@@ -73,9 +68,11 @@ No se simulan identidades con X-Forwarded-For ni se desactivan cuotas. Se inform
 la población de IP de cada ensayo. El WAF conserva 100 solicitudes/s y 512
 conexiones por cliente; Discovery conserva su cuota de 600 solicitudes/minuto.
 
-Las curvas individuales se ejecutan separadas: comparten WAF, Gateway y dependencias,
-por lo que superponerlas alteraría la atribución del límite. El ensayo nominal
-sí ejecuta API, WebSocket y HLS en paralelo y se identifica como carga integrada.
+A1, A2 y SSR se ejecutan separados. Para cumplir el plazo, Chat y HLS se
+ejecutan juntos en cinco pares de carga, con la misma ventana de 120 s y una
+única población de cinco fuentes. Sus gráficas se identifican como **mezcla
+integrada**: no representan capacidades aisladas. El ensayo nominal, cuando
+se ejecuta, combina API, WebSocket y HLS durante diez minutos.
 La saturación del generador durante esa mezcla obliga a interpretar o repetir
 el flujo afectado; no acredita un límite del servidor.
 

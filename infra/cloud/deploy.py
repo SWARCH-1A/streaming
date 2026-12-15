@@ -137,18 +137,34 @@ class Nodes:
     def __init__(self, key: str, known_hosts: str, allow_down=False):
         self.topology, self.inventory, self.placement = load(allow_down)
         self.manager = self.topology["manager"]
-        control = os.path.expanduser("~/.ssh/vault-tv-p4-%C")
+        self.control = os.path.expanduser("~/.ssh/vault-tv-p4")
+        self.aliases = {node: 'vault-'+value['id'] for node,value in self.inventory.items()}
+        # Bind trust to EC2 identity, so a legitimate stop/start address change
+        # cannot collide with another node's previous public-IP host entry.
+        if Path(known_hosts).exists():
+            for node,value in self.inventory.items():
+                alias=self.aliases[node]
+                found=subprocess.run(['ssh-keygen','-F',alias,'-f',known_hosts],capture_output=True)
+                if found.returncode==0 or not value.get('public_ip'):continue
+                prior=subprocess.run(['ssh-keygen','-F',value['public_ip'],'-f',known_hosts],capture_output=True,text=True)
+                for line in prior.stdout.splitlines():
+                    parts=line.split()
+                    if len(parts)>=3 and parts[1] in ('ssh-ed25519','ssh-rsa','ecdsa-sha2-nistp256'):
+                        with Path(known_hosts).open('a') as output:output.write(alias+' '+parts[1]+' '+parts[2]+'\n')
         self.base = ["ssh", "-i", key, "-o", "StrictHostKeyChecking=accept-new", "-o", f"UserKnownHostsFile={known_hosts}",
                      "-o", "ConnectTimeout=10", "-o", "ServerAliveInterval=30", "-o", "LogLevel=ERROR",
-                     "-o", "ControlMaster=auto", "-o", f"ControlPath={control}", "-o", "ControlPersist=120"]
+                     "-o", "ControlMaster=auto", "-o", "ControlPersist=120"]
         self._labels = None
 
     def ssh(self, node: str, command: str, *, label="remote command", check=True, timeout=1800, stdin=None, _retry=True) -> str:
         if not self.inventory[node].get("public_ip"):
             raise NodeUnavailable(f"[{node}] is {self.inventory[node].get('state', 'unavailable')}")
         target = "ubuntu@" + self.inventory[node]["public_ip"]
+        identity=self.inventory[node].get('id',node+'-'+self.inventory[node]['public_ip'])
+        options=['-o','HostKeyAlias='+self.aliases.get(node,'vault-'+identity),
+                 '-o',f'ControlPath={self.control}-{identity}-%C']
         try:
-            result = subprocess.run([*self.base, target, command], input=stdin, capture_output=True,
+            result = subprocess.run([*self.base, *options, target, command], input=stdin, capture_output=True,
                                     timeout=timeout, text=stdin is None or isinstance(stdin, str))
         except subprocess.TimeoutExpired:
             # The exception would carry the command (and any token in it); keep only the operation.

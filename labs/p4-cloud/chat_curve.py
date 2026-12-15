@@ -32,13 +32,13 @@ def count(data,key):
     return values(data,key).get('count',0)
 
 
-def measure(n,context,root,readers,repeat,seconds=120):
+def measure(n,context,root,readers,repeat,seconds=120,cooldown=65,start_at_ms=None):
     token='chat-'+uuid.uuid4().hex[:12]
-    time.sleep(65) # Login and business sliding quotas are shared across points.
+    time.sleep(cooldown)
     delay=max(15,int(readers*.04)+10)
     env=dict(BASE_URL=context['origin'],FIXTURE=WORK+'/chat-fixture.json',DURATION_SECONDS=str(seconds),
              CHAT_RATE='20',CHAT_OBSERVERS=str(readers),SUMMARY_PATH='k6.json',
-             START_AT_MS=str(int((time.time()+delay)*1000)))
+             START_AT_MS=str(start_at_ms or int((time.time()+delay)*1000)))
     print(utc(),'chat readers',readers,'repeat',repeat,flush=True)
     # Sampling includes readiness; metric latencies cover only scheduled messages.
     data=k6(n,root/token,'p3/k6/chat.js',env)
@@ -53,7 +53,7 @@ def measure(n,context,root,readers,repeat,seconds=120):
              p99_ms=values(m,'chat_observer_delivery_ms').get('p(99)'),
              ack_p95_ms=values(m,'chat_ack_ms').get('p(95)'),
              generator_cpu_percent=m['generator_cpu_percent'],
-             generator_host_busy_percent=m.get('generator_host_busy_percent'),
+             generator_host_busy_percent=m.get('generator_active_busy_percent',m.get('generator_host_busy_percent')),
              generator_peak_rss_kib=m['generator_peak_rss_kib'],sha=context['sha'],finished_utc=utc())
     expected=row['sent']*readers
     row['delivery_error_pct']=100*(expected-row['delivered'])/max(1,expected)

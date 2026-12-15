@@ -68,12 +68,14 @@ COMMIT;"""
         save(fixture)
     follower = Client(base, accounts[31]["accessToken"])
     for account in accounts[:6]:
-        follower.call("/api/channels/" + account["channelId"] + "/followers/me", "PUT", expected=(200,))
+        follower.call("/api/channels/" + account["channelId"] + "/followers/me", "PUT",
+                      headers={'Idempotency-Key':str(uuid.uuid5(uuid.NAMESPACE_URL,prefix+'follow-'+account['channelId']))},expected=(200,))
     catalog = Client(base).call("/api/taxonomy")
     for index, account in enumerate(accounts[:6]):
         if index < len(fixture["streams"]):
             continue
-        client = Client(base, account["accessToken"])
+        client = Client(base)
+        client.call('/api/identity/sessions','POST',{'login':account['handle'],'password':password})
         stream = client.call("/api/channels/" + account["channelId"] + "/streams", "POST", {
             "title": "Ensayo P4 " + str(index), "categoryId": catalog["categories"][index % len(catalog["categories"])]["id"],
             "tagIds": [catalog["tags"][index % len(catalog["tags"])]["id"]]},

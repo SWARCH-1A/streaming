@@ -91,6 +91,9 @@ prechecks bloquean más de ocho nodos o más de 16 vCPU, antes de crear instanci
 `power.py start` y la recuperación de SSH de deploy.py autorizan la IP actual del
 operador como /32 y la conservan en los tfvars privados, manteniendo los permisos
 anteriores. No cambian interfaces ni rutas del PC.
+La instalación conserva `ami_id` con la AMI desplegada; así una imagen Ubuntu nueva
+no provoca reemplazos en un plan posterior. La confianza SSH se asocia al ID de EC2,
+reutilizando la clave ya conocida, y se conserva aunque cambie la IP pública del nodo.
 No reutilizar el prefijo, estado ni par de claves de otra instalación.
 
 La primera instalación se prepara en etapas, con un SHA de aplicación fijo:

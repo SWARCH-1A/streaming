@@ -41,7 +41,7 @@ def setup(n, context):
     n.ssh(GEN, f'cat > {WORK}/http.js', stdin=(ROOT / 'labs/p4-cloud/http.js').read_text())
     configured=n.ssh(GEN,f'test ! -f {WORK}/client-ips.json || cat {WORK}/client-ips.json').strip()
     addresses=json.loads(configured) if configured else [n.inventory[GEN]['private_ip']]
-    return dict(**context, workload_sha256=hashlib.sha256((ROOT / 'labs/p4-cloud/http.js').read_bytes()).hexdigest(),
+    return dict(context, workload_sha256=hashlib.sha256((ROOT / 'labs/p4-cloud/http.js').read_bytes()).hexdigest(),
                 client_addresses=addresses,
                 fixture_accounts=len(public['accounts']), active_streams=len(active),
                 design='isolated constant load; warmup 10 s; 120 s per point; repeated boundary points; cooldown')

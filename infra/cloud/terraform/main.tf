@@ -116,7 +116,7 @@ resource "aws_security_group" "public" {
 
 resource "aws_instance" "node" {
   for_each                    = var.nodes_enabled ? local.nodes : {}
-  ami                         = data.aws_ami.ubuntu.id
+  ami                         = var.ami_id != null ? var.ami_id : data.aws_ami.ubuntu.id
   instance_type               = lookup(each.value, "instance_type", local.topology.instance_type)
   subnet_id                   = data.aws_subnet.selected.id
   key_name                    = aws_key_pair.operator.key_name

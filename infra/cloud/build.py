@@ -13,6 +13,8 @@ class Builder(Nodes):
     def __init__(self, host, key, known_hosts):
         self.inventory = {"builder": {"public_ip": host}}
         self.topology = {"builder": "builder"}
+        self.aliases = {}
+        self.control = str(Path.home()/'.ssh/vault-tv-p4')
         self.base = ["ssh", "-i", str(key), "-o", "StrictHostKeyChecking=accept-new",
                      "-o", "UserKnownHostsFile=" + str(known_hosts), "-o", "ConnectTimeout=10",
                      "-o", "ServerAliveInterval=30", "-o", "LogLevel=ERROR"]
