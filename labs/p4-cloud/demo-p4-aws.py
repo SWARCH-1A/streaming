@@ -6,6 +6,7 @@ from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 import json
+import os
 from pathlib import Path
 import ssl
 import subprocess
@@ -102,8 +103,9 @@ def reparto(nodes, client, expected):
 
 
 # 8 parallel clients stay below the WAF quota of 100 requests/s per client IP.
-CACHE_WORKERS = 8
+CACHE_WORKERS = int(os.environ.get("DEMO_USUARIOS", "8"))
 CACHE_SECONDS = 20
+CACHE_WARMUP = 10
 
 
 def burst(client, path, workers, seconds):
@@ -137,8 +139,8 @@ def cache(nodes, client, harness, deployment):
     def sample(enabled):
         label = "caliente" if enabled else "apagada"
         show(f"Configurando caché {label} y esperando Core…")
-        if enabled or settings.get(keys[0], "false") != "false" or settings.get(keys[1]) != "true":
-            harness.core_mode(nodes, enabled)
+        # Restart Core in both modes so each side starts from the same cold JVM.
+        harness.core_mode(nodes, enabled)
         # Core reports healthy a few seconds before the Gateways reach it again after the restart.
         deadline = time.monotonic() + 45
         while True:
@@ -149,6 +151,9 @@ def cache(nodes, client, harness, deployment):
         if warm_status != 200:
             raise RuntimeError(f"Catálogo devolvió HTTP {warm_status} al preparar la muestra.")
         fixture = json.loads(warm_body)
+        # Core was just restarted: warm the JVM, TLS sessions and the cache before measuring.
+        show(f"  Calentando Core {CACHE_WARMUP} s (no se mide)…")
+        burst(client, "/api/taxonomy", CACHE_WORKERS, CACHE_WARMUP)
         before, cpu_before = harness.counters(nodes), cpu_usage(nodes)
         show(f"  {CACHE_WORKERS} usuarios piden /api/taxonomy durante {CACHE_SECONDS} s…")
         results = burst(client, "/api/taxonomy", CACHE_WORKERS, CACHE_SECONDS)
