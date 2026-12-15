@@ -3,6 +3,7 @@
 
 import argparse
 from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 import json
 from pathlib import Path
@@ -100,6 +101,33 @@ def reparto(nodes, client, expected):
         raise RuntimeError("La salida difiere de las réplicas o respuestas completas esperadas.")
 
 
+# 8 parallel clients stay below the WAF quota of 100 requests/s per client IP.
+CACHE_WORKERS = 8
+CACHE_SECONDS = 20
+
+
+def burst(client, path, workers, seconds):
+    deadline = time.monotonic() + seconds
+
+    def loop():
+        rows = []
+        while time.monotonic() < deadline:
+            rows.append(client.get(path))
+        return rows
+
+    with ThreadPoolExecutor(workers) as pool:
+        return [row for rows in pool.map(lambda _: loop(), range(workers)) for row in rows]
+
+
+def cpu_usage(nodes):
+    """CPU time (µs) each Catálogo container has used, read from its cgroup on the core node."""
+    output = nodes.ssh("core", "for s in core-db core catalog-cache; do "
+                       "id=$(docker inspect -f '{{.Id}}' streaming-local-$s-1); "
+                       "echo $s $(awk '/^usage_usec/{print $2}' /sys/fs/cgroup/system.slice/docker-$id.scope/cpu.stat); done",
+                       label="CPU de Catálogo")
+    return {name: int(value) for name, value in (line.split() for line in output.splitlines() if line.strip())}
+
+
 def cache(nodes, client, harness, deployment):
     keys = ("CATALOG_CACHE_ENABLED", "CATALOG_METRICS_ENABLED")
     original = nodes.ssh("edge", f"grep -E '^({'|'.join(keys)})=' {deployment.STATE}/environment.env || true",
@@ -121,29 +149,47 @@ def cache(nodes, client, harness, deployment):
         if warm_status != 200:
             raise RuntimeError(f"Catálogo devolvió HTTP {warm_status} al preparar la muestra.")
         fixture = json.loads(warm_body)
-        before = harness.counters(nodes)
-        results = [client.get("/api/taxonomy") for _ in range(24)]
-        after = harness.counters(nodes)
+        before, cpu_before = harness.counters(nodes), cpu_usage(nodes)
+        show(f"  {CACHE_WORKERS} usuarios piden /api/taxonomy durante {CACHE_SECONDS} s…")
+        results = burst(client, "/api/taxonomy", CACHE_WORKERS, CACHE_SECONDS)
+        after, cpu_after = harness.counters(nodes), cpu_usage(nodes)
         valid = sum(status == 200 and json.loads(body) == fixture for _, status, body, _ in results)
         delta = {name: value - before[name] for name, value in after.items()}
         sql = delta["sql_snapshot"] + delta["sql_version"]
-        show(f"{label}: {valid}/24 válidas · {delta['requests_hit']} hits · {delta['requests_bypass']} bypass · "
-             f"SQL snapshot={delta['sql_snapshot']} versión={delta['sql_version']}")
         counted = sum(delta[f"requests_{state}"] for state in ("hit", "miss", "bypass", "fallback"))
-        if valid != 24 or counted != valid:
-            raise RuntimeError("Hubo respuestas inválidas o tráfico adicional en Catálogo. Repetir en aislamiento.")
-        show(f"  SQL/válida = {sql / valid:.3f}")
-        return fixture, sql / valid
+        # A client timeout still reaches Core, so allow 1 % of lost responses.
+        lost = max(len(results) - valid, counted - valid)
+        if counted < valid or lost > len(results) * 0.01:
+            raise RuntimeError(f"{len(results) - valid} respuestas inválidas o tráfico adicional en Catálogo "
+                               f"(válidas {valid}, contadas por Core {counted}: {delta}). Repetir en aislamiento.")
+        times = sorted(row[3] for row in results)
+        cpu = {name: (cpu_after[name] - cpu_before[name]) / 1000 for name in cpu_after}
+        row = dict(label=label, valid=valid, rate=valid / CACHE_SECONDS, sql=sql, per=sql / counted,
+                   hits=delta["requests_hit"], p50=times[len(times) // 2], p95=times[int(len(times) * 0.95)],
+                   db_ms=cpu["core-db"], db_per=cpu["core-db"] / counted * 1000)
+        show(f"  {label}: {valid} válidas · {row['hits']} desde Redis · {sql} consultas a PostgreSQL")
+        return fixture, row
 
     try:
         off_fixture, off = sample(False)
         hot_fixture, hot = sample(True)
-        if off_fixture != hot_fixture or off <= 0:
+        if off_fixture != hot_fixture or off["per"] <= 0:
             raise RuntimeError("Cambió el Catálogo entre variantes o faltan lecturas SQL de referencia.")
-        reduction = (1 - hot / off) * 100
-        show(f"Reducción SQL por respuesta válida: {reduction:.1f}% · meta ≥50%")
+        reduction = (1 - hot["per"] / off["per"]) * 100
+        show("")
+        show(f"{'':24}{'SIN caché':>12}{'CON caché':>12}")
+        show(f"{'Respuestas válidas':24}{off['valid']:>12}{hot['valid']:>12}")
+        show(f"{'Respuestas por segundo':24}{off['rate']:>12.1f}{hot['rate']:>12.1f}")
+        show(f"{'Servidas desde Redis':24}{off['hits']:>12}{hot['hits']:>12}")
+        show(f"{'Consultas a PostgreSQL':24}{off['sql']:>12}{hot['sql']:>12}")
+        show(f"{'SQL por respuesta':24}{off['per']:>12.3f}{hot['per']:>12.3f}")
+        show(f"{'Latencia p50 (ms)':24}{off['p50']:>12.0f}{hot['p50']:>12.0f}")
+        show(f"{'Latencia p95 (ms)':24}{off['p95']:>12.0f}{hot['p95']:>12.0f}")
+        show("")
+        show(f"PostgreSQL hizo {reduction:.1f}% menos consultas por respuesta · meta ≥50%")
+        show("La latencia incluye internet, WAF y Gateway; con un Catálogo pequeño casi no cambia.")
         if reduction < 50:
-            raise RuntimeError("Esta muestra corta quedó por debajo de la meta.")
+            raise RuntimeError("Esta muestra quedó por debajo de la meta.")
     finally:
         source = (f"import sys\nsys.path.insert(0, {(deployment.REMOTE + '/infra/cloud')!r})\n"
                   f"import state\ne = state.read_env()\nfor key in {keys!r}: e.pop(key, None)\n"
