@@ -3,13 +3,10 @@
 import argparse
 from concurrent.futures import ThreadPoolExecutor
 import json
-import ipaddress
 from pathlib import Path
 import subprocess
 import time
-from urllib.request import urlopen
-
-from deploy import AWS, HERE, Nodes, load, log, stage_check, stage_networks, stage_state, stage_swarm, stage_up, terraform_output
+from deploy import AWS, HERE, Nodes, load, log, public_ip, stage_check, stage_networks, stage_state, stage_swarm, stage_up, terraform_output
 
 
 def ec2(action, ids):
@@ -21,8 +18,7 @@ def ec2(action, ids):
 
 def refresh_operator_access():
     """Keep the operator's current /32 in the owned SSH rule and private tfvars."""
-    with urlopen("https://checkip.amazonaws.com", timeout=10) as response:
-        address = str(ipaddress.IPv4Address(response.read().decode().strip())) + "/32"
+    address = public_ip()
     path = HERE / "terraform/terraform.tfvars.json"
     if not path.is_file():
         log("No JSON tfvars: keep admin_cidrs current in your operator tfvars")

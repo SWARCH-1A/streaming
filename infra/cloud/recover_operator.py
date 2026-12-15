@@ -18,7 +18,6 @@ import json
 import os
 from pathlib import Path
 import subprocess
-from urllib.request import urlopen
 
 HERE = Path(__file__).resolve().parent
 STATE = HERE / ".state"
@@ -90,8 +89,8 @@ def key(args):
         subprocess.run(["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-C", "vault-tv-p4-operator",
                         "-f", str(private)], check=True)
     public = (STATE / "operator.pub").read_text().strip()
-    with urlopen("https://checkip.amazonaws.com", timeout=10) as response:
-        cidr = str(ipaddress.IPv4Address(response.read().decode().strip())) + "/32"
+    from deploy import public_ip
+    cidr = public_ip()
     result = subprocess.run(["aws", "ec2", "authorize-security-group-ingress", "--group-id", data["node_security_group"],
                              "--ip-permissions", f"IpProtocol=tcp,FromPort=22,ToPort=22,IpRanges=[{{CidrIp={cidr},"
                              "Description=Vault-TV-operador-P4}]", "--profile", args.connect_profile,

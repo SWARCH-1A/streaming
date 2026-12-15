@@ -226,6 +226,29 @@ def log(message: str):
     print(time.strftime("%H:%M:%S"), message, flush=True)
 
 
+def public_context() -> ssl.SSLContext:
+    """TLS context with public roots. python.org Python on macOS ships without system roots, so add
+    certifi's bundle when installed, otherwise the macOS system root keychain."""
+    context = ssl.create_default_context()
+    try:
+        import certifi
+        context.load_verify_locations(cafile=certifi.where())
+    except ImportError:
+        if not context.get_ca_certs() and sys.platform == "darwin":
+            roots = subprocess.run(["security", "find-certificate", "-a", "-p",
+                                    "/System/Library/Keychains/SystemRootCertificates.keychain"],
+                                   capture_output=True, text=True, check=False).stdout
+            if roots:
+                context.load_verify_locations(cadata=roots)
+    return context
+
+
+def public_ip() -> str:
+    """Operator's public IPv4 as a /32."""
+    with urllib.request.urlopen("https://checkip.amazonaws.com", timeout=10, context=public_context()) as response:
+        return str(ipaddress.IPv4Address(response.read().decode().strip())) + "/32"
+
+
 def code_archive():
     return subprocess.run(["tar", "-C", str(HERE), "--exclude", "terraform", "--exclude", ".state",
                            "--exclude", "__pycache__", "-czf", "-", "."],
@@ -512,7 +535,7 @@ def stage_check(n: Nodes, ca_out: Path):
     ca_out.write_text(ca)
     origin = dict(line.split("=", 1) for line in n.ssh(n.manager, f"cat {STATE}/environment.env").splitlines()
                   if line.startswith(("WEB_ORIGIN=", "MOBILE_ORIGIN=", "CLOUD_MEDIA_HOST=", "P1_RTMPS_PORT=")))
-    context = ssl.create_default_context()
+    context = public_context()
     context.load_verify_locations(cafile=str(ca_out))  # public CAs, plus the project CA when it serves the entry
     # The local CA predates Python 3.13 strict X.509 checks (no keyUsage); browsers and curl accept it.
     context.verify_flags &= ~getattr(ssl, "VERIFY_X509_STRICT", 0)
@@ -581,7 +604,7 @@ def public_page(n: Nodes, deadline: float) -> float | None:
     """Seconds until the public entry renders the page again, or None after the deadline."""
     origin = next(line.split("=", 1)[1] for line in n.ssh(n.manager, f"cat {STATE}/environment.env").splitlines()
                   if line.startswith("WEB_ORIGIN="))
-    context = ssl.create_default_context()
+    context = public_context()
     ca = Path(os.path.expanduser("~/vault-tv-p4/ca.crt"))
     if ca.is_file():
         context.load_verify_locations(cafile=str(ca))
