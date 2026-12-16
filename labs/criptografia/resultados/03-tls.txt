@@ -1,0 +1,147 @@
+Vault TV · demostración 03-tls
+Ejecutada el 2026-12-15 23:00:55 -05 con: sh labs/criptografia/03-tls.sh
+Entorno local desechable, cuentas ficticias. Las contraseñas y los tokens aparecen como [oculto].
+
+Entorno local desechable · cuentas ficticias · https://macbook-pro.local:3445
+→ petición enviada   ← respuesta recibida   [oculto] credencial protegida
+
+════════════════════════════════════════════════════════════════════════
+RNF-SEG-03  ·  TLS y canal de transporte seguro
+════════════════════════════════════════════════════════════════════════
+  RNF-SEG-03.1 El sistema debe atender las entradas web y móvil solo por HTTPS, con TLS 1.2 o 1.3 y un certificado válido.
+  RNF-SEG-03.2 El cliente debe rechazar un certificado de una CA desconocida o emitido para otro nombre.
+  RNF-SEG-03.3 El puerto HTTPS no debe atender HTTP plano.
+  RNF-SEG-03.4 El servidor debe rechazar protocolos obsoletos (TLS 1.1) y cifrados débiles.
+  RNF-SEG-03.5 El servidor debe indicar HSTS para que el navegador no vuelva a HTTP.
+  RNF-SEG-03.6 La conexión interna de Core con PostgreSQL también debe ir cifrada.
+
+▶ Negociar TLS con la entrada web (macbook-pro.local:3445) validando la CA del proyecto
+
+  → openssl s_client -connect macbook-pro.local:3445 -servername macbook-pro.local -CAfile infra/p1/.state-local/ca.crt -verify_return_error
+      subject=CN=web
+      issuer=CN=STREAMING P1 local CA
+      Verification: OK
+      New, TLSv1.3, Cipher is TLS_AES_256_GCM_SHA384
+      Protocol: TLSv1.3
+      Verify return code: 0 (ok)
+  [ OK ] TLS 1.2 o 1.3 negociado (RNF-SEG-03.1)
+  [ OK ] el certificado fue verificado contra la CA del proyecto
+
+▶ Enviar una petición HTTPS por la entrada web
+
+  → GET https://macbook-pro.local:3445/api/taxonomy
+      Accept: application/json
+  ← HTTP/2 200   (14 ms)
+      content-type: application/json
+      (vista resumida del cuerpo; el original está completo)
+        {
+          "categorias": 7
+        }
+  [ OK ] HTTP 200 · respuesta por el canal cifrado
+
+▶ Negociar TLS con la entrada móvil (macbook-pro.local:3446) validando la CA del proyecto
+
+  → openssl s_client -connect macbook-pro.local:3446 -servername macbook-pro.local -CAfile infra/p1/.state-local/ca.crt -verify_return_error
+      subject=CN=web
+      issuer=CN=STREAMING P1 local CA
+      Verification: OK
+      New, TLSv1.3, Cipher is TLS_AES_256_GCM_SHA384
+      Protocol: TLSv1.3
+      Verify return code: 0 (ok)
+  [ OK ] TLS 1.2 o 1.3 negociado (RNF-SEG-03.1)
+  [ OK ] el certificado fue verificado contra la CA del proyecto
+
+▶ Enviar una petición HTTPS por la entrada móvil
+
+  → GET https://macbook-pro.local:3446/api/taxonomy
+      Accept: application/json
+  ← HTTP/2 200   (18 ms)
+      content-type: application/json
+      (vista resumida del cuerpo; el original está completo)
+        {
+          "categorias": 7
+        }
+  [ OK ] HTTP 200 · respuesta por el canal cifrado
+
+▶ Los nombres que cubre el certificado de la entrada web
+      X509v3 Subject Alternative Name: 
+      DNS:web, DNS:proxy, DNS:localhost, IP Address:127.0.0.1, DNS:macbook-pro.local, IP Address:192.168.76.243
+      notBefore=Nov  3 21:08:55 2026 GMT
+      notAfter=Feb  1 21:08:55 2027 GMT
+
+▶ HSTS: la respuesta ordena al navegador usar siempre HTTPS
+
+  → GET https://macbook-pro.local:3445/api/taxonomy
+      Accept: application/json
+  ← HTTP/2 200   (14 ms)
+      content-type: application/json
+      (vista resumida del cuerpo; el original está completo)
+        {
+          "categorias": 7
+        }
+      strict-transport-security: max-age=300
+      strict-transport-security: max-age=31536000 ; includeSubDomains
+  [ OK ] la respuesta incluye Strict-Transport-Security (RNF-SEG-03.5)
+
+▶ CA desconocida: el cliente solo confía en una CA falsa creada ahora mismo
+
+  → openssl s_client -connect macbook-pro.local:3445 -servername macbook-pro.local -no-CAfile -no-CApath -no-CAstore -CAfile falsa.crt -verify_return_error
+      verify error:num=20:unable to get local issuer certificate
+      Verify return code: 20 (unable to get local issuer certificate)
+  [ OK ] conexión rechazada: el certificado del servidor no se puede verificar (RNF-SEG-03.2)
+
+▶ Nombre incorrecto: el certificado es válido, pero se pide otro nombre de servidor
+
+  → GET https://otro.example.test:3445/api/taxonomy  (resuelto a 127.0.0.1)
+  ← sin respuesta HTTP: curl: (60) SSL: no alternative certificate subject name matches target host name 'otro.example.test'
+  [ OK ] el cliente cortó la conexión antes de enviar la petición (RNF-SEG-03.2)
+
+▶ HTTP plano contra el puerto HTTPS
+
+  → GET http://macbook-pro.local:3445/api/taxonomy
+      Accept: application/json
+  ← HTTP/1.1 400 Bad Request  (6 ms)
+      Content-Type: application/json
+        {
+          "code": "BAD_REQUEST",
+          "message": "La solicitud no es válida.",
+          "requestId": "a9213c8ee431d6719897b6604256188b"
+        }
+  [ OK ] HTTP 400 · el puerto HTTPS no atiende HTTP plano y no entrega datos (RNF-SEG-03.3)
+  [ OK ] la respuesta no contiene el catálogo
+
+▶ Protocolo obsoleto: el cliente solo ofrece TLS 1.0 y 1.1
+
+  → curl --tlsv1.0 --tls-max 1.1 https://macbook-pro.local:3445/api/taxonomy
+  ← sin respuesta HTTP: curl: (35) LibreSSL/3.3.6: error:1404B42E:SSL routines:ST_CONNECT:tlsv1 alert protocol version
+  [ OK ] el servidor respondió con una alerta de versión de protocolo (RNF-SEG-03.4)
+
+▶ Cifrado débil: el cliente solo ofrece AES256-SHA (CBC, sin secreto perfecto hacia adelante)
+
+  → openssl s_client -connect macbook-pro.local:3445 -servername macbook-pro.local -CAfile infra/p1/.state-local/ca.crt -tls1_2 -cipher AES256-SHA
+      00D3C9F501000000:error:0A000410:SSL routines:ssl3_read_bytes:tls alert handshake failure:ssl/record/rec_layer_s3.c:921:SSL alert number 40
+  [ OK ] el servidor abortó el handshake (RNF-SEG-03.4)
+
+▶ Cifrado fuerte: con TLS 1.2 el servidor elige un cifrado AEAD con ECDHE
+
+  → openssl s_client -connect macbook-pro.local:3445 -servername macbook-pro.local -CAfile infra/p1/.state-local/ca.crt -tls1_2
+      New, TLSv1.2, Cipher is ECDHE-RSA-AES256-GCM-SHA384
+      Protocol: TLSv1.2
+  [ OK ] cifrado ECDHE con GCM
+
+▶ Tráfico interno: las conexiones de Core a PostgreSQL usan TLS
+
+  ⛁ psql (contenedor streaming-local-core-db-1)
+      SELECT a.usename, s.version, s.cipher, a.client_addr IS NOT NULL AS por_red
+      FROM pg_stat_ssl s JOIN pg_stat_activity a USING (pid)
+      WHERE s.ssl AND a.usename = 'core' AND a.datname = 'core' AND a.client_addr IS NOT NULL
+      LIMIT 3;
+      usename  |  version  |  cipher  |  por_red
+      core  |  TLSv1.3  |  TLS_AES_256_GCM_SHA384  |  t
+      core  |  TLSv1.3  |  TLS_AES_256_GCM_SHA384  |  t
+      core  |  TLSv1.3  |  TLS_AES_256_GCM_SHA384  |  t
+      (3 rows)
+  [ OK ] PostgreSQL reporta sesiones TLS de Core (RNF-SEG-03.6)
+
+────────────────────────────────────────────────────────────────────────
+RESULTADO: 15 comprobaciones correctas, 0 fallidas.

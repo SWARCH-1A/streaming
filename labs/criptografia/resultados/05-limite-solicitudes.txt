@@ -1,0 +1,128 @@
+Vault TV · demostración 05-limite-solicitudes
+Ejecutada el 2026-12-15 23:01:00 -05 con: sh labs/criptografia/05-limite-solicitudes.sh
+Entorno local desechable, cuentas ficticias. Las contraseñas y los tokens aparecen como [oculto].
+
+Entorno local desechable · cuentas ficticias · https://macbook-pro.local:3445
+→ petición enviada   ← respuesta recibida   [oculto] credencial protegida
+
+════════════════════════════════════════════════════════════════════════
+RNF-SEG-05  ·  Límite de solicitudes
+════════════════════════════════════════════════════════════════════════
+  RNF-SEG-05.1 Identity debe permitir como máximo 5 inicios de sesión fallidos por identificador en 15 minutos.
+  RNF-SEG-05.2 Superado el límite, Identity debe responder 429 RATE_LIMITED con Retry-After, incluso con la clave correcta.
+  RNF-SEG-05.3 El WAF debe limitar la tasa por cliente y entrada (100 solicitudes/s, ráfaga 400) y responder 429 al exceso.
+  RNF-SEG-05.4 El límite debe contarse por entrada: la entrada móvil no se degrada porque la web esté saturada.
+  RNF-SEG-05.5 Cuando baja la tasa, el sistema debe volver a atender con normalidad.
+
+▶ Crear una cuenta ficticia exclusiva para este ensayo
+  Cuenta ficticia limite_55626c. Un atacante que conoce el usuario va a probar contraseñas.
+
+▶ Cinco intentos con contraseña equivocada: Core los evalúa y los rechaza con 401
+      intento 1/5 · contraseña equivocada → HTTP 401
+  [ OK ] intento 1 rechazado por credenciales inválidas
+      intento 2/5 · contraseña equivocada → HTTP 401
+  [ OK ] intento 2 rechazado por credenciales inválidas
+      intento 3/5 · contraseña equivocada → HTTP 401
+  [ OK ] intento 3 rechazado por credenciales inválidas
+      intento 4/5 · contraseña equivocada → HTTP 401
+  [ OK ] intento 4 rechazado por credenciales inválidas
+      intento 5/5 · contraseña equivocada → HTTP 401
+  [ OK ] intento 5 rechazado por credenciales inválidas
+
+▶ Sexto intento: el límite se activa
+
+  → POST https://macbook-pro.local:3445/api/identity/mobile-sessions
+      Accept: application/json
+      Content-Type: application/json
+      Idempotency-Key: C9044077-519D-419E-AE14-927730306CAD
+        {
+          "login": "limite_55626c",
+          "password": "[oculto]"
+        }
+  ← HTTP/2 429   (19 ms)
+      content-type: application/json
+      retry-after: 900
+        {
+          "code": "RATE_LIMITED",
+          "message": "Se alcanzó el límite temporal de solicitudes.",
+          "requestId": "req_e23192d73bc5f916112b1ff33b8c5c72",
+          "fieldErrors": {}
+        }
+  [ OK ] HTTP 429 · Identity limita los intentos (RNF-SEG-05.1)
+  [ OK ] la respuesta trae Retry-After
+  [ OK ] el código de error es RATE_LIMITED
+
+▶ Con el límite activo, ni la contraseña CORRECTA entra
+
+  → POST https://macbook-pro.local:3445/api/identity/mobile-sessions
+      Accept: application/json
+      Content-Type: application/json
+      Idempotency-Key: EE8A73A3-3D2A-4370-93C6-A8BE4BD4BB6A
+        {
+          "login": "limite_55626c",
+          "password": "[oculto]"
+        }
+  ← HTTP/2 429   (16 ms)
+      content-type: application/json
+      retry-after: 900
+        {
+          "code": "RATE_LIMITED",
+          "message": "Se alcanzó el límite temporal de solicitudes.",
+          "requestId": "req_92a8661e12c2e3f4e2b23043ec0b50b7",
+          "fieldErrors": {}
+        }
+  [ OK ] HTTP 429 · la clave correcta también se rechaza mientras dure el límite (RNF-SEG-05.2)
+  Así un atacante no distingue cuándo acertó. El bloqueo es temporal: Retry-After indica los segundos de espera.
+
+▶ Inundación: 2500 solicitudes GET en paralelo contra la entrada web
+  Un solo proceso curl mantiene 100 solicitudes simultáneas hasta enviar 2500. Cada respuesta se guarda en un archivo.
+
+  → curl --parallel --parallel-max 100 (2500 × GET https://macbook-pro.local:3445/api/taxonomy)
+
+▶ En ese mismo momento, la entrada móvil sigue atendiendo
+
+  → GET https://macbook-pro.local:3446/api/taxonomy
+      Accept: application/json
+  ← HTTP/2 200   (18 ms)
+      content-type: application/json
+      (vista resumida del cuerpo; el original está completo)
+        {
+          "categorias": 7
+        }
+  [ OK ] HTTP 200 · el límite es por entrada: la móvil no se degrada (RNF-SEG-05.4)
+
+▶ Resultado de la inundación
+
+  ← respuestas recibidas
+      HTTP     SOLICITUDES
+      200      917
+      429      1583
+  2500 solicitudes en 6 s desde un solo cliente.
+  [ OK ] algunas solicitudes se atendieron (917 con HTTP 200)
+  [ OK ] el exceso se rechazó (1583 con HTTP 429) (RNF-SEG-05.3)
+
+▶ Una de las solicitudes rechazadas, tal como la devolvió el WAF
+
+  → GET https://macbook-pro.local:3445/api/taxonomy  (solicitud n.º 515 de la inundación)
+  ← HTTP 429
+        {
+          "code": "RATE_LIMITED",
+          "message": "Demasiadas solicitudes; inténtalo de nuevo en unos segundos.",
+          "requestId": "d704b2b9cc7c84223eea58cb33d2b57a"
+        }
+  [ OK ] el cuerpo del rechazo es RATE_LIMITED (RNF-SEG-05.3)
+
+▶ Recuperación: sin inundación, la misma solicitud vuelve a funcionar
+
+  → GET https://macbook-pro.local:3445/api/taxonomy
+      Accept: application/json
+  ← HTTP/2 200   (12 ms)
+      content-type: application/json
+      (vista resumida del cuerpo; el original está completo)
+        {
+          "categorias": 7
+        }
+  [ OK ] HTTP 200 · capacidad restablecida (RNF-SEG-05.5)
+
+────────────────────────────────────────────────────────────────────────
+RESULTADO: 14 comprobaciones correctas, 0 fallidas.

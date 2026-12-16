@@ -1,0 +1,245 @@
+Vault TV · demostración 02-credenciales
+Ejecutada el 2026-12-15 23:00:51 -05 con: sh labs/criptografia/02-credenciales.sh
+Entorno local desechable, cuentas ficticias. Las contraseñas y los tokens aparecen como [oculto].
+
+Entorno local desechable · cuentas ficticias · https://macbook-pro.local:3445
+→ petición enviada   ← respuesta recibida   [oculto] credencial protegida
+
+════════════════════════════════════════════════════════════════════════
+RNF-SEG-02  ·  Almacenamiento de claves y recuperación con token de un solo uso
+════════════════════════════════════════════════════════════════════════
+  RNF-SEG-02.1 El sistema debe guardar la contraseña solo como hash Argon2id con sal; nunca en claro.
+  RNF-SEG-02.2 La solicitud de recuperación debe responder igual exista o no la cuenta (sin enumerar usuarios).
+  RNF-SEG-02.3 El token de recuperación debe ser aleatorio, valer 30 minutos y guardarse solo como hash SHA-256.
+  RNF-SEG-02.4 El token debe poder usarse una sola vez: el segundo uso se rechaza.
+  RNF-SEG-02.5 Al cambiar la clave, las sesiones y la contraseña anteriores dejan de funcionar.
+
+▶ Crear una cuenta ficticia con una contraseña aleatoria
+
+  → POST https://macbook-pro.local:3445/api/identity/registrations
+      Accept: application/json
+      Content-Type: application/json
+      Idempotency-Key: C77B307C-25B2-4A3A-9E7D-545925D0E241
+        {
+          "handle": "clave_bb6207",
+          "email": "clave_bb6207@example.test",
+          "password": "[oculto]"
+        }
+  ← HTTP/2 201   (61 ms)
+      content-type: application/json
+        {
+          "registrationId": "reg_qWF73VyeEP_tyJqtNSsi5h74",
+          "status": "ACTIVE",
+          "userId": "usr_UCztNzw-0ZX9BRoLQuT5xorm",
+          "channelId": "chn_27e6d32eccc44df794e2b1e5b0dc8320"
+        }
+  [ OK ] HTTP 201 · cuenta creada
+
+▶ Iniciar sesión: la contraseña correcta produce un token de sesión
+
+  → POST https://macbook-pro.local:3445/api/identity/mobile-sessions
+      Accept: application/json
+      Content-Type: application/json
+      Idempotency-Key: E642DA74-CC1C-4637-A69A-7B4F04DCE5CA
+        {
+          "login": "clave_bb6207",
+          "password": "[oculto]"
+        }
+  ← HTTP/2 200   (55 ms)
+      content-type: application/json
+        {
+          "accessToken": "fh0I…[oculto]",
+          "tokenType": "Bearer",
+          "userId": "usr_UCztNzw-0ZX9BRoLQuT5xorm",
+          "expiresAtUtc": "2026-12-17T04:00:52.448578420Z"
+        }
+  [ OK ] HTTP 200 · sesión iniciada
+
+▶ ¿Qué guarda PostgreSQL? Solo el hash (parámetros, sal y resumen), no la contraseña
+
+  ⛁ psql (contenedor streaming-local-core-db-1)
+      SELECT handle, left(password_hash, 48) || '…' AS password_hash FROM identity.accounts WHERE handle = 'clave_bb6207';
+      handle  |  password_hash
+      clave_bb6207  |  $argon2id$v=19$m=16384,t=2,p=1$OvITUFij1wiM0YjYP…
+      (1 row)
+  [ OK ] el hash empieza con $argon2id$ (RNF-SEG-02.1)
+  [ OK ] la contraseña en claro no aparece en la base
+
+▶ Pedir la recuperación de una cuenta que NO existe
+
+  → POST https://macbook-pro.local:3445/api/identity/recovery-requests
+      Accept: application/json
+      Content-Type: application/json
+      Idempotency-Key: 2D2DD1FF-A45B-441F-BBD5-DAA73535FFA1
+        {
+          "email": "nadie-existe@example.test"
+        }
+  ← HTTP/2 202   (23 ms)
+      content-type: application/json
+        {
+          "message": "Si existe una cuenta asociada, recibirás un correo para restablecer la contraseña."
+        }
+  [ OK ] HTTP 202 · respuesta idéntica para una cuenta inexistente (RNF-SEG-02.2)
+
+▶ Pedir la recuperación de la cuenta real
+
+  → POST https://macbook-pro.local:3445/api/identity/recovery-requests
+      Accept: application/json
+      Content-Type: application/json
+      Idempotency-Key: 3078BAD1-5685-4595-8185-15BE92EBB033
+        {
+          "email": "clave_bb6207@example.test"
+        }
+  ← HTTP/2 202   (21 ms)
+      content-type: application/json
+        {
+          "message": "Si existe una cuenta asociada, recibirás un correo para restablecer la contraseña."
+        }
+  [ OK ] HTTP 202 · recuperación aceptada
+  [ OK ] el mensaje es el mismo que con la cuenta inexistente
+
+▶ El correo llega a Mailpit (servidor SMTP de laboratorio)
+  GET http://127.0.0.1:8025/api/v1/messages  (bandeja de Mailpit, solo accesible desde esta máquina)
+
+  ← correo recibido
+      Para:    clave_bb6207@example.test
+      Asunto:  Recupera tu contraseña de Vault tv
+      Enlace:  https://macbook-pro.local:3445/reset-password#token=LZuQ…[oculto]
+  [ OK ] correo con enlace de recuperación entregado
+  [ OK ] el token tiene 43 caracteres (256 bits en base64url)
+
+▶ ¿Qué guarda PostgreSQL del token? Su hash SHA-256, la vigencia y el estado de uso
+  SHA-256 calculado aquí con el token del correo: 6e6483c6fc0dee4e…
+
+  ⛁ psql (contenedor streaming-local-core-db-1)
+      SELECT left(token_hash, 16) || '…' AS token_hash,
+             expires_at_utc - created_at_utc AS vigencia,
+             used_at_utc IS NOT NULL AS usado,
+             encrypted_material IS NULL AS sin_material_temporal
+      FROM identity.credential_recoveries WHERE token_hash = '6e6483c6fc0dee4e8c9d31d2aad64120682e64ad5663b582605e4ff2379f1f41';
+      token_hash  |  vigencia  |  usado  |  sin_material_temporal
+      6e6483c6fc0dee4e…  |  00:30:00  |  f  |  t
+      (1 row)
+  [ OK ] la base contiene el SHA-256 del token y vigencia de 00:30:00 (RNF-SEG-02.3)
+
+▶ Primer uso del token: cambia la contraseña
+
+  → POST https://macbook-pro.local:3445/api/identity/recoveries/confirm
+      Accept: application/json
+      Content-Type: application/json
+      Idempotency-Key: 80531D5B-A21D-40EF-9010-F6441EB4B731
+        {
+          "recoveryToken": "LZuQ…[oculto]",
+          "newPassword": "[oculto]"
+        }
+  ← HTTP/2 204   (52 ms)
+      (sin cuerpo)
+  [ OK ] HTTP 204 · contraseña cambiada con el token (RNF-SEG-02.4)
+
+▶ Segundo uso del mismo token: debe ser rechazado
+
+  → POST https://macbook-pro.local:3445/api/identity/recoveries/confirm
+      Accept: application/json
+      Content-Type: application/json
+      Idempotency-Key: 30A9FD6F-5210-40CD-B735-A7589E2F7543
+        {
+          "recoveryToken": "LZuQ…[oculto]",
+          "newPassword": "[oculto]"
+        }
+  ← HTTP/2 422   (18 ms)
+      content-type: application/json
+        {
+          "code": "RECOVERY_INVALID",
+          "message": "El enlace no es válido o ha vencido. Solicita uno nuevo.",
+          "requestId": "req_6a3ae75ac5ff51099240b4783ca5cc66",
+          "fieldErrors": {}
+        }
+  [ OK ] HTTP 422 · el token ya fue consumido (RNF-SEG-02.4)
+
+▶ Un token inventado tampoco sirve
+
+  → POST https://macbook-pro.local:3445/api/identity/recoveries/confirm
+      Accept: application/json
+      Content-Type: application/json
+      Idempotency-Key: 35D01E28-3D99-4C38-9804-6A847016B241
+        {
+          "recoveryToken": "AAAA…[oculto]",
+          "newPassword": "[oculto]"
+        }
+  ← HTTP/2 422   (17 ms)
+      content-type: application/json
+        {
+          "code": "RECOVERY_INVALID",
+          "message": "El enlace no es válido o ha vencido. Solicita uno nuevo.",
+          "requestId": "req_7d17c0e3b4b5d1ad7c739cceeb84963a",
+          "fieldErrors": {}
+        }
+  [ OK ] HTTP 422 · token desconocido rechazado
+
+▶ En la base el token quedó marcado como usado
+
+  ⛁ psql (contenedor streaming-local-core-db-1)
+      SELECT left(token_hash, 16) || '…' AS token_hash, used_at_utc IS NOT NULL AS usado
+      FROM identity.credential_recoveries WHERE token_hash = '6e6483c6fc0dee4e8c9d31d2aad64120682e64ad5663b582605e4ff2379f1f41';
+      token_hash  |  usado
+      6e6483c6fc0dee4e…  |  t
+      (1 row)
+  [ OK ] usado = t
+
+▶ La sesión anterior fue revocada
+
+  → GET https://macbook-pro.local:3445/api/profile/me
+      Accept: application/json
+      Authorization: Bearer fh0I…[oculto]
+  ← HTTP/2 401   (12 ms)
+      content-type: application/json;charset=UTF-8
+        {
+          "code": "AUTH_REQUIRED",
+          "message": "Se requiere una sesión activa.",
+          "requestId": "req_a509a192de4f3259600efc38e77134e8",
+          "fieldErrors": {}
+        }
+  [ OK ] HTTP 401 · la sesión previa ya no sirve (RNF-SEG-02.5)
+
+▶ La contraseña anterior ya no funciona
+
+  → POST https://macbook-pro.local:3445/api/identity/mobile-sessions
+      Accept: application/json
+      Content-Type: application/json
+      Idempotency-Key: 5943F7A8-C8E8-4582-B6B5-40C7076C2482
+        {
+          "login": "clave_bb6207",
+          "password": "[oculto]"
+        }
+  ← HTTP/2 401   (35 ms)
+      content-type: application/json
+        {
+          "code": "INVALID_CREDENTIALS",
+          "message": "Las credenciales no son válidas.",
+          "requestId": "req_e2f7b3646ef1716d2199aa2d1a514f4d",
+          "fieldErrors": {}
+        }
+  [ OK ] HTTP 401 · contraseña anterior rechazada (RNF-SEG-02.5)
+
+▶ La contraseña nueva sí funciona
+
+  → POST https://macbook-pro.local:3445/api/identity/mobile-sessions
+      Accept: application/json
+      Content-Type: application/json
+      Idempotency-Key: 08E9CDE4-6FE0-4C5A-AE57-49C30C58EEE0
+        {
+          "login": "clave_bb6207",
+          "password": "[oculto]"
+        }
+  ← HTTP/2 200   (34 ms)
+      content-type: application/json
+        {
+          "accessToken": "0Uqi…[oculto]",
+          "tokenType": "Bearer",
+          "userId": "usr_UCztNzw-0ZX9BRoLQuT5xorm",
+          "expiresAtUtc": "2026-12-17T04:00:55.390006005Z"
+        }
+  [ OK ] HTTP 200 · inicio de sesión con la contraseña nueva
+
+────────────────────────────────────────────────────────────────────────
+RESULTADO: 17 comprobaciones correctas, 0 fallidas.

@@ -1,0 +1,224 @@
+Vault TV · demostración 04-segmentacion-acceso
+Ejecutada el 2026-12-15 23:00:57 -05 con: sh labs/criptografia/04-segmentacion-acceso.sh
+Entorno local desechable, cuentas ficticias. Las contraseñas y los tokens aparecen como [oculto].
+
+Entorno local desechable · cuentas ficticias · https://macbook-pro.local:3445
+→ petición enviada   ← respuesta recibida   [oculto] credencial protegida
+
+════════════════════════════════════════════════════════════════════════
+RNF-SEG-04  ·  Segmentación de red y pérdida de control de acceso
+════════════════════════════════════════════════════════════════════════
+  RNF-SEG-04.1 PostgreSQL de Core solo debe ser alcanzable desde Core: red interna exclusiva y sin puerto publicado.
+  RNF-SEG-04.2 Los componentes de la entrada pública (WAF, proxies) y los Gateways no deben alcanzar la base de datos.
+  RNF-SEG-04.3 Las redes de datos no deben tener salida a Internet.
+  RNF-SEG-04.4 Una operación protegida debe exigir sesión válida: sin sesión o con token inválido se rechaza.
+  RNF-SEG-04.5 Una cuenta no debe poder modificar el canal de otra; el rechazo no cambia el estado.
+  RNF-SEG-04.6 Las funciones de administración solo deben responder a cuentas administradoras.
+
+▶ Mapa de redes: quién comparte red con quién
+      RED              INTERNA   SERVICIOS CONECTADOS
+      edge             false     proxy proxy-mobile waf
+      gateway-ingress  true      gateway gateway-2 proxy proxy-mobile
+      core-data        true      core core-db
+  edge es la red pública (WAF y proxies). core-data es interna y solo la comparten Core y su base.
+  [ OK ] core-data es una red interna (sin salida a Internet)
+  [ OK ] solo Core y su PostgreSQL comparten core-data (RNF-SEG-04.1)
+  [ OK ] la frontera pública solo contiene WAF y proxies
+
+▶ PostgreSQL no publica ningún puerto en el equipo anfitrión
+
+  → docker port streaming-local-core-db-1
+      (sin puertos publicados)
+  [ OK ] la lista de puertos publicados está vacía (RNF-SEG-04.1)
+
+  → nc -z 127.0.0.1 5432   (desde este equipo)
+  ← conexión rechazada
+  [ OK ] nadie fuera de Docker llega a PostgreSQL por el puerto 5432
+
+▶ Desde el WAF (la entrada pública) hacia PostgreSQL
+
+  → docker exec streaming-local-waf-1 nc -z -w 3 core-db 5432
+      nc: bad address 'core-db'
+      código=1
+  [ OK ] el WAF no alcanza la base de datos (RNF-SEG-04.2)
+
+▶ Desde el proxy hacia PostgreSQL
+
+  → docker exec streaming-local-proxy-1 nc -z -w 3 core-db 5432
+      nc: bad address 'core-db'
+      código=1
+  [ OK ] el proxy no alcanza la base de datos (RNF-SEG-04.2)
+
+▶ Desde un Gateway hacia PostgreSQL
+
+  → docker exec streaming-local-gateway-1 nc -z -w 3 core-db 5432
+      nc: bad address 'core-db'
+      código=1
+  [ OK ] el Gateway no alcanza la base de datos (RNF-SEG-04.2)
+
+▶ Control positivo: desde Core hacia PostgreSQL sí hay conexión
+
+  → docker exec streaming-local-core-1 bash -c "exec 3<>/dev/tcp/core-db/5432"
+      conexión TCP establecida
+  [ OK ] Core sí alcanza su base de datos (la segmentación no rompe el servicio)
+
+▶ La base de datos no puede salir a Internet
+
+  → docker exec streaming-local-core-db-1 nc -z -w 3 1.1.1.1 443
+  ← sin ruta hacia Internet
+  [ OK ] la red interna bloquea la salida (RNF-SEG-04.3)
+  Cuentas ficticias: dueño dueno_8f64c5, intruso intruso_32de3c y un administrador.
+
+▶ Estado inicial del canal del dueño
+
+  → GET https://macbook-pro.local:3445/api/channels/chn_a18b1fd37e574b8892437f4b39cc7ac4
+      Accept: application/json
+  ← HTTP/2 200   (15 ms)
+      content-type: application/json
+      (vista resumida del cuerpo; el original está completo)
+        {
+          "channelId": "chn_a18b1fd37e574b8892437f4b39cc7ac4",
+          "description": "Clase Vault TV: A & B < C",
+          "channelVersion": 7
+        }
+
+▶ Sin credenciales: intentar modificar el canal
+
+  → PATCH https://macbook-pro.local:3445/api/channels/chn_a18b1fd37e574b8892437f4b39cc7ac4
+      Accept: application/json
+      Content-Type: application/json
+      Idempotency-Key: 538892C4-C051-4F2B-BB18-976517782924
+        {
+          "description": "Descripción puesta por quien NO es el dueño"
+        }
+  ← HTTP/2 403   (19 ms)
+      content-type: application/json;charset=UTF-8
+      set-cookie: XSRF-TOKEN=…[oculto]
+        {
+          "code": "CSRF_INVALID",
+          "message": "La solicitud no está autorizada.",
+          "requestId": "req_9104b78df273678475cf89dde6b269c7",
+          "fieldErrors": {}
+        }
+  [ OK ] HTTP 403 · rechazado sin sesión ni token anti-CSRF (RNF-SEG-04.4)
+
+▶ Con un token inválido
+
+  → PATCH https://macbook-pro.local:3445/api/channels/chn_a18b1fd37e574b8892437f4b39cc7ac4
+      Accept: application/json
+      Authorization: Bearer toke…[oculto]
+      Content-Type: application/json
+      Idempotency-Key: 98FAF29D-F45A-4912-82BC-16C2537B98B7
+        {
+          "description": "Descripción puesta por quien NO es el dueño"
+        }
+  ← HTTP/2 401   (16 ms)
+      content-type: application/json;charset=UTF-8
+        {
+          "code": "AUTH_REQUIRED",
+          "message": "Se requiere una sesión activa.",
+          "requestId": "req_9f4d5eaf81d33357b76b140dc54cc07b",
+          "fieldErrors": {}
+        }
+  [ OK ] HTTP 401 · token inválido rechazado (RNF-SEG-04.4)
+
+▶ Con la sesión de OTRA cuenta (control de acceso roto si esto funcionara)
+
+  → PATCH https://macbook-pro.local:3445/api/channels/chn_a18b1fd37e574b8892437f4b39cc7ac4
+      Accept: application/json
+      Authorization: Bearer daUn…[oculto]
+      Content-Type: application/json
+      Idempotency-Key: 8E359C8E-6146-4145-807D-5F81ADE7A7E1
+        {
+          "description": "Descripción puesta por quien NO es el dueño"
+        }
+  ← HTTP/2 403   (16 ms)
+      content-type: application/json
+        {
+          "code": "CHANNEL_FORBIDDEN",
+          "message": "Solo el propietario puede modificar el canal.",
+          "requestId": "req_624c331b890889d1163e311c1769c6d8",
+          "fieldErrors": {}
+        }
+  [ OK ] HTTP 403 · la cuenta ajena no puede modificar el canal (RNF-SEG-04.5)
+
+▶ El canal sigue exactamente igual
+
+  → GET https://macbook-pro.local:3445/api/channels/chn_a18b1fd37e574b8892437f4b39cc7ac4
+      Accept: application/json
+  ← HTTP/2 200   (13 ms)
+      content-type: application/json
+      (vista resumida del cuerpo; el original está completo)
+        {
+          "channelId": "chn_a18b1fd37e574b8892437f4b39cc7ac4",
+          "description": "Clase Vault TV: A & B < C",
+          "channelVersion": 7
+        }
+  [ OK ] el estado del canal no cambió tras los intentos denegados
+
+▶ Con la sesión del propietario, la misma petición sí funciona
+
+  → PATCH https://macbook-pro.local:3445/api/channels/chn_a18b1fd37e574b8892437f4b39cc7ac4
+      Accept: application/json
+      Authorization: Bearer QUbx…[oculto]
+      Content-Type: application/json
+      Idempotency-Key: 5F6EB867-D5E2-4352-A1F0-8CAC79532C76
+        {
+          "description": "Clase de seguridad con control de acceso"
+        }
+  ← HTTP/2 200   (21 ms)
+      content-type: application/json
+        {
+          "channelId": "chn_a18b1fd37e574b8892437f4b39cc7ac4",
+          "ownerUserId": "usr_EA0K8ZfMRp9QlNd7toUP_EYi",
+          "description": "Clase de seguridad con control de acceso",
+          "bannerUri": null,
+          "channelVersion": 8
+        }
+  [ OK ] HTTP 200 · el propietario puede modificar su canal
+  [ OK ] el cambio autorizado quedó guardado
+
+▶ Panel de administración sin sesión
+
+  → GET https://macbook-pro.local:3445/api/admin/audit-events?producer=waf&limit=1
+      Accept: application/json
+  ← HTTP/2 401   (16 ms)
+      content-type: application/json
+        {
+          "code": "SESSION_REQUIRED",
+          "message": "No fue posible completar la operación administrativa (SESSION_REQUIRED).",
+          "requestId": "req_b8b40c59dcd2f5427ebe94ae44af9ed3",
+          "fieldErrors": {}
+        }
+  [ OK ] HTTP 401 · sin sesión no se abre el panel (RNF-SEG-04.6)
+
+▶ Panel de administración con una cuenta común
+
+  → GET https://macbook-pro.local:3445/api/admin/audit-events?producer=waf&limit=1
+      Accept: application/json
+      Authorization: Bearer daUn…[oculto]
+  ← HTTP/2 403   (29 ms)
+      content-type: application/json
+        {
+          "code": "ADMIN_REQUIRED",
+          "message": "No fue posible completar la operación administrativa (ADMIN_REQUIRED).",
+          "requestId": "req_68f6d5ec76a6415cc65309d05067e796",
+          "fieldErrors": {}
+        }
+  [ OK ] HTTP 403 · una cuenta común no es administradora (RNF-SEG-04.6)
+
+▶ Panel de administración con la cuenta administradora
+
+  → GET https://macbook-pro.local:3445/api/admin/audit-events?producer=waf&limit=1
+      Accept: application/json
+      Authorization: Bearer 4fFY…[oculto]
+  ← HTTP/2 200   (24 ms)
+      content-type: application/json
+      (vista resumida del cuerpo; el original está completo)
+        {
+          "eventos": 1
+        }
+  [ OK ] HTTP 200 · la administradora sí accede
+
+────────────────────────────────────────────────────────────────────────
+RESULTADO: 19 comprobaciones correctas, 0 fallidas.

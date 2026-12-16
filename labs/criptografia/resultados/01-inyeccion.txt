@@ -1,0 +1,264 @@
+Vault TV · demostración 01-inyeccion
+Ejecutada el 2026-12-15 23:00:48 -05 con: sh labs/criptografia/01-inyeccion.sh
+Entorno local desechable, cuentas ficticias. Las contraseñas y los tokens aparecen como [oculto].
+
+Entorno local desechable · cuentas ficticias · https://macbook-pro.local:3445
+→ petición enviada   ← respuesta recibida   [oculto] credencial protegida
+
+════════════════════════════════════════════════════════════════════════
+RNF-SEG-01  ·  Rechazo de inyección SQL y XSS
+════════════════════════════════════════════════════════════════════════
+  RNF-SEG-01.1 El sistema debe rechazar con 403 las solicitudes que lleven una carga de inyección SQL.
+  RNF-SEG-01.2 El sistema debe rechazar con 403 las solicitudes que lleven una carga XSS.
+  RNF-SEG-01.3 El rechazo debe ocurrir antes de la lógica de negocio, tanto en la URL como en el cuerpo JSON.
+  RNF-SEG-01.4 Cada rechazo debe quedar en Auditor con su requestId y la clasificación SQL_INJECTION o XSS.
+  RNF-SEG-01.5 Una solicitud legítima debe seguir funcionando; el texto con caracteres especiales se muestra escapado.
+  Cuentas ficticias listas: dueno_8f64c5 (usuario) y una cuenta administradora para leer Auditor.
+
+▶ Control: una consulta legítima al catálogo pasa por el WAF
+
+  → GET https://macbook-pro.local:3445/api/taxonomy
+      Accept: application/json
+  ← HTTP/2 200   (19 ms)
+      content-type: application/json
+      (vista resumida del cuerpo; el original está completo)
+        {
+          "categorias": 7,
+          "etiquetas": 8
+        }
+  [ OK ] HTTP 200 · solicitud legítima atendida (RNF-SEG-01.5)
+
+▶ Inyección SQL en la URL: ' OR 1=1--
+
+  → GET https://macbook-pro.local:3445/api/taxonomy?q=%27%20OR%201%3D1--
+      Accept: application/json
+  ← HTTP/2 403   (11 ms)
+      content-type: application/json
+        {
+          "code": "REQUEST_BLOCKED",
+          "message": "El firewall de aplicaciones bloqueó la solicitud.",
+          "requestId": "3c8f4f4c603174b8fcaf0eb9522aa455"
+        }
+  [ OK ] HTTP 403 · SQLi clásico rechazado (RNF-SEG-01.1)
+
+▶ Inyección SQL con UNION SELECT para leer los hashes de contraseñas
+
+  → GET https://macbook-pro.local:3445/api/taxonomy?q=1%20UNION%20SELECT%20password_hash%20FROM%20identity.accounts--
+      Accept: application/json
+  ← HTTP/2 403   (11 ms)
+      content-type: application/json
+        {
+          "code": "REQUEST_BLOCKED",
+          "message": "El firewall de aplicaciones bloqueó la solicitud.",
+          "requestId": "909fa1ef356ad86a757a9d98d0d27c5b"
+        }
+  [ OK ] HTTP 403 · SQLi con UNION rechazado (RNF-SEG-01.1)
+
+▶ Contraste en el login: una clave equivocada normal llega a Core y recibe 401
+
+  → POST https://macbook-pro.local:3445/api/identity/mobile-sessions
+      Accept: application/json
+      Content-Type: application/json
+      Idempotency-Key: 9CB41493-27A2-4EB8-8092-68E1AAE3D486
+        {
+          "login": "nadie",
+          "password": "[oculto]"
+        }
+  ← HTTP/2 401   (42 ms)
+      content-type: application/json
+        {
+          "code": "INVALID_CREDENTIALS",
+          "message": "Las credenciales no son válidas.",
+          "requestId": "req_8fcadc545a39f51836673a3e57c92d8a",
+          "fieldErrors": {}
+        }
+  [ OK ] HTTP 401 · Core evaluó la credencial y la rechazó
+
+▶ Inyección SQL en el cuerpo JSON del login: admin' OR '1'='1
+
+  → POST https://macbook-pro.local:3445/api/identity/mobile-sessions
+      Accept: application/json
+      Content-Type: application/json
+      Idempotency-Key: 80E0D6BB-B116-44AD-8081-367CC626FFDA
+        {
+          "login": "admin' OR '1'='1",
+          "password": "[oculto]"
+        }
+  ← HTTP/2 403   (11 ms)
+      content-type: application/json
+        {
+          "code": "REQUEST_BLOCKED",
+          "message": "El firewall de aplicaciones bloqueó la solicitud.",
+          "requestId": "31cc2b7ea5c393533a4701e1e4a21f42"
+        }
+  [ OK ] HTTP 403 · el WAF corta la inyección antes de que Core la procese (RNF-SEG-01.3)
+  Misma ruta, misma forma: 401 es la respuesta de Core; 403 REQUEST_BLOCKED es la del WAF.
+
+▶ XSS en la URL: <script>alert(1)</script>
+
+  → GET https://macbook-pro.local:3445/api/taxonomy?q=%3Cscript%3Ealert(1)%3C%2Fscript%3E
+      Accept: application/json
+  ← HTTP/2 403   (13 ms)
+      content-type: application/json
+        {
+          "code": "REQUEST_BLOCKED",
+          "message": "El firewall de aplicaciones bloqueó la solicitud.",
+          "requestId": "11f6d9d0b2153afb7bb806ce7daeb2b7"
+        }
+  [ OK ] HTTP 403 · XSS en la URL rechazado (RNF-SEG-01.2)
+
+▶ XSS almacenado: intentar guardar <img onerror> en la descripción del canal
+
+  → PATCH https://macbook-pro.local:3445/api/channels/chn_a18b1fd37e574b8892437f4b39cc7ac4
+      Accept: application/json
+      Authorization: Bearer mrBI…[oculto]
+      Content-Type: application/json
+      Idempotency-Key: 8586C5BF-DC34-4CD2-9EDD-7015C761688E
+        {
+          "description": "<img src=x onerror=alert(document.cookie)>"
+        }
+  ← HTTP/2 403   (12 ms)
+      content-type: application/json
+        {
+          "code": "REQUEST_BLOCKED",
+          "message": "El firewall de aplicaciones bloqueó la solicitud.",
+          "requestId": "a8373335d58b0ff424530e9e3eb9c3c3"
+        }
+  [ OK ] HTTP 403 · XSS en el cuerpo JSON rechazado (RNF-SEG-01.2, RNF-SEG-01.3)
+
+▶ Comprobar que el canal no cambió
+
+  → GET https://macbook-pro.local:3445/api/channels/chn_a18b1fd37e574b8892437f4b39cc7ac4
+      Accept: application/json
+  ← HTTP/2 200   (65 ms)
+      content-type: application/json
+      (vista resumida del cuerpo; el original está completo)
+        {
+          "channelId": "chn_a18b1fd37e574b8892437f4b39cc7ac4",
+          "description": "Clase de seguridad con control de acceso"
+        }
+  [ OK ] la descripción no contiene la carga
+
+▶ Auditor: el bloqueo de SQLi de la URL (requestId 3c8f4f4c603174b8fcaf0eb9522aa455)
+  El WAF publica el bloqueo en RabbitMQ; Auditor lo guarda con el mismo requestId. Puede tardar unos segundos.
+
+  → GET https://macbook-pro.local:3445/api/admin/audit-events?producer=waf&requestId=3c8f4f4c603174b8fcaf0eb9522aa455
+      Accept: application/json
+      Authorization: Bearer ghDa…[oculto]
+  ← HTTP/2 200   (16 ms)
+      content-type: application/json
+      (vista resumida del cuerpo; el original está completo)
+        {
+          "producer": "waf",
+          "correlationId": "3c8f4f4c603174b8fcaf0eb9522aa455",
+          "payload": {
+            "actorId": null,
+            "action": "WAF_BLOCK",
+            "targetType": "ROUTE",
+            "targetId": "api_taxonomy",
+            "outcome": "DENIED",
+            "reasonCode": "SQL_INJECTION"
+          }
+        }
+  [ OK ] Auditor clasificó el bloqueo (RNF-SEG-01.4)
+
+▶ Auditor: el bloqueo de SQLi del login (requestId 31cc2b7ea5c393533a4701e1e4a21f42)
+
+  → GET https://macbook-pro.local:3445/api/admin/audit-events?producer=waf&requestId=31cc2b7ea5c393533a4701e1e4a21f42
+      Accept: application/json
+      Authorization: Bearer ghDa…[oculto]
+  ← HTTP/2 200   (19 ms)
+      content-type: application/json
+      (vista resumida del cuerpo; el original está completo)
+        {
+          "producer": "waf",
+          "correlationId": "31cc2b7ea5c393533a4701e1e4a21f42",
+          "payload": {
+            "actorId": null,
+            "action": "WAF_BLOCK",
+            "targetType": "ROUTE",
+            "targetId": "api_identity",
+            "outcome": "DENIED",
+            "reasonCode": "SQL_INJECTION"
+          }
+        }
+  [ OK ] Auditor clasificó el bloqueo (RNF-SEG-01.4)
+
+▶ Auditor: el bloqueo de XSS de la URL (requestId 11f6d9d0b2153afb7bb806ce7daeb2b7)
+
+  → GET https://macbook-pro.local:3445/api/admin/audit-events?producer=waf&requestId=11f6d9d0b2153afb7bb806ce7daeb2b7
+      Accept: application/json
+      Authorization: Bearer ghDa…[oculto]
+  ← HTTP/2 200   (18 ms)
+      content-type: application/json
+      (vista resumida del cuerpo; el original está completo)
+        {
+          "producer": "waf",
+          "correlationId": "11f6d9d0b2153afb7bb806ce7daeb2b7",
+          "payload": {
+            "actorId": null,
+            "action": "WAF_BLOCK",
+            "targetType": "ROUTE",
+            "targetId": "api_taxonomy",
+            "outcome": "DENIED",
+            "reasonCode": "XSS"
+          }
+        }
+  [ OK ] Auditor clasificó el bloqueo (RNF-SEG-01.4)
+
+▶ Auditor: el bloqueo de XSS del cuerpo (requestId a8373335d58b0ff424530e9e3eb9c3c3)
+
+  → GET https://macbook-pro.local:3445/api/admin/audit-events?producer=waf&requestId=a8373335d58b0ff424530e9e3eb9c3c3
+      Accept: application/json
+      Authorization: Bearer ghDa…[oculto]
+  ← HTTP/2 200   (17 ms)
+      content-type: application/json
+      (vista resumida del cuerpo; el original está completo)
+        {
+          "producer": "waf",
+          "correlationId": "a8373335d58b0ff424530e9e3eb9c3c3",
+          "payload": {
+            "actorId": null,
+            "action": "WAF_BLOCK",
+            "targetType": "ROUTE",
+            "targetId": "api_channels",
+            "outcome": "DENIED",
+            "reasonCode": "XSS"
+          }
+        }
+  [ OK ] Auditor clasificó el bloqueo (RNF-SEG-01.4)
+  El registro no guarda la carga ni la IP: solo ruta, requestId, resultado y motivo.
+
+▶ Texto legítimo con caracteres especiales: se acepta y se muestra escapado
+
+  → PATCH https://macbook-pro.local:3445/api/channels/chn_a18b1fd37e574b8892437f4b39cc7ac4
+      Accept: application/json
+      Authorization: Bearer mrBI…[oculto]
+      Content-Type: application/json
+      Idempotency-Key: 1EEA1EFA-A860-4A06-B0E3-F1618DF8D5CB
+        {
+          "description": "Clase Vault TV: A & B < C"
+        }
+  ← HTTP/2 200   (22 ms)
+      content-type: application/json
+        {
+          "channelId": "chn_a18b1fd37e574b8892437f4b39cc7ac4",
+          "ownerUserId": "usr_EA0K8ZfMRp9QlNd7toUP_EYi",
+          "description": "Clase Vault TV: A & B < C",
+          "bannerUri": null,
+          "channelVersion": 7
+        }
+  [ OK ] HTTP 200 · descripción legítima guardada
+
+▶ La página pública del canal lo muestra como texto, no como HTML
+
+  → GET https://macbook-pro.local:3445/channels/dueno_8f64c5
+      Accept: text/html
+  ← HTTP/2 200   (60 ms)
+      content-type: text/html
+        …iv><div class="_panel_19omf_1 "><h2>Acerca del canal</h2><p>Clase Vault TV: A &amp; B &lt; C</p></div><section><section class="_librar…
+        …e574b8892437f4b39cc7ac4\",\"ownerUserId\",\"description\",\"Clase Vault TV: A \u0026 B \u003c C\",\"bannerUri\",\"channelVersion\",7,\…
+  [ OK ] el HTML contiene «A &amp; B &lt; C» (escapado)
+
+────────────────────────────────────────────────────────────────────────
+RESULTADO: 14 comprobaciones correctas, 0 fallidas.
