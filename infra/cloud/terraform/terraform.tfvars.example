@@ -1,0 +1,15 @@
+# Copy to terraform.tfvars (not versioned) and fill in.
+ssh_public_key = "ssh-ed25519 AAAA... operator"
+admin_cidrs    = ["203.0.113.10/32"] # address(es) allowed to SSH into the nodes
+resource_prefix = "vault-tv-p4-equipo"
+source_sha = "f715bbb2d3884f4f6c6f6460f000c49157f528c5"
+region = "us-east-2"
+availability_zone = "us-east-2a"
+session_hours = 6
+root_volume_gb = 60
+max_nodes = 8
+max_total_vcpus = 16
+# Ordinary operation needs one address. Stress tests may use up to six actual
+# private client addresses; verify offset 3000..3004 is free in the subnet first.
+generator_client_ips = 1
+generator_ip_offset = 3000

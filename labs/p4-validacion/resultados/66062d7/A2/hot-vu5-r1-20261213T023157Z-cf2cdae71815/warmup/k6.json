@@ -1,0 +1,14 @@
+{
+  "requests": 290,
+  "valid": 290,
+  "http_errors": 0,
+  "content_errors": 0,
+  "http_429": 0,
+  "mean_ms": 20.99694137931035,
+  "p95_ms": 28.175549999999998,
+  "elapsed_ms": 30313.369,
+  "start_utc": "2026-12-13T02:31:57.442982+00:00",
+  "valid_rps": 9.566736049694773,
+  "error_rate": 0.0,
+  "k6_cpu_percent": 1.6593833565645575
+}

@@ -1,0 +1,475 @@
+[
+  {
+    "round": 1,
+    "baseline": {
+      "reads": {
+        "gateway:200": 1,
+        "gateway-2:200": 1
+      },
+      "attribution": [
+        {
+          "requestId": "b4-5f6fff9006ab40fc92d72e9b2cce0a3b",
+          "ssrSelected": "gateway",
+          "explore": "gateway",
+          "pageEntry": "gateway",
+          "ssrTarget": "primary"
+        },
+        {
+          "requestId": "b4-b7c56eff73b34a1a978940be093408cc",
+          "ssrSelected": "gateway-2",
+          "explore": "gateway-2",
+          "pageEntry": "gateway-2",
+          "ssrTarget": "primary"
+        }
+      ]
+    },
+    "withdrawal": {
+      "kind": "stop",
+      "fault_utc": "2026-12-11T07:27:48.570+00:00",
+      "consul_unhealthy_ms": 1728,
+      "ssr_withdrawn_ms": 3204,
+      "last_selection_ms": 394,
+      "within_budget": true,
+      "reads": {
+        "gateway-2:200": 1,
+        "gateway:200": 15,
+        "gateway-2:0": 1,
+        "gateway:0": 1
+      },
+      "transient_reads": [
+        {
+          "selected_ms": 824,
+          "ended_ms": 3319,
+          "target": "gateway-2",
+          "status": 0,
+          "state": null,
+          "requestId": "b4-695c0d60544c47a4b6af96e2888e50a8"
+        },
+        {
+          "selected_ms": 7212,
+          "ended_ms": 9703,
+          "target": "gateway",
+          "status": 0,
+          "state": null,
+          "requestId": "b4-90a3cf6587ff4d95a2f8a7187dac9333"
+        }
+      ],
+      "pages": 18,
+      "pages_without_aggregate": 0,
+      "pages_failed": 3,
+      "survivor_example": {
+        "requestId": "b4-807fc0732fe24a18ab9bef9719595f5f",
+        "ssrSelected": "gateway",
+        "explore": "gateway",
+        "pageEntry": "gateway",
+        "ssrTarget": "primary"
+      },
+      "consul": [
+        {
+          "ms": 2158,
+          "instances": {
+            "gateway": "passing",
+            "gateway-2": "critical"
+          }
+        }
+      ],
+      "ssr_view": [
+        {
+          "ms": 3204,
+          "state": "available",
+          "targets": [
+            "gateway"
+          ],
+          "reason": null
+        }
+      ],
+      "ssr_identity": {
+        "before": {
+          "container_id": "3c8c60dc9a2484515d5f42bd3f87bf3105f612509a2feeb204daa0462a4f976d",
+          "started_at": "2026-12-11T07:27:16.321288643Z",
+          "restart_count": 0
+        },
+        "after": {
+          "container_id": "3c8c60dc9a2484515d5f42bd3f87bf3105f612509a2feeb204daa0462a4f976d",
+          "started_at": "2026-12-11T07:27:16.321288643Z",
+          "restart_count": 0
+        }
+      }
+    },
+    "rejoin": {
+      "kind": "restart",
+      "requested_utc": "2026-12-11T07:28:00.601+00:00",
+      "consul_registered_ms": 4720,
+      "consul_passing_ms": 4720,
+      "ssr_added_after_passing_ms": 455,
+      "first_read_after_passing_ms": 675,
+      "within_budget": true,
+      "first_read": {
+        "requestId": "b4-3bfa66694b7e4d78bfb84cabe4009a43",
+        "ssrSelected": "gateway-2",
+        "explore": "gateway-2",
+        "pageEntry": "gateway",
+        "ssrTarget": "primary"
+      },
+      "reads": {
+        "gateway:200": 19,
+        "gateway-2:200": 2
+      },
+      "pages": 21,
+      "pages_without_aggregate": 0,
+      "pages_failed": 0,
+      "consul": [
+        {
+          "ms": 4720,
+          "instances": {
+            "gateway": "passing",
+            "gateway-2": "passing"
+          }
+        }
+      ],
+      "ssr_identity": {
+        "before": {
+          "container_id": "3c8c60dc9a2484515d5f42bd3f87bf3105f612509a2feeb204daa0462a4f976d",
+          "started_at": "2026-12-11T07:27:16.321288643Z",
+          "restart_count": 0
+        },
+        "after": {
+          "container_id": "3c8c60dc9a2484515d5f42bd3f87bf3105f612509a2feeb204daa0462a4f976d",
+          "started_at": "2026-12-11T07:27:16.321288643Z",
+          "restart_count": 0
+        }
+      }
+    },
+    "deregistration": {
+      "kind": "deregister",
+      "fault_utc": "2026-12-11T07:28:07.961+00:00",
+      "consul_unhealthy_ms": 715,
+      "ssr_withdrawn_ms": 1816,
+      "last_selection_ms": 1804,
+      "within_budget": true,
+      "reads": {
+        "gateway-2:200": 4,
+        "gateway:200": 19
+      },
+      "transient_reads": [],
+      "pages": 22,
+      "pages_without_aggregate": 0,
+      "pages_failed": 0,
+      "survivor_example": {
+        "requestId": "b4-292eb25740094961afd024e7629e79d8",
+        "ssrSelected": "gateway",
+        "explore": "gateway",
+        "pageEntry": "gateway-2",
+        "ssrTarget": "primary"
+      },
+      "consul": [
+        {
+          "ms": 715,
+          "instances": {
+            "gateway": "passing"
+          }
+        }
+      ],
+      "ssr_view": [
+        {
+          "ms": 1816,
+          "state": "available",
+          "targets": [
+            "gateway"
+          ],
+          "reason": null
+        }
+      ],
+      "ssr_identity": {
+        "before": {
+          "container_id": "3c8c60dc9a2484515d5f42bd3f87bf3105f612509a2feeb204daa0462a4f976d",
+          "started_at": "2026-12-11T07:27:16.321288643Z",
+          "restart_count": 0
+        },
+        "after": {
+          "container_id": "3c8c60dc9a2484515d5f42bd3f87bf3105f612509a2feeb204daa0462a4f976d",
+          "started_at": "2026-12-11T07:27:16.321288643Z",
+          "restart_count": 0
+        }
+      }
+    },
+    "inscription": {
+      "kind": "inscribe",
+      "requested_utc": "2026-12-11T07:28:15.450+00:00",
+      "consul_registered_ms": 1480,
+      "consul_passing_ms": 3076,
+      "ssr_added_after_passing_ms": 1249,
+      "first_read_after_passing_ms": 1723,
+      "within_budget": true,
+      "first_read": {
+        "requestId": "b4-fb41741669ec46948772d0904a8bf204",
+        "ssrSelected": "gateway-2",
+        "explore": "gateway-2",
+        "pageEntry": "gateway",
+        "ssrTarget": "primary"
+      },
+      "reads": {
+        "gateway:200": 19,
+        "gateway-2:200": 3
+      },
+      "pages": 22,
+      "pages_without_aggregate": 0,
+      "pages_failed": 0,
+      "consul": [
+        {
+          "ms": 1480,
+          "instances": {
+            "gateway": "passing",
+            "gateway-2": "critical"
+          }
+        },
+        {
+          "ms": 3076,
+          "instances": {
+            "gateway": "passing",
+            "gateway-2": "passing"
+          }
+        }
+      ],
+      "ssr_identity": {
+        "before": {
+          "container_id": "3c8c60dc9a2484515d5f42bd3f87bf3105f612509a2feeb204daa0462a4f976d",
+          "started_at": "2026-12-11T07:27:16.321288643Z",
+          "restart_count": 0
+        },
+        "after": {
+          "container_id": "3c8c60dc9a2484515d5f42bd3f87bf3105f612509a2feeb204daa0462a4f976d",
+          "started_at": "2026-12-11T07:27:16.321288643Z",
+          "restart_count": 0
+        }
+      }
+    }
+  },
+  {
+    "round": 2,
+    "baseline": {
+      "reads": {
+        "gateway-2:200": 2,
+        "gateway:200": 1
+      },
+      "attribution": [
+        {
+          "requestId": "b4-ce81b89f96f94e3f9126b2f4dadb4dbb",
+          "ssrSelected": "gateway",
+          "explore": "gateway",
+          "pageEntry": "gateway-2",
+          "ssrTarget": "primary"
+        },
+        {
+          "requestId": "b4-5d589b1b34a445a2964bf4de8f895982",
+          "ssrSelected": "gateway-2",
+          "explore": "gateway-2",
+          "pageEntry": "gateway",
+          "ssrTarget": "primary"
+        }
+      ]
+    },
+    "withdrawal": {
+      "kind": "stop",
+      "fault_utc": "2026-12-11T07:28:26.197+00:00",
+      "consul_unhealthy_ms": 1348,
+      "ssr_withdrawn_ms": 1576,
+      "last_selection_ms": -127,
+      "within_budget": true,
+      "reads": {
+        "gateway:200": 13,
+        "gateway-2:200": 1
+      },
+      "transient_reads": [],
+      "pages": 16,
+      "pages_without_aggregate": 0,
+      "pages_failed": 2,
+      "survivor_example": {
+        "requestId": "b4-cdd61f8a0aa4420399e2601d5ef13ff1",
+        "ssrSelected": "gateway",
+        "explore": "gateway",
+        "pageEntry": "gateway",
+        "ssrTarget": "primary"
+      },
+      "consul": [
+        {
+          "ms": 1843,
+          "instances": {
+            "gateway": "passing",
+            "gateway-2": "critical"
+          }
+        }
+      ],
+      "ssr_view": [
+        {
+          "ms": 1576,
+          "state": "available",
+          "targets": [
+            "gateway"
+          ],
+          "reason": null
+        }
+      ],
+      "ssr_identity": {
+        "before": {
+          "container_id": "3c8c60dc9a2484515d5f42bd3f87bf3105f612509a2feeb204daa0462a4f976d",
+          "started_at": "2026-12-11T07:27:16.321288643Z",
+          "restart_count": 0
+        },
+        "after": {
+          "container_id": "3c8c60dc9a2484515d5f42bd3f87bf3105f612509a2feeb204daa0462a4f976d",
+          "started_at": "2026-12-11T07:27:16.321288643Z",
+          "restart_count": 0
+        }
+      }
+    },
+    "rejoin": {
+      "kind": "restart",
+      "requested_utc": "2026-12-11T07:28:33.392+00:00",
+      "consul_registered_ms": 6169,
+      "consul_passing_ms": 6169,
+      "ssr_added_after_passing_ms": 206,
+      "first_read_after_passing_ms": 396,
+      "within_budget": true,
+      "first_read": {
+        "requestId": "b4-30611023cedc4bf8b9108ce6ad614497",
+        "ssrSelected": "gateway-2",
+        "explore": "gateway-2",
+        "pageEntry": "gateway",
+        "ssrTarget": "primary"
+      },
+      "reads": {
+        "gateway:200": 27,
+        "gateway-2:200": 2
+      },
+      "pages": 29,
+      "pages_without_aggregate": 0,
+      "pages_failed": 0,
+      "consul": [
+        {
+          "ms": 6169,
+          "instances": {
+            "gateway": "passing",
+            "gateway-2": "passing"
+          }
+        }
+      ],
+      "ssr_identity": {
+        "before": {
+          "container_id": "3c8c60dc9a2484515d5f42bd3f87bf3105f612509a2feeb204daa0462a4f976d",
+          "started_at": "2026-12-11T07:27:16.321288643Z",
+          "restart_count": 0
+        },
+        "after": {
+          "container_id": "3c8c60dc9a2484515d5f42bd3f87bf3105f612509a2feeb204daa0462a4f976d",
+          "started_at": "2026-12-11T07:27:16.321288643Z",
+          "restart_count": 0
+        }
+      }
+    },
+    "deregistration": {
+      "kind": "deregister",
+      "fault_utc": "2026-12-11T07:28:42.068+00:00",
+      "consul_unhealthy_ms": 1627,
+      "ssr_withdrawn_ms": 1697,
+      "last_selection_ms": 1445,
+      "within_budget": true,
+      "reads": {
+        "gateway:200": 21,
+        "gateway-2:200": 3
+      },
+      "transient_reads": [],
+      "pages": 24,
+      "pages_without_aggregate": 0,
+      "pages_failed": 0,
+      "survivor_example": {
+        "requestId": "b4-9ba90f49862a4176ae36d2fb6d61624e",
+        "ssrSelected": "gateway",
+        "explore": "gateway",
+        "pageEntry": "gateway",
+        "ssrTarget": "primary"
+      },
+      "consul": [
+        {
+          "ms": 1627,
+          "instances": {
+            "gateway": "passing"
+          }
+        }
+      ],
+      "ssr_view": [
+        {
+          "ms": 1697,
+          "state": "available",
+          "targets": [
+            "gateway"
+          ],
+          "reason": null
+        }
+      ],
+      "ssr_identity": {
+        "before": {
+          "container_id": "3c8c60dc9a2484515d5f42bd3f87bf3105f612509a2feeb204daa0462a4f976d",
+          "started_at": "2026-12-11T07:27:16.321288643Z",
+          "restart_count": 0
+        },
+        "after": {
+          "container_id": "3c8c60dc9a2484515d5f42bd3f87bf3105f612509a2feeb204daa0462a4f976d",
+          "started_at": "2026-12-11T07:27:16.321288643Z",
+          "restart_count": 0
+        }
+      }
+    },
+    "inscription": {
+      "kind": "inscribe",
+      "requested_utc": "2026-12-11T07:28:49.469+00:00",
+      "consul_registered_ms": 408,
+      "consul_passing_ms": 1203,
+      "ssr_added_after_passing_ms": 1100,
+      "first_read_after_passing_ms": 1489,
+      "within_budget": true,
+      "first_read": {
+        "requestId": "b4-cf914a6e057c4f118f848a4471b13387",
+        "ssrSelected": "gateway-2",
+        "explore": "gateway-2",
+        "pageEntry": "gateway",
+        "ssrTarget": "primary"
+      },
+      "reads": {
+        "gateway:200": 11,
+        "gateway-2:200": 2
+      },
+      "pages": 13,
+      "pages_without_aggregate": 0,
+      "pages_failed": 0,
+      "consul": [
+        {
+          "ms": 408,
+          "instances": {
+            "gateway": "passing",
+            "gateway-2": "critical"
+          }
+        },
+        {
+          "ms": 1203,
+          "instances": {
+            "gateway": "passing",
+            "gateway-2": "passing"
+          }
+        }
+      ],
+      "ssr_identity": {
+        "before": {
+          "container_id": "3c8c60dc9a2484515d5f42bd3f87bf3105f612509a2feeb204daa0462a4f976d",
+          "started_at": "2026-12-11T07:27:16.321288643Z",
+          "restart_count": 0
+        },
+        "after": {
+          "container_id": "3c8c60dc9a2484515d5f42bd3f87bf3105f612509a2feeb204daa0462a4f976d",
+          "started_at": "2026-12-11T07:27:16.321288643Z",
+          "restart_count": 0
+        }
+      }
+    }
+  }
+]

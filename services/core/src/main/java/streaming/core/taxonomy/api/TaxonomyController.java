@@ -6,12 +6,13 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 import streaming.core.taxonomy.application.CatalogQueries;
+import streaming.core.taxonomy.application.PublicCatalog;
 
 @RestController
 public class TaxonomyController {
-    private final CatalogQueries catalog;
+    private final PublicCatalog catalog;
 
-    public TaxonomyController(CatalogQueries catalog) { this.catalog=catalog; }
+    public TaxonomyController(PublicCatalog catalog) { this.catalog=catalog; }
 
     @GetMapping(path="/api/taxonomy",produces=MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<CatalogQueries.CatalogSnapshot> activeCatalog() {

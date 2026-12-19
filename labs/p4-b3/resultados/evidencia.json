@@ -1,0 +1,863 @@
+{
+  "sha": "49f9b143ee1b03e5b3af2a62869d33271e616902",
+  "dirty": false,
+  "utc": "2026-12-10T19:25:07.942290+00:00",
+  "topology": "single Docker host, 2 Gateways, 1 primary SSR and 1 stopped Cold Spare",
+  "ca_sha256": "52f5170075f0facc75d857f947b1bfff2682a594e370b05c0c7abb9515365d44",
+  "rounds": [
+    {
+      "round": 1,
+      "standby_before": "created",
+      "first_failure_ms": 5134,
+      "last_primary_success_ms": 1235,
+      "first_complete_spare_success_ms": 11466,
+      "recovery_ms": 6332,
+      "failed_pages": 3,
+      "monitor_outcomes": [
+        "busy",
+        "switched"
+      ],
+      "events": [
+        {
+          "event": "primary_stop_requested",
+          "ms": 1604
+        },
+        {
+          "event": "detected",
+          "ms": 7120
+        },
+        {
+          "event": "start_ordered",
+          "ms": 7120
+        },
+        {
+          "event": "reserve_ready",
+          "ms": 8797
+        },
+        {
+          "event": "switched",
+          "ms": 8797
+        },
+        {
+          "event": "returned_primary",
+          "ms": 16755
+        },
+        {
+          "event": "reserve_stopped",
+          "ms": 17617
+        }
+      ],
+      "samples": [
+        {
+          "home": {
+            "status": 0,
+            "ok": false,
+            "requestId": null,
+            "ms": 5134
+          },
+          "profile": {
+            "status": 0,
+            "ok": false,
+            "requestId": null,
+            "ms": 7640
+          },
+          "catalog": {
+            "status": 200,
+            "ok": true,
+            "requestId": "b3-35575c43d20e4cbebed558829feed5e9",
+            "ms": 7676
+          }
+        },
+        {
+          "home": {
+            "status": 0,
+            "ok": false,
+            "requestId": null,
+            "ms": 10585
+          },
+          "profile": {
+            "status": 200,
+            "ok": true,
+            "requestId": "b3-80ba84382f6b4087a6b535748977ba8c",
+            "ms": 10837
+          },
+          "catalog": {
+            "status": 200,
+            "ok": true,
+            "requestId": "b3-ca9cf29745da464b9a654c9ec19e4770",
+            "ms": 10913
+          }
+        },
+        {
+          "home": {
+            "status": 200,
+            "ok": true,
+            "requestId": "b3-4e635464c20e42039b6167521a640f58",
+            "ms": 11380
+          },
+          "profile": {
+            "status": 200,
+            "ok": true,
+            "requestId": "b3-00e83de64dba42e5a128e64c4540505e",
+            "ms": 11466
+          },
+          "catalog": {
+            "status": 200,
+            "ok": true,
+            "requestId": "b3-ac63da22822b4808b59c3d7dc18734f2",
+            "ms": 11486
+          }
+        },
+        {
+          "home": {
+            "status": 200,
+            "ok": true,
+            "requestId": "b3-e9c8a61fe3e44b5aad57b70eee0dd5cb",
+            "ms": 11949
+          },
+          "profile": {
+            "status": 200,
+            "ok": true,
+            "requestId": "b3-c01e51875224432bad67ec13d7d23d47",
+            "ms": 12006
+          },
+          "catalog": {
+            "status": 200,
+            "ok": true,
+            "requestId": "b3-73cd77d2c273491ba9735cc81ef9e46c",
+            "ms": 12027
+          }
+        }
+      ],
+      "attribution": [
+        {
+          "instance": "gateway-2",
+          "origin": "internal",
+          "route": "core",
+          "requestId": "b3-dd46b984e0ef42fdbe4c984c617a4d12"
+        },
+        {
+          "instance": "gateway-2",
+          "origin": "internal",
+          "route": "explore",
+          "requestId": "b3-dd46b984e0ef42fdbe4c984c617a4d12"
+        },
+        {
+          "instance": "gateway-2",
+          "origin": "internal",
+          "route": "core",
+          "requestId": "b3-dd46b984e0ef42fdbe4c984c617a4d12"
+        },
+        {
+          "instance": "gateway-2",
+          "origin": "edge",
+          "route": "web",
+          "ssrTarget": "primary",
+          "requestId": "b3-85bb9d660d554d1d8852d7a1f54bf9b2"
+        },
+        {
+          "instance": "gateway-2",
+          "origin": "internal",
+          "route": "core",
+          "requestId": "b3-85bb9d660d554d1d8852d7a1f54bf9b2"
+        },
+        {
+          "instance": "gateway-2",
+          "origin": "internal",
+          "route": "core",
+          "requestId": "b3-85bb9d660d554d1d8852d7a1f54bf9b2"
+        },
+        {
+          "instance": "gateway-2",
+          "origin": "internal",
+          "route": "core",
+          "requestId": "b3-85bb9d660d554d1d8852d7a1f54bf9b2"
+        },
+        {
+          "instance": "gateway",
+          "origin": "edge",
+          "route": "web",
+          "ssrTarget": "primary",
+          "requestId": "b3-dd46b984e0ef42fdbe4c984c617a4d12"
+        },
+        {
+          "instance": "gateway",
+          "origin": "internal",
+          "route": "core",
+          "requestId": "b3-4e635464c20e42039b6167521a640f58"
+        },
+        {
+          "instance": "gateway",
+          "origin": "edge",
+          "route": "web",
+          "ssrTarget": "spare",
+          "requestId": "b3-00e83de64dba42e5a128e64c4540505e"
+        },
+        {
+          "instance": "gateway-2",
+          "origin": "edge",
+          "route": "web",
+          "ssrTarget": "spare",
+          "requestId": "b3-4e635464c20e42039b6167521a640f58"
+        },
+        {
+          "instance": "gateway-2",
+          "origin": "internal",
+          "route": "core",
+          "requestId": "b3-4e635464c20e42039b6167521a640f58"
+        },
+        {
+          "instance": "gateway-2",
+          "origin": "internal",
+          "route": "explore",
+          "requestId": "b3-4e635464c20e42039b6167521a640f58"
+        },
+        {
+          "instance": "gateway-2",
+          "origin": "internal",
+          "route": "core",
+          "requestId": "b3-00e83de64dba42e5a128e64c4540505e"
+        },
+        {
+          "instance": "gateway-2",
+          "origin": "internal",
+          "route": "core",
+          "requestId": "b3-00e83de64dba42e5a128e64c4540505e"
+        },
+        {
+          "instance": "gateway-2",
+          "origin": "internal",
+          "route": "core",
+          "requestId": "b3-00e83de64dba42e5a128e64c4540505e"
+        },
+        {
+          "instance": "gateway",
+          "origin": "edge",
+          "route": "web",
+          "ssrTarget": "spare",
+          "requestId": "b3-e9c8a61fe3e44b5aad57b70eee0dd5cb"
+        },
+        {
+          "instance": "gateway",
+          "origin": "internal",
+          "route": "core",
+          "requestId": "b3-e9c8a61fe3e44b5aad57b70eee0dd5cb"
+        },
+        {
+          "instance": "gateway",
+          "origin": "internal",
+          "route": "core",
+          "requestId": "b3-c01e51875224432bad67ec13d7d23d47"
+        },
+        {
+          "instance": "gateway-2",
+          "origin": "internal",
+          "route": "core",
+          "requestId": "b3-e9c8a61fe3e44b5aad57b70eee0dd5cb"
+        },
+        {
+          "instance": "gateway-2",
+          "origin": "internal",
+          "route": "explore",
+          "requestId": "b3-e9c8a61fe3e44b5aad57b70eee0dd5cb"
+        },
+        {
+          "instance": "gateway-2",
+          "origin": "edge",
+          "route": "web",
+          "ssrTarget": "spare",
+          "requestId": "b3-c01e51875224432bad67ec13d7d23d47"
+        },
+        {
+          "instance": "gateway-2",
+          "origin": "internal",
+          "route": "core",
+          "requestId": "b3-c01e51875224432bad67ec13d7d23d47"
+        },
+        {
+          "instance": "gateway-2",
+          "origin": "internal",
+          "route": "core",
+          "requestId": "b3-c01e51875224432bad67ec13d7d23d47"
+        }
+      ],
+      "failback_verified": true,
+      "gateways_unchanged": true
+    },
+    {
+      "round": 2,
+      "standby_before": "exited",
+      "first_failure_ms": 4666,
+      "last_primary_success_ms": 1057,
+      "first_complete_spare_success_ms": 10877,
+      "recovery_ms": 6211,
+      "failed_pages": 3,
+      "monitor_outcomes": [
+        "switched",
+        "busy"
+      ],
+      "events": [
+        {
+          "event": "primary_stop_requested",
+          "ms": 1447
+        },
+        {
+          "event": "detected",
+          "ms": 6777
+        },
+        {
+          "event": "start_ordered",
+          "ms": 6777
+        },
+        {
+          "event": "reserve_ready",
+          "ms": 8412
+        },
+        {
+          "event": "switched",
+          "ms": 8413
+        },
+        {
+          "event": "returned_primary",
+          "ms": 15983
+        },
+        {
+          "event": "reserve_stopped",
+          "ms": 16597
+        }
+      ],
+      "samples": [
+        {
+          "home": {
+            "status": 0,
+            "ok": false,
+            "requestId": null,
+            "ms": 4666
+          },
+          "profile": {
+            "status": 0,
+            "ok": false,
+            "requestId": null,
+            "ms": 7174
+          },
+          "catalog": {
+            "status": 200,
+            "ok": true,
+            "requestId": "b3-ffc50a91ec004905918cb1bbae369f74",
+            "ms": 7213
+          }
+        },
+        {
+          "home": {
+            "status": 0,
+            "ok": false,
+            "requestId": null,
+            "ms": 10124
+          },
+          "profile": {
+            "status": 200,
+            "ok": true,
+            "requestId": "b3-4e0e3a223cf5488193c5c1af3b6bcc40",
+            "ms": 10267
+          },
+          "catalog": {
+            "status": 200,
+            "ok": true,
+            "requestId": "b3-8b462fa53b50447fa8aa38f43ab3bc98",
+            "ms": 10315
+          }
+        },
+        {
+          "home": {
+            "status": 200,
+            "ok": true,
+            "requestId": "b3-996cefddc6274548aaf7f0569101ce59",
+            "ms": 10806
+          },
+          "profile": {
+            "status": 200,
+            "ok": true,
+            "requestId": "b3-452fa01344d047ea94d60a733264c9f2",
+            "ms": 10877
+          },
+          "catalog": {
+            "status": 200,
+            "ok": true,
+            "requestId": "b3-3a307af5992c400e80ce26051d80b326",
+            "ms": 10898
+          }
+        },
+        {
+          "home": {
+            "status": 200,
+            "ok": true,
+            "requestId": "b3-702f785c387346078b29b1ca76ff9734",
+            "ms": 11367
+          },
+          "profile": {
+            "status": 200,
+            "ok": true,
+            "requestId": "b3-6556611b19ff4c4c907c43fc6b4b25c8",
+            "ms": 11434
+          },
+          "catalog": {
+            "status": 200,
+            "ok": true,
+            "requestId": "b3-2f5198809ed24a5dbe880314e6c134b0",
+            "ms": 11459
+          }
+        }
+      ],
+      "attribution": [
+        {
+          "instance": "gateway",
+          "origin": "internal",
+          "route": "core",
+          "requestId": "b3-7b6bc213260a4fc58ee8c9062b8b6916"
+        },
+        {
+          "instance": "gateway",
+          "origin": "internal",
+          "route": "explore",
+          "requestId": "b3-7b6bc213260a4fc58ee8c9062b8b6916"
+        },
+        {
+          "instance": "gateway",
+          "origin": "edge",
+          "route": "web",
+          "ssrTarget": "primary",
+          "requestId": "b3-d91f8e3ee2854366b51ec9b12d818666"
+        },
+        {
+          "instance": "gateway",
+          "origin": "internal",
+          "route": "core",
+          "requestId": "b3-d91f8e3ee2854366b51ec9b12d818666"
+        },
+        {
+          "instance": "gateway",
+          "origin": "internal",
+          "route": "core",
+          "requestId": "b3-d91f8e3ee2854366b51ec9b12d818666"
+        },
+        {
+          "instance": "gateway-2",
+          "origin": "edge",
+          "route": "web",
+          "ssrTarget": "primary",
+          "requestId": "b3-7b6bc213260a4fc58ee8c9062b8b6916"
+        },
+        {
+          "instance": "gateway-2",
+          "origin": "internal",
+          "route": "core",
+          "requestId": "b3-7b6bc213260a4fc58ee8c9062b8b6916"
+        },
+        {
+          "instance": "gateway-2",
+          "origin": "internal",
+          "route": "core",
+          "requestId": "b3-d91f8e3ee2854366b51ec9b12d818666"
+        },
+        {
+          "instance": "gateway",
+          "origin": "edge",
+          "route": "web",
+          "ssrTarget": "spare",
+          "requestId": "b3-996cefddc6274548aaf7f0569101ce59"
+        },
+        {
+          "instance": "gateway",
+          "origin": "internal",
+          "route": "core",
+          "requestId": "b3-996cefddc6274548aaf7f0569101ce59"
+        },
+        {
+          "instance": "gateway",
+          "origin": "internal",
+          "route": "core",
+          "requestId": "b3-452fa01344d047ea94d60a733264c9f2"
+        },
+        {
+          "instance": "gateway-2",
+          "origin": "internal",
+          "route": "explore",
+          "requestId": "b3-996cefddc6274548aaf7f0569101ce59"
+        },
+        {
+          "instance": "gateway-2",
+          "origin": "internal",
+          "route": "core",
+          "requestId": "b3-996cefddc6274548aaf7f0569101ce59"
+        },
+        {
+          "instance": "gateway-2",
+          "origin": "edge",
+          "route": "web",
+          "ssrTarget": "spare",
+          "requestId": "b3-452fa01344d047ea94d60a733264c9f2"
+        },
+        {
+          "instance": "gateway-2",
+          "origin": "internal",
+          "route": "core",
+          "requestId": "b3-452fa01344d047ea94d60a733264c9f2"
+        },
+        {
+          "instance": "gateway-2",
+          "origin": "internal",
+          "route": "core",
+          "requestId": "b3-452fa01344d047ea94d60a733264c9f2"
+        },
+        {
+          "instance": "gateway",
+          "origin": "internal",
+          "route": "core",
+          "requestId": "b3-702f785c387346078b29b1ca76ff9734"
+        },
+        {
+          "instance": "gateway",
+          "origin": "edge",
+          "route": "web",
+          "ssrTarget": "spare",
+          "requestId": "b3-6556611b19ff4c4c907c43fc6b4b25c8"
+        },
+        {
+          "instance": "gateway",
+          "origin": "internal",
+          "route": "core",
+          "requestId": "b3-6556611b19ff4c4c907c43fc6b4b25c8"
+        },
+        {
+          "instance": "gateway-2",
+          "origin": "edge",
+          "route": "web",
+          "ssrTarget": "spare",
+          "requestId": "b3-702f785c387346078b29b1ca76ff9734"
+        },
+        {
+          "instance": "gateway-2",
+          "origin": "internal",
+          "route": "explore",
+          "requestId": "b3-702f785c387346078b29b1ca76ff9734"
+        },
+        {
+          "instance": "gateway-2",
+          "origin": "internal",
+          "route": "core",
+          "requestId": "b3-702f785c387346078b29b1ca76ff9734"
+        },
+        {
+          "instance": "gateway-2",
+          "origin": "internal",
+          "route": "core",
+          "requestId": "b3-6556611b19ff4c4c907c43fc6b4b25c8"
+        },
+        {
+          "instance": "gateway-2",
+          "origin": "internal",
+          "route": "core",
+          "requestId": "b3-6556611b19ff4c4c907c43fc6b4b25c8"
+        }
+      ],
+      "failback_verified": true,
+      "gateways_unchanged": true
+    },
+    {
+      "round": 3,
+      "standby_before": "exited",
+      "first_failure_ms": 4774,
+      "last_primary_success_ms": 1063,
+      "first_complete_spare_success_ms": 10903,
+      "recovery_ms": 6129,
+      "failed_pages": 3,
+      "monitor_outcomes": [
+        "busy",
+        "switched"
+      ],
+      "events": [
+        {
+          "event": "primary_stop_requested",
+          "ms": 1460
+        },
+        {
+          "event": "detected",
+          "ms": 6823
+        },
+        {
+          "event": "start_ordered",
+          "ms": 6823
+        },
+        {
+          "event": "reserve_ready",
+          "ms": 8550
+        },
+        {
+          "event": "switched",
+          "ms": 8551
+        },
+        {
+          "event": "returned_primary",
+          "ms": 16736
+        },
+        {
+          "event": "reserve_stopped",
+          "ms": 17729
+        }
+      ],
+      "samples": [
+        {
+          "home": {
+            "status": 0,
+            "ok": false,
+            "requestId": null,
+            "ms": 4774
+          },
+          "profile": {
+            "status": 0,
+            "ok": false,
+            "requestId": null,
+            "ms": 7282
+          },
+          "catalog": {
+            "status": 200,
+            "ok": true,
+            "requestId": "b3-1e75a51b59f94c29bcbb167854fbc3ad",
+            "ms": 7311
+          }
+        },
+        {
+          "home": {
+            "status": 0,
+            "ok": false,
+            "requestId": null,
+            "ms": 10222
+          },
+          "profile": {
+            "status": 200,
+            "ok": true,
+            "requestId": "b3-2c7d7280675f4caa814dc0487f2a0723",
+            "ms": 10336
+          },
+          "catalog": {
+            "status": 200,
+            "ok": true,
+            "requestId": "b3-a6b091f719ae4795ad80c22905fae52d",
+            "ms": 10362
+          }
+        },
+        {
+          "home": {
+            "status": 200,
+            "ok": true,
+            "requestId": "b3-960d6a339de849e889843f9b59b7d413",
+            "ms": 10837
+          },
+          "profile": {
+            "status": 200,
+            "ok": true,
+            "requestId": "b3-8dd366466a25493f81c88df8f62c7be2",
+            "ms": 10903
+          },
+          "catalog": {
+            "status": 200,
+            "ok": true,
+            "requestId": "b3-380394c8b95f4c82bca49a4ba9c28b19",
+            "ms": 10920
+          }
+        },
+        {
+          "home": {
+            "status": 200,
+            "ok": true,
+            "requestId": "b3-74e288c6836040aea95419109d5be1c1",
+            "ms": 11388
+          },
+          "profile": {
+            "status": 200,
+            "ok": true,
+            "requestId": "b3-e0ad8578e7cd4d2da7f5af52fdaee2ee",
+            "ms": 11445
+          },
+          "catalog": {
+            "status": 200,
+            "ok": true,
+            "requestId": "b3-c8c9aa35733541979edb15b6f61dcc79",
+            "ms": 11464
+          }
+        }
+      ],
+      "attribution": [
+        {
+          "instance": "gateway-2",
+          "origin": "edge",
+          "route": "web",
+          "ssrTarget": "primary",
+          "requestId": "b3-e43756306d794259b1158b3fa555d04f"
+        },
+        {
+          "instance": "gateway",
+          "origin": "edge",
+          "route": "web",
+          "ssrTarget": "primary",
+          "requestId": "b3-796c6922fc13420b9d6ca65fe687bbc8"
+        },
+        {
+          "instance": "gateway",
+          "origin": "internal",
+          "route": "core",
+          "requestId": "b3-796c6922fc13420b9d6ca65fe687bbc8"
+        },
+        {
+          "instance": "gateway",
+          "origin": "internal",
+          "route": "explore",
+          "requestId": "b3-796c6922fc13420b9d6ca65fe687bbc8"
+        },
+        {
+          "instance": "gateway",
+          "origin": "internal",
+          "route": "core",
+          "requestId": "b3-796c6922fc13420b9d6ca65fe687bbc8"
+        },
+        {
+          "instance": "gateway",
+          "origin": "internal",
+          "route": "core",
+          "requestId": "b3-e43756306d794259b1158b3fa555d04f"
+        },
+        {
+          "instance": "gateway",
+          "origin": "internal",
+          "route": "core",
+          "requestId": "b3-e43756306d794259b1158b3fa555d04f"
+        },
+        {
+          "instance": "gateway",
+          "origin": "internal",
+          "route": "core",
+          "requestId": "b3-e43756306d794259b1158b3fa555d04f"
+        },
+        {
+          "instance": "gateway",
+          "origin": "internal",
+          "route": "explore",
+          "requestId": "b3-960d6a339de849e889843f9b59b7d413"
+        },
+        {
+          "instance": "gateway",
+          "origin": "internal",
+          "route": "core",
+          "requestId": "b3-960d6a339de849e889843f9b59b7d413"
+        },
+        {
+          "instance": "gateway",
+          "origin": "edge",
+          "route": "web",
+          "ssrTarget": "spare",
+          "requestId": "b3-8dd366466a25493f81c88df8f62c7be2"
+        },
+        {
+          "instance": "gateway",
+          "origin": "internal",
+          "route": "core",
+          "requestId": "b3-8dd366466a25493f81c88df8f62c7be2"
+        },
+        {
+          "instance": "gateway",
+          "origin": "internal",
+          "route": "core",
+          "requestId": "b3-8dd366466a25493f81c88df8f62c7be2"
+        },
+        {
+          "instance": "gateway-2",
+          "origin": "edge",
+          "route": "web",
+          "ssrTarget": "spare",
+          "requestId": "b3-960d6a339de849e889843f9b59b7d413"
+        },
+        {
+          "instance": "gateway-2",
+          "origin": "internal",
+          "route": "core",
+          "requestId": "b3-960d6a339de849e889843f9b59b7d413"
+        },
+        {
+          "instance": "gateway-2",
+          "origin": "internal",
+          "route": "core",
+          "requestId": "b3-8dd366466a25493f81c88df8f62c7be2"
+        },
+        {
+          "instance": "gateway-2",
+          "origin": "internal",
+          "route": "core",
+          "requestId": "b3-74e288c6836040aea95419109d5be1c1"
+        },
+        {
+          "instance": "gateway-2",
+          "origin": "edge",
+          "route": "web",
+          "ssrTarget": "spare",
+          "requestId": "b3-e0ad8578e7cd4d2da7f5af52fdaee2ee"
+        },
+        {
+          "instance": "gateway-2",
+          "origin": "internal",
+          "route": "core",
+          "requestId": "b3-e0ad8578e7cd4d2da7f5af52fdaee2ee"
+        },
+        {
+          "instance": "gateway",
+          "origin": "edge",
+          "route": "web",
+          "ssrTarget": "spare",
+          "requestId": "b3-74e288c6836040aea95419109d5be1c1"
+        },
+        {
+          "instance": "gateway",
+          "origin": "internal",
+          "route": "explore",
+          "requestId": "b3-74e288c6836040aea95419109d5be1c1"
+        },
+        {
+          "instance": "gateway",
+          "origin": "internal",
+          "route": "core",
+          "requestId": "b3-74e288c6836040aea95419109d5be1c1"
+        },
+        {
+          "instance": "gateway",
+          "origin": "internal",
+          "route": "core",
+          "requestId": "b3-e0ad8578e7cd4d2da7f5af52fdaee2ee"
+        },
+        {
+          "instance": "gateway",
+          "origin": "internal",
+          "route": "core",
+          "requestId": "b3-e0ad8578e7cd4d2da7f5af52fdaee2ee"
+        }
+      ],
+      "failback_verified": true,
+      "gateways_unchanged": true
+    }
+  ],
+  "controls": {
+    "reserve_start_without_container": "start_failed",
+    "invalid_selector_503": true,
+    "public_denials_404": 5,
+    "hsts": true,
+    "untrusted_ca_rejected": true,
+    "wrong_spare_tls_name": "reserve_not_ready",
+    "wrong_name_wait_ms": 54150,
+    "events": [
+      "detected",
+      "start_ordered",
+      "reserve_not_ready",
+      "detected",
+      "start_ordered",
+      "start_failed"
+    ]
+  }
+}

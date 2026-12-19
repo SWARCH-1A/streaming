@@ -58,6 +58,8 @@ use crate::{
 
 #[derive(Debug, Error)]
 pub enum BootstrapError {
+    #[error("invalid media origin configuration: {0}")]
+    MediaOriginConfig(&'static str),
     #[error("could not connect to the streaming database")]
     Database(#[from] sqlx::Error),
     #[error("could not apply streaming database migrations")]
@@ -381,6 +383,22 @@ pub async fn build_app(config: &AppConfig) -> Result<StreamingApp, BootstrapErro
         .install_default()
         .map_err(|_| BootstrapError::TlsProvider)?;
 
+    let origins = crate::media_origins::from_env().map_err(BootstrapError::MediaOriginConfig)?;
+    if !origins.is_empty() && config.media_control_api_url.is_none() {
+        return Err(BootstrapError::MediaOriginConfig(
+            "the origin pool requires the MediaMTX configuration",
+        ));
+    }
+    let operator_token = std::env::var("STREAMING_MEDIA_ORIGIN_OPERATOR_TOKEN").ok();
+    if operator_token
+        .as_ref()
+        .is_some_and(|token| token.len() < 32 || token.bytes().any(|b| b.is_ascii_whitespace()))
+    {
+        return Err(BootstrapError::MediaOriginConfig(
+            "invalid media origin operator token",
+        ));
+    }
+
     let http_client = build_client(config.dependency_timeout)?;
     let pool = PgPoolOptions::new()
         .min_connections(config.database_min_connections)
@@ -409,10 +427,15 @@ pub async fn build_app(config: &AppConfig) -> Result<StreamingApp, BootstrapErro
         );
     }
 
-    if let (Some(media_node_id), Some(control_api_url)) = (
-        config.media_node_id.as_deref(),
-        config.media_control_api_url.as_deref(),
-    ) {
+    for origin in &origins {
+        crate::adapters::outbound::postgres::media_origins::register(&pool, origin).await?;
+    }
+    if origins.is_empty()
+        && let (Some(media_node_id), Some(control_api_url)) = (
+            config.media_node_id.as_deref(),
+            config.media_control_api_url.as_deref(),
+        )
+    {
         sqlx::query(
             "INSERT INTO media_nodes (media_node_id, display_name, control_api_url) VALUES ($1, $2, $3) ON CONFLICT (media_node_id) DO UPDATE SET display_name = EXCLUDED.display_name, control_api_url = EXCLUDED.control_api_url, enabled = TRUE, updated_at = clock_timestamp()",
         )
@@ -437,15 +460,18 @@ pub async fn build_app(config: &AppConfig) -> Result<StreamingApp, BootstrapErro
         None
     };
 
-    let media_server = Arc::new(MediaMtxHlsGateway::new(
-        http_client.clone(),
-        config.media_node_id.clone(),
-        config.media_control_api_url.clone(),
-        config.media_control_api_username.clone(),
-        config.media_control_api_password.clone(),
-        config.mediamtx_hls_internal_base_url.clone(),
-        config.media_adapter_service_token.clone(),
-    ));
+    let media_server = Arc::new(
+        MediaMtxHlsGateway::new(
+            http_client.clone(),
+            config.media_node_id.clone(),
+            config.media_control_api_url.clone(),
+            config.media_control_api_username.clone(),
+            config.media_control_api_password.clone(),
+            config.mediamtx_hls_internal_base_url.clone(),
+            config.media_adapter_service_token.clone(),
+        )
+        .with_origins(origins.clone()),
+    );
     let worker_health = Arc::new(BackgroundWorkerHealth::new());
     let readiness_probe = Arc::new(StreamingReadinessProbe::new(
         PostgresDatabaseProbe::new(
@@ -471,6 +497,8 @@ pub async fn build_app(config: &AppConfig) -> Result<StreamingApp, BootstrapErro
             pool.clone(),
             media_node_assignment,
         )
+        .with_live_session_limit(config.max_live_sessions)
+        .with_origin_pool(!origins.is_empty())
         .with_channel_access(identity.clone()),
     );
     let media_callback_repository = Arc::new(PostgresMediaCallbackRepository::new(pool.clone()));
@@ -822,6 +850,21 @@ pub async fn build_app(config: &AppConfig) -> Result<StreamingApp, BootstrapErro
         ),
     ));
 
+    let origin_pool = Arc::new(http::media_origins::OriginPool {
+        db: pool.clone(),
+        client: http_client.clone(),
+        origins,
+        control_user: config
+            .media_control_api_username
+            .clone()
+            .unwrap_or_default(),
+        control_password: config
+            .media_control_api_password
+            .clone()
+            .unwrap_or_default(),
+        max_sessions: config.max_live_sessions,
+        operator_token_hash: http::internal_auth::service_token_hash(operator_token.as_deref()),
+    });
     let http_endpoints = http::router(http::RouterDependencies {
         readiness,
         authorize_ingest,
@@ -861,6 +904,7 @@ pub async fn build_app(config: &AppConfig) -> Result<StreamingApp, BootstrapErro
         .layer(owner_gate.clone());
     let private_router = http_endpoints
         .private
+        .merge(http::media_origins::operator_router(origin_pool))
         .merge(private_router)
         .merge(http::recordings::router(
             pool.clone(),

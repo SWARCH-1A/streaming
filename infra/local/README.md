@@ -1,5 +1,28 @@
 # Entorno local con Docker
 
+El [manual de pruebas locales de P4](../../docs/p4/operacion-local.md) reúne
+el arranque, las peticiones con trazas y los ensayos de caída y recuperación.
+
+El perfil P4 usa dos Gateways privados por defecto. Para medir una sola réplica, ejecutar
+`python3 infra/local/dev.py up --gateway-replicas 1`. La [guía de A1 y A2](../../labs/p4-a1/README.md)
+recoge el selector, las comprobaciones de seguridad y el protocolo k6.
+
+El perfil inicializa el Redis privado de Catálogo junto con el resto de los servicios.
+La caché se activa con `CATALOG_CACHE_ENABLED=true python3 infra/local/dev.py up`;
+el valor predeterminado conserva la lectura SQL. Después de actualizar una instalación,
+repetir `init` para generar su certificado y credencial sin rotar los secretos existentes.
+El Redis tiene datos descartables, un puerto interno TLS y una red exclusiva con Core.
+El [laboratorio de A2](../../labs/p4-a2/README.md) describe las comparaciones y la
+opción de telemetría local.
+
+Para activar B4, usar `python3 infra/local/dev.py up --service-discovery` después de
+`init` y `build`. Consul permite a SSR elegir un Gateway saludable para cada lectura de
+pantalla. El registro usa HTTPS en la red privada. Las credenciales se generan al
+activar el perfil y se conservan en el estado de la instalación. `status` y `down`
+incluyen Consul si se aprovisionó. Para volver al upstream fijo, ejecutar `up` sin el
+indicador. Consulta el [laboratorio B4](../../labs/p4-b4/README.md) para probar altas,
+bajas y la combinación con la reserva fría.
+
 Esta guía describe los Compose de desarrollo por servicio. Para levantar la aplicación completa,
 usa la [guía local del repositorio](../../README.md).
 
@@ -187,7 +210,8 @@ guía mantienen su alcance original. Para incorporar VOD a la instalación compl
 separadas, migraciones, salud y recuperación: [servicio VOD](../../services/vod/README.md).
 
 La instalación completa separa cada base y su propietario en redes internas; la red `default`
-se conserva como zona explícita de APIs. Broker, Auditor, MinIO, medios y SMTP tienen los
+se conserva como zona explícita de APIs. Los SSR se conectan a los Gateways en `presentation`.
+Broker, Auditor, MinIO, medios y SMTP tienen los
 miembros definidos en [segmentación P3](../../docs/p3/segmentacion-red.md). Para actualizar,
 repetir `init` y `up` conservando volúmenes. La recreación de contenedores interrumpe las
 emisiones activas; no requiere `reset`, borrar datos ni rotar secretos. Los Compose aislados
@@ -202,8 +226,9 @@ esta guía no cambian.
 ## Provisión externa
 
 Para un iPhone conectado a la misma LAN que el Mac, `python3 infra/local/dev.py lan` prepara
-el origen, certificado y publicación HTTPS; después ejecutar `up`, que recrea `web`, `proxy` y `waf`
-cuando el certificado cambia (su huella es una etiqueta de Compose). La [guía de dispositivo](../../apps/mobile/iosApp/DEVICE.md)
+los orígenes (navegador y móvil), el certificado y la publicación HTTPS de las dos entradas; después ejecutar `up`, que recrea `web`, `proxy`, `proxy-mobile` y `waf`
+cuando el certificado cambia (su huella es una etiqueta de Compose). La app se compila con el origen móvil
+(puerto 3446 por defecto, [ADR-040](../../docs/adr/ADR-040-entrada-por-cliente.md)). La [guía de dispositivo](../../apps/mobile/iosApp/DEVICE.md)
 explica la firma gratuita con Xcode, instalación de la CA y permisos de red. `lan --loopback` retira
 el acceso de red conservando datos. RTMPS y Mailpit permanecen en loopback.
 
@@ -230,9 +255,12 @@ El contenedor auxiliar no recibe red ni socket Docker. Los volúmenes ajenos se 
 
 Restaurar verifica todos los hashes antes de crear volúmenes nuevos y rechaza nombres existentes.
 No sobrescribe ni borra el original. `--start` usa las imágenes locales exactas del snapshot y
-levanta otra instalación con red y tres puertos loopback libres; muestra su URL HTTPS. Conservar
-las imágenes del snapshot hasta validar la recuperación. La CA recuperada sigue siendo la del
-backup. Sin `--start`, solo se crean volúmenes y el mapa `*.compose.json` para operación manual.
+levanta otra instalación con red y cuatro puertos loopback libres (navegador, RTMPS, Mailpit y entrada móvil); muestra su URL HTTPS. Conservar
+las imágenes del snapshot hasta validar la recuperación. Para snapshots P3/P4 anteriores al clúster,
+provisiona en la copia el cookie, las credenciales/definiciones y TLS que falten, asigna la imagen
+antigua `broker` a los tres miembros y forma/reconcilia RabbitMQ antes de iniciar los consumidores.
+La CA recuperada sigue siendo la del backup. Sin `--start`, solo se crean volúmenes y el mapa
+`*.compose.json` para operación manual.
 
 Se generan un archivo `PREFIJO.runtime.json`, un mapa `PREFIJO.json` y configuración privada en
 `PREFIJO-state`. Para parar la copia recuperada conservando sus volúmenes:

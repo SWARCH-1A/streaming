@@ -27,18 +27,26 @@ services:
     networks:
       default: {}
       core-data: {}
+      catalog-cache-data: {}
     image: streaming-local-core
     build: ./services/core
     environment:
       CORE_DB_URL: jdbc:postgresql://core-db:5432/core?sslmode=verify-full&sslrootcert=/run/secrets/ca.crt
       CORE_DB_USER: core
       CORE_DB_PASSWORD: ${CORE_DB_PASSWORD:?Run init}
+      CATALOG_CACHE_ENABLED: ${CATALOG_CACHE_ENABLED:-false}
+      CATALOG_METRICS_ENABLED: ${CATALOG_METRICS_ENABLED:-false}
+      CATALOG_CACHE_HOST: catalog-cache
+      CATALOG_CACHE_PORT: "6379"
+      CATALOG_CACHE_USERNAME: core
+      CATALOG_CACHE_PASSWORD: ${CATALOG_CACHE_PASSWORD:?Run python3 infra/local/dev.py init}
+      CATALOG_CACHE_CA_FILE: /run/secrets/ca.crt
       CORE_RATE_LIMIT_HMAC_SECRET: ${CORE_RATE_LIMIT_HMAC_SECRET:?Run init}
       CORE_RECOVERY_ENABLED: ${CORE_RECOVERY_ENABLED:-false}
       CORE_RECOVERY_ENCRYPTION_KEY: ${CORE_RECOVERY_ENCRYPTION_KEY:-}
       CORE_RECOVERY_SERVICE_TOKEN: ${CORE_RECOVERY_SERVICE_TOKEN:-}
       # Caddy and the Gateway forward the observed client address; nobody else is trusted (SPEC-16).
-      CORE_TRUSTED_PROXIES: ${LOCAL_PROXY_IP:?Run init},${LOCAL_GATEWAY_IP:?Run init}
+      CORE_TRUSTED_PROXIES: ${LOCAL_GATEWAY_IP:?Run init},${LOCAL_GATEWAY_2_IP:?Run init}
       CORE_SECURE_COOKIE: "true"
       CORE_PUBLIC_TLS_ENABLED: "true"
       CORE_PUBLIC_TLS_KEYSTORE: /run/secrets/core-internal.p12
@@ -75,6 +83,63 @@ services:
     depends_on:
       core-db:
         condition: service_healthy
+    restart: unless-stopped
+
+  catalog-cache:
+    networks:
+      catalog-cache-data: {}
+    image: redis:8-alpine
+    command:
+      - redis-server
+      - --port
+      - "0"
+      - --tls-port
+      - "6379"
+      - --tls-cert-file
+      - /run/secrets/catalog-cache.crt
+      - --tls-key-file
+      - /run/secrets/catalog-cache.key
+      - --tls-ca-cert-file
+      - /run/secrets/ca.crt
+      - --tls-auth-clients
+      - "no"
+      - --aclfile
+      - /run/secrets/catalog-cache.acl
+      - --save
+      - ""
+      - --appendonly
+      - "no"
+      - --maxmemory
+      - 64mb
+      - --maxmemory-policy
+      - noeviction
+    tmpfs:
+      - /data
+    volumes:
+      - type: bind
+        source: ${P1_STATE}/catalog-cache.crt
+        target: /run/secrets/catalog-cache.crt
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${P1_STATE}/catalog-cache.key
+        target: /run/secrets/catalog-cache.key
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${P1_STATE}/ca.crt
+        target: /run/secrets/ca.crt
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${P1_STATE}/catalog-cache.acl
+        target: /run/secrets/catalog-cache.acl
+        read_only: true
+        bind:
+          create_host_path: false
     restart: unless-stopped
 
   # Zero Trust (ADR-029): sin usuario anónimo; Chat entra con su propia identidad y solo a sus claves chat:*.
@@ -215,12 +280,15 @@ services:
       STREAMING_RTMP_INGEST_BASE_URL: rtmps://localhost:${P1_RTMPS_PORT:-11938}/live
       STREAMING_DEPENDENCY_TIMEOUT_SECONDS: "3"
       STREAMING_MEDIA_ADAPTER_SERVICE_TOKEN: ${STREAMING_MEDIA_ADAPTER_SERVICE_TOKEN:?Run init}
+      STREAMING_MAX_LIVE_SESSIONS: ${STREAMING_MAX_LIVE_SESSIONS:-5}
       STREAMING_MEDIAMTX_NODE_ID: media-01
       STREAMING_MEDIAMTX_CONTROL_API_URL: https://media-server:9997
       STREAMING_MEDIAMTX_CONTROL_API_USERNAME: streaming-control
       STREAMING_MEDIAMTX_CONTROL_API_PASSWORD: ${MEDIA_CONTROL_PASSWORD:?Run init}
       STREAMING_MEDIAMTX_HLS_INTERNAL_BASE_URL: https://live:8888
-      STREAMING_PUBLIC_HLS_BASE_URL: ${WEB_ORIGIN:?Run init}
+      # Origin-relative on purpose (ADR-040): the browser and the mobile entry each resolve /hls/... against
+      # the origin they connected to, so a client never receives a link to another entry.
+      STREAMING_PUBLIC_HLS_BASE_URL: /
       STREAMING_VIEWER_LEASE_HMAC_KEY: ${STREAMING_VIEWER_LEASE_HMAC_KEY:?Run init}
       MEDIA_DATABASE_URL: postgres://media_adapter:${MEDIA_DATABASE_PASSWORD:?Run init}@live-db:5432/streaming_media?sslmode=verify-full&sslrootcert=/run/secrets/ca.crt
       MEDIA_RUN_MIGRATIONS: "true"
@@ -378,20 +446,20 @@ services:
 
   web:
     networks:
-      default: {}
+      presentation: {}
     image: streaming-local-web
     build:
       context: .
       dockerfile: apps/web/Dockerfile
-    environment:
+    environment: &web-env
       PORT: "3443"
       WEB_TLS_CERT_FILE: /run/secrets/web.crt
       WEB_TLS_KEY_FILE: /run/secrets/web.key
-      # SSR loaders read through this trusted upstream (the Gateway once SPEC-16 is deployed).
-      WEB_API_UPSTREAM: https://core:8081
-      WEB_STREAMING_UPSTREAM: https://live:8080
-      WEB_VOD_UPSTREAM: https://vod:8098
-      WEB_GATEWAY_UPSTREAM: https://gateway:8097
+      # Server-side reads use private API routes. Only page requests go back to SSR.
+      WEB_API_UPSTREAM: https://gateway-api:8097
+      WEB_STREAMING_UPSTREAM: https://gateway-api:8097
+      WEB_VOD_UPSTREAM: https://gateway-api:8097
+      WEB_GATEWAY_UPSTREAM: https://gateway-api:8097
       NODE_EXTRA_CA_CERTS: /run/secrets/ca.crt
     volumes:
       - ${P1_STATE}/web.crt:/run/secrets/web.crt:ro
@@ -401,17 +469,33 @@ services:
       # A reissued web.crt is a new file: a running container keeps the old one through its bind
       # mount. The fingerprint (set by manage.py) changes the configuration so Compose recreates it.
       streaming.web-certificate: ${WEB_CERT_SHA256:-}
-    depends_on: [core]
+    depends_on: [gateway]
     restart: unless-stopped
 
-  # Public entry (ADR-031): ModSecurity v3 + OWASP CRS in blocking mode, in front of Caddy. It terminates
-  # the public TLS, inspects each request and re-encrypts to the reverse proxy, which is no longer published.
+  web-spare:
+    profiles: [cold-spare]
+    networks:
+      presentation: {}
+    image: streaming-local-web
+    environment:
+      <<: *web-env
+    volumes:
+      - ${P1_STATE}/web-spare.crt:/run/secrets/web.crt:ro
+      - ${P1_STATE}/web-spare.key:/run/secrets/web.key:ro
+      - ${P1_STATE}/ca.crt:/run/secrets/ca.crt:ro
+    restart: "no"
+
+  # Public entry (ADR-031, ADR-040): ModSecurity v3 + OWASP CRS in blocking mode, in front of the reverse proxies.
+  # It terminates the public TLS, inspects each request and re-encrypts to the reverse proxy of the listener that
+  # accepted it (browser 3445 -> proxy, mobile 3446 -> proxy-mobile). The proxies are not published.
   waf:
     image: owasp/modsecurity-crs:4.25.2-nginx-alpine-202610180210-lts@sha256:57fd215e2894638a02d235f88510fa2a129d64740f0edb6798ca0e4aa2f02457
     ports:
       - "${LOCAL_HTTPS_BIND:-127.0.0.1}:${P1_HTTPS_PORT:-3445}:8443"
+      - "${LOCAL_HTTPS_BIND:-127.0.0.1}:${P1_MOBILE_HTTPS_PORT:-3446}:8444"
     environment:
       SSL_PORT: "8443"
+      MOBILE_SSL_PORT: "8444"
       SSL_CERT_FILE: /run/secrets/web.crt
       SSL_CERT_KEY_FILE: /run/secrets/web.key
       MODSEC_RULE_ENGINE: "On"
@@ -453,14 +537,15 @@ services:
       timeout: 5s
       start_period: 20s
       retries: 6
-    # Edge zone only (ADR-030/031): the WAF reaches Caddy and nothing else, so a compromised entry
-    # cannot address Core, Chat, Streaming or any datastore without passing through the proxy.
+    # Edge zone only (ADR-030/031): the WAF reaches the reverse proxies and nothing else, so a compromised
+    # entry cannot address Core, Chat, Streaming or any datastore without passing through a proxy.
     networks:
       edge:
         ipv4_address: ${LOCAL_WAF_IP:?Run init}
-    depends_on: [proxy]
+    depends_on: [proxy, proxy-mobile]
     restart: unless-stopped
 
+  # Reverse proxy of the browser entry (ADR-040): Web SSR, API, WebSocket and HLS through the Gateways.
   proxy:
     image: caddy:2-alpine
     environment:
@@ -475,14 +560,41 @@ services:
       - ${P1_STATE}/web.key:/run/secrets/web.key:ro
       - ${P1_STATE}/ca.crt:/run/secrets/ca.crt:ro
     labels:
+      streaming.gateway-config: ${GATEWAY_EDGE_CONFIG_SHA256:-}
       # The WAF verifies this certificate on every request: renewal must reach it too (see web).
       streaming.web-certificate: ${WEB_CERT_SHA256:-}
     networks:
-      default:
-        ipv4_address: ${LOCAL_PROXY_IP:?Run init}
+      gateway-ingress:
+        ipv4_address: ${LOCAL_INGRESS_PROXY_IP:?Run init}
       edge:
         ipv4_address: ${LOCAL_EDGE_PROXY_IP:?Run init}
-    depends_on: [core, chat, live, media-server, notifications, vod, gateway, web]
+    depends_on: [gateway, web]
+    restart: unless-stopped
+
+  # Reverse proxy of the mobile entry (ADR-040): the API, HLS, VOD media and chat socket the app uses, sent
+  # to the Gateways. It has its own configuration and no route to Web SSR. Same image, certificate and trust
+  # rules as `proxy`; only the WAF may state the client address.
+  proxy-mobile:
+    image: caddy:2-alpine
+    environment:
+      MOBILE_ORIGIN: ${MOBILE_ORIGIN:?Run init}
+      LOCAL_PUBLIC_HOST: ${LOCAL_PUBLIC_HOST:-localhost}
+      LOCAL_LAN_IP: ${LOCAL_LAN_IP:-127.0.0.1}
+      LOCAL_WAF_IP: ${LOCAL_WAF_IP:?Run init}
+    volumes:
+      - ${P1_STATE}/Caddyfile.mobile:/etc/caddy/Caddyfile:ro
+      - ${P1_STATE}/web.crt:/run/secrets/web.crt:ro
+      - ${P1_STATE}/web.key:/run/secrets/web.key:ro
+      - ${P1_STATE}/ca.crt:/run/secrets/ca.crt:ro
+    labels:
+      streaming.gateway-config: ${MOBILE_EDGE_CONFIG_SHA256:-}
+      streaming.web-certificate: ${WEB_CERT_SHA256:-}
+    networks:
+      gateway-ingress:
+        ipv4_address: ${LOCAL_INGRESS_MOBILE_PROXY_IP:?Run init}
+      edge:
+        ipv4_address: ${LOCAL_EDGE_MOBILE_PROXY_IP:?Run init}
+    depends_on: [gateway]
     restart: unless-stopped
 
   gateway:
@@ -490,21 +602,47 @@ services:
     build:
       context: .
       dockerfile: services/gateway/Dockerfile
-    environment:
+    environment: &gateway-env
+      GATEWAY_INSTANCE_ID: gateway
+      GATEWAY_VOD_BREAKER_FAILURES: ${GATEWAY_VOD_BREAKER_FAILURES:-5}
+      GATEWAY_VOD_BREAKER_OPEN: ${GATEWAY_VOD_BREAKER_OPEN:-15s}
+      GATEWAY_WEB_URL: ${GATEWAY_WEB_URL:-https://web:3443}
       GATEWAY_PUBLIC_ORIGIN: ${WEB_ORIGIN:?Run init}
       GATEWAY_VOD_TOKEN: ${VOD_GATEWAY_SERVICE_TOKEN:?Run init}
       GATEWAY_TLS_CERT_FILE: /run/secrets/gateway.crt
       GATEWAY_TLS_KEY_FILE: /run/secrets/gateway.key
-      GATEWAY_TRUSTED_PROXIES: ${LOCAL_PROXY_IP:?Run init}
+      # Both reverse proxies (browser and mobile entry) state the client address; nothing else does.
+      GATEWAY_TRUSTED_PROXIES: ${LOCAL_INGRESS_PROXY_IP:?Run init},${LOCAL_INGRESS_MOBILE_PROXY_IP:?Run init}
       SSL_CERT_FILE: /run/secrets/ca.crt
     volumes:
-      - ${P1_STATE}/gateway.crt:/run/secrets/gateway.crt:ro
-      - ${P1_STATE}/gateway.key:/run/secrets/gateway.key:ro
+      - ${P1_STATE}/gateway-a1.crt:/run/secrets/gateway.crt:ro
+      - ${P1_STATE}/gateway-a1.key:/run/secrets/gateway.key:ro
       - ${P1_STATE}/ca.crt:/run/secrets/ca.crt:ro
     networks:
+      gateway-ingress: {}
       default:
         ipv4_address: ${LOCAL_GATEWAY_IP:?Run init}
+      presentation:
+        aliases: [gateway-api]
     depends_on: [core, vod, live]
+    restart: unless-stopped
+
+  gateway-2:
+    image: streaming-local-gateway
+    environment:
+      <<: *gateway-env
+      GATEWAY_INSTANCE_ID: gateway-2
+    volumes:
+      - ${P1_STATE}/gateway-a2.crt:/run/secrets/gateway.crt:ro
+      - ${P1_STATE}/gateway-a2.key:/run/secrets/gateway.key:ro
+      - ${P1_STATE}/ca.crt:/run/secrets/ca.crt:ro
+    networks:
+      gateway-ingress: {}
+      default:
+        ipv4_address: ${LOCAL_GATEWAY_2_IP:?Run init}
+      presentation:
+        aliases: [gateway-api]
+    depends_on: [gateway]
     restart: unless-stopped
 
   minio:
@@ -650,6 +788,15 @@ services:
     restart: unless-stopped
 
 networks:
+  gateway-ingress:
+    internal: true
+    ipam:
+      config:
+        - subnet: ${LOCAL_INGRESS_SUBNET:?Run init}
+          ip_range: ${LOCAL_INGRESS_DYNAMIC_RANGE:?Run init}
+  presentation:
+    driver: bridge
+    internal: true
   # API zone: retain the existing network name/IPAM and trusted proxy addresses.
   # Every service declares membership explicitly; datastores never join this network.
   default:
@@ -658,6 +805,9 @@ networks:
         - subnet: ${LOCAL_SUBNET:?Run init}
           ip_range: ${LOCAL_DYNAMIC_RANGE:?Run init}
   core-data:
+    driver: bridge
+    internal: true
+  catalog-cache-data:
     driver: bridge
     internal: true
   chat-cache:
@@ -682,8 +832,9 @@ networks:
     driver: bridge
   smtp:
     driver: bridge
-  # Edge zone (ADR-031): only the WAF and Caddy. It publishes the HTTPS entry, so it cannot be internal;
-  # fixed addresses let Caddy trust exactly the WAF to state the client address.
+  # Edge zone (ADR-031, ADR-040): the WAF and the reverse proxies (browser and mobile entry). It publishes the
+  # HTTPS entries, so it cannot be internal; fixed addresses let each Caddy trust exactly the WAF to state the
+  # client address.
   edge:
     driver: bridge
     ipam:

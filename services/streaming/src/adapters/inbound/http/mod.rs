@@ -1,7 +1,8 @@
 mod health;
 mod ingest_authorization;
-mod internal_auth;
+pub(crate) mod internal_auth;
 mod media_callbacks;
+pub(crate) mod media_origins;
 pub(crate) mod recordings;
 pub(crate) mod renditions;
 mod request_id;

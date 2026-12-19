@@ -85,10 +85,12 @@ Web usa TypeScript y móvil Kotlin. Watch parties es un módulo de Core (ADR-025
 
 ```mermaid
 flowchart LR
-  Clients[Clientes web / móvil] -->|HTTPS localhost:3445| WAF[Contenedor WAF ModSecurity + OWASP CRS]
-  WAF -->|HTTPS| P[Contenedor proxy Caddy]
+  Clients[Clientes web / móvil] -->|HTTPS localhost:3445 web, 3446 móvil| WAF[Contenedor WAF ModSecurity + OWASP CRS]
+  WAF -->|HTTPS, listener web| P[Contenedor proxy Caddy navegador]
+  WAF -->|HTTPS, listener móvil| PM[Contenedor proxy-mobile Caddy móvil]
   P --> W[Contenedor Web SSR]
   P --> G[Contenedor Gateway Go / agregación]
+  PM --> G
   subgraph Private[Servicios y almacenes: ver redes P3 debajo]
     C[Contenedor Core]
     S[Contenedor Streaming]
@@ -143,9 +145,10 @@ además de su función de comunicación/orquestación. Los módulos internos de 
 como procesos independientes. Este punto permanece en P2-18.
 
 El dominio público usa HTTPS y mantiene bloqueadas las rutas internas. El WAF
-([ADR-031](adr/ADR-031-waf-modsecurity-crs.md)) publica solo loopback 3445, inspecciona cada petición
-con ModSecurity y el OWASP CRS en modo bloqueo y la reenvía cifrada a Caddy, que ya no publica puertos;
-ambos comparten solo la red de borde `edge`. Media RTMPS publica loopback 11938 y Mailpit su buzón
+([ADR-031](adr/ADR-031-waf-modsecurity-crs.md)) publica solo loopback 3445 (navegador) y 3446 (móvil), inspecciona cada petición
+con ModSecurity y el OWASP CRS en modo bloqueo y la reenvía cifrada al reverse proxy del cliente (Caddy,
+[ADR-040](adr/ADR-040-entrada-por-cliente.md)), que ya no publica puertos;
+el WAF y ambos proxies comparten solo la red de borde `edge`. Media RTMPS publica loopback 11938 y Mailpit su buzón
 local en 8025. Los demás servicios y bases quedan en redes del proyecto. Con Audit P3, los 23 servicios persistentes y el inicializador
 S3 se levantan con `infra/local/dev.py`; comandos e inventario en el [README](../README.md).
 El cliente Kotlin se construye fuera de Docker para Android/iOS; completa los cinco lenguajes

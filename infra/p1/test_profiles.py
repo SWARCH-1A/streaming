@@ -3,6 +3,7 @@ import base64
 import importlib.util
 import json
 import os
+import re
 import runpy
 from pathlib import Path
 import tempfile
@@ -81,7 +82,11 @@ class Profiles(unittest.TestCase):
                 upgraded = path.read_text()
                 kept = original.replace("LOCAL_WAF_IP=192.168.241.4\n", "")
                 self.assertEqual(upgraded, kept + "LOCAL_GATEWAY_IP=192.168.241.3\nLOCAL_EDGE_SUBNET=192.168.242.0/24\n"
-                                 "LOCAL_WAF_IP=192.168.242.2\nLOCAL_EDGE_PROXY_IP=192.168.242.3\n")
+                                 "LOCAL_WAF_IP=192.168.242.2\nLOCAL_EDGE_PROXY_IP=192.168.242.3\n"
+                                 "LOCAL_INGRESS_SUBNET=192.168.243.0/24\nLOCAL_INGRESS_PROXY_IP=192.168.243.2\n"
+                                 "LOCAL_INGRESS_DYNAMIC_RANGE=192.168.243.128/25\nLOCAL_GATEWAY_2_IP=192.168.241.4\n"
+                                 "LOCAL_EDGE_MOBILE_PROXY_IP=192.168.242.4\nLOCAL_INGRESS_MOBILE_PROXY_IP=192.168.243.3\n"
+                                 "P1_MOBILE_HTTPS_PORT=3446\nMOBILE_ORIGIN=https://localhost:3446\n")
                 self.assertEqual(path.stat().st_mode & 0o777, 0o600)
                 local.initialize()
                 self.assertEqual(path.read_text(), upgraded)
@@ -100,7 +105,7 @@ class Profiles(unittest.TestCase):
                 self.assertEqual(args.count("-f"), 3 if profile == "local" else 1)
                 # Only the state fingerprints may be added (covered by their own test).
                 passed = {k: v for k, v in run.call_args.kwargs["env"].items()
-                          if k not in ("WEB_CERT_SHA256", "BROKER_DEFINITIONS_SHA256")}
+                          if k not in ("WEB_CERT_SHA256", "BROKER_DEFINITIONS_SHA256", "GATEWAY_EDGE_CONFIG_SHA256")}
                 self.assertEqual(passed, env)
                 with self.assertRaisesRegex(RuntimeError, "Command state"):
                     selected.command({"P1_STATE": "/foreign/state"}, "down", "--volumes")
@@ -111,18 +116,15 @@ class Profiles(unittest.TestCase):
         self.assertEqual((local.STATE.name, local.PROJECT, local.HTTPS_PORT, local.RTMPS_PORT, local.LOCK_NAME),
                          (".state-local", "streaming-local", "3445", "11938", ".manage-local.lock"))
         proxy = local.render_proxy()
-        self.assertIn("https://live:8080", proxy)
-        self.assertIn("https://web:3443", proxy)
-        self.assertNotIn("file_server", proxy)
-        self.assertNotIn("https://streaming:", proxy)
+        self.assertIn("reverse_proxy https://gateway:8097 https://gateway-2:8097", proxy)
+        self.assertNotIn("https://gateway-2:", local.render_proxy(1))
+        self.assertNotIn("https://web:", proxy)
         self.assertNotIn("tls_insecure_skip_verify", proxy)
-        self.assertIn("@core path /api/admin/*", proxy)
-        self.assertIn("@web method GET HEAD POST", proxy)
-        for profile in ("default", "load", "local"):
+        self.assertIn("tls_trust_pool file /run/secrets/ca.crt", proxy)
+        for profile in ("default", "load"):
             web_proxy = module(profile).render_proxy().split("    reverse_proxy @web ", 1)[1]
             self.assertIn("tls_server_name web", web_proxy)
             self.assertIn("tls_trust_pool file /run/secrets/ca.crt", web_proxy)
-        self.assertIn("/api/me/*", proxy)
         routes = (local.ROOT / "apps/web/src/app/routes.ts").read_text()
         self.assertIn("route('admin', 'routes/admin.tsx')", routes)
         with self.assertRaisesRegex(RuntimeError, "filesystem"):
@@ -157,18 +159,76 @@ class Profiles(unittest.TestCase):
             self.assertNotIn("trusted_proxies", other)
             self.assertIn("header_up X-Forwarded-For {remote_host}", other)
 
+    def test_mobile_reverse_proxy_has_its_own_configuration_and_no_route_to_ssr(self):
+        # ADR-040: the mobile entry has a separate Caddy that forwards only the mobile app's paths to the Gateways.
+        local = module("local")
+        mobile = local.render_mobile_proxy()
+        web = local.render_proxy()
+        self.assertNotEqual(mobile, web)
+        self.assertIn("reverse_proxy https://gateway:8097 https://gateway-2:8097", mobile)
+        self.assertNotIn("https://gateway-2:", local.render_mobile_proxy(1))
+        for forbidden in ("web:3443", "@web", "WEB_ORIGIN"):
+            self.assertNotIn(forbidden, mobile)
+        # An alias host is redirected to the mobile origin, never to the browser entry.
+        self.assertIn("redir @aliasHost {$MOBILE_ORIGIN", mobile)
+        # Same client-address and TLS rules as the browser entry.
+        for expected in ("trusted_proxies static {$LOCAL_WAF_IP}", "trusted_proxies_strict",
+                         "client_ip_headers X-Forwarded-For", "header_up X-Forwarded-For {client_ip}",
+                         "tls_trust_pool file /run/secrets/ca.crt", "header_up -X-Session-Credential",
+                         'header Strict-Transport-Security "max-age=300"'):
+            self.assertIn(expected, mobile)
+        self.assertNotIn("{remote_host}", mobile)
+        # Everything the mobile app calls is admitted; pages and administration are not part of this entry.
+        allowed = re.search(r"@notMobile not path (.+)", mobile).group(1).split()
+        for used in ("/api/taxonomy", "/api/identity/*", "/api/profile/*", "/api/channels/*", "/api/me/*",
+                     "/api/chat/*", "/api/notifications", "/api/notifications/*", "/api/vods/*", "/api/streams/*",
+                     "/api/screens/*", "/api/discovery/graphql", "/hls/*", "/vod-media/*", "/realtime/chat/sessions/*"):
+            self.assertIn(used, allowed)
+        for other in ("/api/admin/*", "/api/watch-parties/*", "/internal/*", "/*"):
+            self.assertNotIn(other, allowed)
+        with patch.dict(os.environ, {"HSTS_MAX_AGE": "1y"}), self.assertRaisesRegex(RuntimeError, "HSTS_MAX_AGE"):
+            local.render_mobile_proxy()
+
+    def test_mobile_entry_is_derived_for_states_created_before_it_without_changing_the_browser_entry(self):
+        local = module("local")
+        env = {"P1_HTTPS_PORT": "3445", "P1_RTMPS_PORT": "11938", "LOCAL_PUBLIC_HOST": "vault.local",
+               "LOCAL_EDGE_SUBNET": "192.168.242.0/24", "LOCAL_INGRESS_SUBNET": "192.168.243.0/24"}
+        self.assertEqual(local.mobile_entry(env), {
+            "LOCAL_EDGE_MOBILE_PROXY_IP": "192.168.242.4", "LOCAL_INGRESS_MOBILE_PROXY_IP": "192.168.243.3",
+            "P1_MOBILE_HTTPS_PORT": "3446", "MOBILE_ORIGIN": "https://vault.local:3446"})
+        # Values already persisted are kept: init and lan never move an entry that is in use.
+        env.update(P1_MOBILE_HTTPS_PORT="3460", MOBILE_ORIGIN="https://vault.local:3460",
+                   LOCAL_EDGE_MOBILE_PROXY_IP="192.168.242.5")
+        self.assertEqual(local.mobile_entry(env)["P1_MOBILE_HTTPS_PORT"], "3460")
+        self.assertEqual(local.mobile_entry(env)["MOBILE_ORIGIN"], "https://vault.local:3460")
+        self.assertEqual(local.mobile_entry(env)["LOCAL_EDGE_MOBILE_PROXY_IP"], "192.168.242.5")
+
+    def test_mobile_port_must_differ_from_the_browser_and_rtmps_ports(self):
+        local = module("local")
+        for port in ("3445", "11938"):
+            env = {"P1_HTTPS_PORT": "3445", "P1_RTMPS_PORT": "11938", "P1_MOBILE_HTTPS_PORT": port}
+            with self.subTest(port=port), self.assertRaisesRegex(RuntimeError, "P1_MOBILE_HTTPS_PORT"):
+                local.mobile_entry(env)
+        with self.assertRaisesRegex(RuntimeError, "unprivileged"):
+            local.mobile_entry({"P1_MOBILE_HTTPS_PORT": "443"})
+
     def test_local_subnet_avoids_existing_docker_networks(self):
         local = module("local")
         with patch.dict(os.environ, {}, clear=True), patch.object(local, "run", side_effect=["network-id", '[{"IPAM":{"Config":null}},{"IPAM":{"Config":[{"Subnet":"192.168.240.0/24"}]}}]']):
             self.assertEqual(local.local_network(), {"LOCAL_SUBNET": "192.168.241.0/24", "LOCAL_PROXY_IP": "192.168.241.2", "LOCAL_DYNAMIC_RANGE": "192.168.241.128/25",
                                                      "LOCAL_GATEWAY_IP": "192.168.241.3", "LOCAL_EDGE_SUBNET": "192.168.242.0/24",
-                                                     "LOCAL_WAF_IP": "192.168.242.2", "LOCAL_EDGE_PROXY_IP": "192.168.242.3"})
+                                                     "LOCAL_WAF_IP": "192.168.242.2", "LOCAL_EDGE_PROXY_IP": "192.168.242.3",
+                                                     "LOCAL_EDGE_MOBILE_PROXY_IP": "192.168.242.4",
+                                                     "LOCAL_INGRESS_SUBNET": "192.168.243.0/24", "LOCAL_INGRESS_PROXY_IP": "192.168.243.2",
+                                                     "LOCAL_INGRESS_MOBILE_PROXY_IP": "192.168.243.3",
+                                                     "LOCAL_INGRESS_DYNAMIC_RANGE": "192.168.243.128/25", "LOCAL_GATEWAY_2_IP": "192.168.241.4"})
         # SPEC-16: the Gateway gets a static address distinct from the proxy and outside the dynamic range.
         self.assertEqual(local.gateway_ip("192.168.240.0/24", "192.168.240.3"), "192.168.240.4")
         # ADR-031: the edge zone is a separate subnet; an explicit one is validated, never overlapped.
         with patch.dict(os.environ, {"LOCAL_EDGE_SUBNET": "192.168.250.0/28"}):
             self.assertEqual(local.edge_network("192.168.240.0/24", []),
-                             {"LOCAL_EDGE_SUBNET": "192.168.250.0/28", "LOCAL_WAF_IP": "192.168.250.2", "LOCAL_EDGE_PROXY_IP": "192.168.250.3"})
+                             {"LOCAL_EDGE_SUBNET": "192.168.250.0/28", "LOCAL_WAF_IP": "192.168.250.2", "LOCAL_EDGE_PROXY_IP": "192.168.250.3",
+                              "LOCAL_EDGE_MOBILE_PROXY_IP": "192.168.250.4"})
         for invalid in ("192.168.240.0/25", "8.8.8.0/24", "192.168.250.0/30"):
             with patch.dict(os.environ, {"LOCAL_EDGE_SUBNET": invalid}), self.assertRaisesRegex(RuntimeError, "LOCAL_EDGE_SUBNET"):
                 local.edge_network("192.168.240.0/24", [])
@@ -221,7 +281,7 @@ class Profiles(unittest.TestCase):
                 local.command(env, "up")
         self.assertEqual(len(set(seen)), 2)
         broker = (local.ROOT / "infra/broker/compose.yaml").read_text()
-        service = broker.split("\n  broker:\n", 1)[1].split("\n  broker-ops:\n", 1)[0]
+        service = broker.split("\n  broker-1:\n", 1)[1].split("\n  broker-2:\n", 1)[0]
         self.assertIn("streaming.broker-definitions: ${BROKER_DEFINITIONS_SHA256:-}", service)
 
     def test_audit_store_upgrade_runs_as_owner_and_is_idempotent(self):
@@ -258,29 +318,104 @@ class Profiles(unittest.TestCase):
             local.HERE = Path(directory)
             local.STATE = local.HERE / ".state-local"
             local.STATE.mkdir()
-            env = {"P1_STATE": str(local.STATE), "WEB_ORIGIN": "https://localhost:3445"}
+            env = {"P1_STATE": str(local.STATE), "WEB_ORIGIN": "https://localhost:3445", "MOBILE_ORIGIN": "https://localhost:3446"}
             bootstrap = Mock(return_value=env)
             with patch.object(local, "initialize", return_value=env) as initialize, \
                     patch.object(local, "environment", return_value=env), \
                     patch.object(local, "render_proxy", return_value="fixture proxy"), \
                     patch.object(local, "wait_local") as ready, \
+                    patch.object(local, "reconcile_broker_cluster") as reconcile, \
+                    patch.object(local, "upgrade_audit_store") as audit_upgrade, \
                     patch.object(local, "command", return_value="") as command, \
-                    patch("runpy.run_path", return_value={"initialize": bootstrap}), \
+                    patch("runpy.run_path", return_value={"initialize": bootstrap}) as load_initializer, \
                     patch("builtins.print"):
                 for action in ("init", "build", "up", "status", "down"):
                     with patch("sys.argv", ["dev.py", action]):
                         local.main()
                 initialize.assert_called_once_with()
-                # Broker, Cuentas recovery, Notifications, VOD, Chat and Audit preserve existing state.
-                self.assertEqual(bootstrap.call_count, 6)
+                # Existing state is preserved, and provisioning also installs dedicated Catalog Redis trust.
+                self.assertEqual(bootstrap.call_count, 7)
+                load_initializer.assert_any_call(str(local.ROOT / "infra/local/catalog_cache_config.py"))
                 bootstrap.assert_called_with(env, local.STATE, local.run)
                 ready.assert_called_once_with(env)
+                reconcile.assert_called_once_with(env)
+                audit_upgrade.assert_called_once_with(env)
                 command.assert_any_call(env, "--profile", "tools", "build", s3=False, broker=True, timeout=1800)
                 command.assert_any_call(env, "up", "-d", "--remove-orphans", "--wait", "--wait-timeout", "180",
-                                        "--scale", "core=1", "--scale", "chat=1",
+                                        "--scale", "gateway-2=1", "--scale", "core=1", "--scale", "chat=1",
+                                        s3=False, broker=True, timeout=360)
+                command.assert_any_call(env, "up", "-d", "--wait", "--wait-timeout", "180",
+                                        "broker-1", "broker-2", "broker-3",
                                         s3=False, broker=True, timeout=360)
                 command.assert_any_call(env, "ps", s3=False, broker=True)
                 command.assert_any_call(env, "down", "--remove-orphans", s3=False, broker=True)
+
+    def test_local_up_provisions_broker_cluster_before_dependent_services(self):
+        local = module("local")
+        events = []
+        with tempfile.TemporaryDirectory() as directory:
+            local.HERE = Path(directory)
+            local.STATE = local.HERE / ".state-local"
+            local.STATE.mkdir()
+            env = {"P1_STATE": str(local.STATE), "WEB_ORIGIN": "https://localhost:3445", "MOBILE_ORIGIN": "https://localhost:3446"}
+
+            def command(_env, *args, **_kwargs):
+                events.append(("command", args))
+                return ""
+
+            with patch.object(local, "environment", return_value=env), \
+                    patch.object(local, "render_proxy", return_value="fixture proxy"), \
+                    patch.object(local, "command", side_effect=command), \
+                    patch.object(local, "reconcile_broker_cluster",
+                                 side_effect=lambda _env: events.append(("reconcile", None))), \
+                    patch.object(local, "upgrade_audit_store",
+                                 side_effect=lambda _env: events.append(("audit", None))), \
+                    patch.object(local, "wait_local", side_effect=lambda _env: events.append(("wait", None))), \
+                    patch("sys.argv", ["dev.py", "up"]), patch("builtins.print"):
+                local.main()
+
+        self.assertEqual([kind for kind, _ in events], ["command", "reconcile", "command", "audit", "wait"])
+        self.assertEqual(events[0][1], ("up", "-d", "--wait", "--wait-timeout", "180",
+                                        "broker-1", "broker-2", "broker-3"))
+        self.assertEqual(events[2][1][:5], ("up", "-d", "--remove-orphans", "--wait", "--wait-timeout"))
+
+    def test_local_service_discovery_up_validates_overlay_and_keeps_it_for_cleanup(self):
+        local = module("local")
+        with tempfile.TemporaryDirectory() as directory:
+            local.HERE = local.STATE = Path(directory)
+            env = {"P1_STATE": str(local.STATE), "WEB_ORIGIN": "https://localhost:3445", "MOBILE_ORIGIN": "https://localhost:3446"}
+
+            def provision(values, state, _run):
+                (state / "consul.json").touch()
+                return values
+
+            validate = Mock()
+            args = {"s3": False, "broker": True, "discovery": True}
+            with patch.object(local, "environment", return_value=env), \
+                    patch.object(local, "wait_local"), patch.object(local, "reconcile_broker_cluster"), \
+                    patch.object(local, "upgrade_audit_store"), \
+                    patch.object(local, "command", return_value="{}") as command, \
+                    patch("runpy.run_path", side_effect=[{"initialize": provision}, {"validate": validate}]), \
+                    patch("builtins.print"):
+                with patch("sys.argv", ["dev.py", "up", "--service-discovery"]):
+                    local.main()
+                validate.assert_called_once_with({})
+                command.assert_any_call(env, "--profile", "tools", "config", "--format", "json", **args)
+                self.assertEqual(command.call_args.args[1], "up")
+                self.assertTrue(command.call_args.kwargs["discovery"])
+                for action, compose_action in (("status", "ps"), ("down", "down")):
+                    with patch("sys.argv", ["dev.py", action]):
+                        local.main()
+                    self.assertEqual(command.call_args.args[1], compose_action)
+                    self.assertEqual(command.call_args.kwargs, args)
+
+    def test_service_discovery_manifest_is_added_to_local_compose(self):
+        local = module("local")
+        env = {"P1_STATE": str(local.STATE), "BROKER_STREAMING_PASSWORD": "fixture_private_password"}
+        with patch.object(local, "run", return_value="") as run:
+            local.command(env, "config", discovery=True)
+        args = run.call_args.args[0]
+        self.assertEqual(args[-3:], ["-f", str(local.ROOT / "infra/local/compose.service-discovery.yaml"), "config"])
 
     def test_p1_cli_keeps_broker_disabled_by_default(self):
         for profile in ("default", "load"):

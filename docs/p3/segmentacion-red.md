@@ -20,15 +20,18 @@ autenticación, autorización ni TLS.
 El estímulo se valida como intento de conexión; esta contribución no añade un IDS ni promete
 un evento de auditoría por paquete descartado. Security Logger conserva su escenario de aplicación.
 
-## Redes y miembros exactos
+## Redes y miembros del despliegue integrado
 
 Los nombres corresponden al modelo fusionado de los tres Compose; Docker añade el prefijo del
 proyecto. `internal` indica aislamiento externo de la red, además de la pertenencia explícita.
 
 | Red | Miembros | internal |
 | --- | --- | --- |
-| `default` (zona API) | proxy, gateway, web, core, live, chat, vod, notifications | No |
+| `gateway-ingress` | proxy, proxy-mobile, gateway, gateway-2 | Sí |
+| `presentation` | gateway, gateway-2, web, web-spare (B3) | Sí |
+| `default` (zona API) | gateway, gateway-2, core, live, chat, vod, notifications | No |
 | `core-data` | core, core-db | Sí |
+| `catalog-cache-data` | core, catalog-cache | Sí |
 | `streaming-data` | live, live-db | Sí |
 | `chat-cache` | chat, chat-db (Redis) | Sí |
 | `chat-data` | chat, chat-pg | Sí |
@@ -42,22 +45,25 @@ proyecto. `internal` indica aislamiento externo de la red, además de la pertene
 | `audit-query` | core, audit | Sí |
 | `media` | live, media-server, media-recorder, vod | No |
 | `smtp` | notifications, mailpit | No |
-| `edge` (borde, [ADR-031](../adr/ADR-031-waf-modsecurity-crs.md)) | waf, proxy | No (publica la entrada HTTPS) |
+| `edge` (borde, [ADR-031](../adr/ADR-031-waf-modsecurity-crs.md)) | waf, proxy, proxy-mobile | No (publica las entradas HTTPS) |
 
 `live` contiene Streaming y el adaptador Media; `live-db` conserva sus bases lógicas.
 `minio-init` es efímero y `broker-ops` solo se inicia con el perfil `tools`.
-Navegador/móvil acceden por el WAF, que solo comparte `edge` con Caddy; el encoder, por RTMPS. No entran a las redes de datos.
+B4 añade `discovery` para Consul, su aprovisionador, su registrador, los Gateways y los SSR.
+La reserva web depende del perfil `cold-spare`. [ADR-036](../adr/ADR-036-descubrimiento-gateway-consul.md)
+Navegador y móvil acceden por el WAF, que solo comparte `edge` con sus dos reverse proxies (`proxy` para el navegador y `proxy-mobile` para la app, [ADR-040](../adr/ADR-040-entrada-por-cliente.md)); el encoder, por RTMPS. No entran a las redes de datos.
 El MinIO local sirve objetos VOD; Core usa sus volúmenes filesystem en este perfil.
 
 ## Vista de despliegue: pertenencia a redes
 
+El diagrama registra la topología inicial de P3. La tabla anterior describe el despliegue integrado.
 Las líneas representan pertenencia a una red, sin dirección de llamada. Cada nodo `red`
 es una bridge Docker; los procesos conectados a varias bridges conservan sus interfaces separadas.
 
 ```mermaid
 flowchart TB
   Clients[Web / móvil] -->|HTTPS publicado| WAF[waf: ModSecurity + CRS]
-  EDGE{{red edge}} --- WAF & P[proxy]
+  EDGE{{red edge}} --- WAF & P[proxy] & PM[proxy-mobile]
   Encoder[Encoder] -->|RTMPS publicado| MTX[media-server]
   API{{red default: APIs}}
   API --- P & G[gateway] & W[web SSR] & C[core] & L[live] & CH[chat] & V[vod] & N[notifications]
@@ -78,13 +84,14 @@ flowchart TB
   SMTP{{red smtp}} --- N & Mail[mailpit: UI publicada]
 ```
 
-Se publican HTTPS `3445→8443` en el WAF (Caddy ya no publica puertos), RTMPS `11938→1936` y Mailpit
+Se publican HTTPS `3445→8443` (navegador) y `3446→8444` (móvil) en el WAF (los reverse proxies ya no publican puertos), RTMPS `11938→1936` y Mailpit
 `8025→8025`, configurables según el runbook. Las bases, Redis, MinIO, AMQP y Auditor no
 publican puertos. `lan` solo amplía la publicación HTTPS como antes.
 
 ## Accesos y límites
 
-Gateway y SSR consultan APIs, sin conectividad a bases ni al broker. Los dominios producen
+Los Gateways consultan APIs de dominio. SSR usa los Gateways en `presentation` o para las lecturas
+de pantalla el perfil B4 en `discovery`. Los dominios producen
 o consumen eventos en `messaging`; Auditor usa el mismo broker por una bridge exclusiva. `waf-relay`
 publica los bloqueos del WAF ([ADR-032](../adr/ADR-032-evidencia-waf-auditor.md)) por otra bridge
 exclusiva, `waf-messaging`: comparte con el WAF solo el volumen `waf-audit`, nunca una red, y no
@@ -101,13 +108,13 @@ dentro de `vod-storage`. El host y su administrador Docker están fuera del esce
 
 En una instalación existente, ejecutar `init` y `up` con la guía raíz; conservar los volúmenes.
 El arranque recrea servicios con nuevas interfaces y puede interrumpir emisiones. La zona API
-mantiene `default` y su IPAM para reutilizar la red previa y las IP de confianza del proxy/Gateway.
+mantiene `default` y su IPAM para reutilizar la red previa y las IP de confianza de los Gateways.
 
 La [aceptación reproducible](../../tests/integration/network-segmentation/README.md) distingue
-el aislamiento TCP con fixtures de la integración real TLS. El modelo completo incluye 16 redes
-y 25 servicios contando ambos auxiliares; el perfil normal no ejecuta `broker-ops`.
+el aislamiento TCP con fixtures de la integración real TLS. El modelo base incluye 20 redes y 31
+servicios contando ambos auxiliares; el perfil normal omite `broker-ops`.
 
-La verificación de esta contribución ejecutó 14 pruebas locales de infraestructura, la matriz
+La entrega inicial de P3 ejecutó 14 pruebas locales de infraestructura, la matriz
 TCP completa (108 accesos permitidos y 373 bloqueados), actualización desde la red única sin
 `down` previo y el smoke real de servicios TLS con registro/login y consulta ADMIN de auditoría.
 No acredita reproducción audiovisual ni rendimiento bajo carga.

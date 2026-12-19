@@ -1,0 +1,35 @@
+{
+  "before": {
+    "requests_hit": 5292,
+    "requests_miss": 227,
+    "requests_bypass": 0,
+    "requests_fallback": 0,
+    "sql_snapshot": 227,
+    "sql_version": 1,
+    "errors_read": 0,
+    "errors_write": 0,
+    "errors_synchronize": 0
+  },
+  "after": {
+    "requests_hit": 6436,
+    "requests_miss": 263,
+    "requests_bypass": 0,
+    "requests_fallback": 0,
+    "sql_snapshot": 263,
+    "sql_version": 1,
+    "errors_read": 0,
+    "errors_write": 0,
+    "errors_synchronize": 0
+  },
+  "delta": {
+    "requests_hit": 1144,
+    "requests_miss": 36,
+    "requests_bypass": 0,
+    "requests_fallback": 0,
+    "sql_snapshot": 36,
+    "sql_version": 0,
+    "errors_read": 0,
+    "errors_write": 0,
+    "errors_synchronize": 0
+  }
+}

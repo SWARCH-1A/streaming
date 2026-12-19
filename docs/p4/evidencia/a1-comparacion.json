@@ -1,0 +1,66 @@
+{
+  "estado": "comparable",
+  "niveles_validos": {
+    "1": [
+      {
+        "tasa": 8,
+        "mediana": 8.0167,
+        "rango": [
+          8.0167,
+          8.0167
+        ],
+        "p95_ms_mediana": 14.745579
+      },
+      {
+        "tasa": 10,
+        "mediana": 10.0,
+        "rango": [
+          10.0,
+          10.0
+        ],
+        "p95_ms_mediana": 14.483214
+      }
+    ],
+    "2": [
+      {
+        "tasa": 8,
+        "mediana": 8.0167,
+        "rango": [
+          8.0167,
+          8.0167
+        ],
+        "p95_ms_mediana": 14.863303
+      },
+      {
+        "tasa": 10,
+        "mediana": 10.0,
+        "rango": [
+          10.0,
+          10.0
+        ],
+        "p95_ms_mediana": 14.288116
+      }
+    ]
+  },
+  "meta_pct": 15,
+  "una_replica": {
+    "tasa": 10,
+    "mediana": 10.0,
+    "rango": [
+      10.0,
+      10.0
+    ],
+    "p95_ms_mediana": 14.483214
+  },
+  "dos_replicas": {
+    "tasa": 10,
+    "mediana": 10.0,
+    "rango": [
+      10.0,
+      10.0
+    ],
+    "p95_ms_mediana": 14.288116
+  },
+  "diferencia_pct": 0.0,
+  "cumple_meta": false
+}

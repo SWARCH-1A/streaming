@@ -16,6 +16,7 @@ import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.postgresql.PGConnection;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -65,6 +66,32 @@ class TaxonomyIT {
     @Autowired PlatformTransactionManager transactions;
     @Value("${local.server.port}") int port;
     private final HttpClient browser=HttpClient.newHttpClient();
+
+    @Test void catalogVersionNotificationIsPublishedOnlyAfterCommit() throws Exception {
+        try (var observer = DriverManager.getConnection(POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword());
+             var writer = DriverManager.getConnection(POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword());
+             var listen = observer.createStatement();
+             var update = writer.createStatement()) {
+            listen.execute("LISTEN taxonomy_catalog_version");
+            var receiver = observer.unwrap(PGConnection.class);
+            writer.setAutoCommit(false);
+            String advance = "UPDATE taxonomy.catalog_state SET catalog_version = catalog_version + 1 RETURNING catalog_version";
+            try (var changed = update.executeQuery(advance)) {
+                assertThat(changed.next()).isTrue();
+            }
+            writer.rollback();
+            assertThat(receiver.getNotifications(150)).isNullOrEmpty();
+            String version;
+            try (var changed = update.executeQuery(advance)) {
+                assertThat(changed.next()).isTrue();
+                version = changed.getString(1);
+            }
+            assertThat(receiver.getNotifications(150)).isNullOrEmpty();
+            writer.commit();
+            assertThat(receiver.getNotifications(1500)).hasSize(1)
+                    .allSatisfy(notification -> assertThat(notification.getParameter()).isEqualTo(version));
+        }
+    }
 
     @Test void anonymousClientsReceiveOnlyPublicSeedFieldsWithStableOrderAndIds() throws Exception {
         var response=get();

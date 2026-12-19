@@ -147,3 +147,24 @@ El timeline declara ambas generaciones y el montaje conserva sus discontinuidade
 
 Esfuerzo L. El principal riesgo es confundir soporte de ingesta multitrack con HLS multivariante.
 No se acepta retirar calidades del VOD para ocultar una limitación del empaquetado.
+
+## Asignación de origen en C5
+
+El [perfil optativo C5](../adr/ADR-037-origenes-mediamtx.md) distribuye conexiones RTMPS
+entre orígenes MediaMTX tras una URL estable. Cada generación de fuente conserva el
+origen para todas sus rendiciones. Una reconexión dentro de la gracia puede crear la
+siguiente generación en otro origen con cupo y conservar el mismo `sessionId`. Los
+journals de captura nativa comparten almacenamiento durable con Media Recorder y
+conservan su identidad por sesión, generación y rendición.
+
+El [perfil EC2](../../infra/cloud/README.md) aplica el mismo contrato con dos
+orígenes fijos tras HAProxy. Un controlador reconcilia salud y drenaje desde Live
+por HTTPS; ante salud desconocida suspende asignaciones nuevas. Ambos MediaMTX
+y Recorder comparten anfitrión y almacenamiento. El ensayo configura diez cupos,
+cinco por origen; no modifica los cinco del perfil ordinario. Deben verificarse
+seis publicaciones, HLS, reconexión con identidad conservada y VOD entre
+generaciones antes de acreditar el perfil en nube.
+
+## URL pública de reproducción
+
+`playbackUrl` es la ruta `/hls/{sessionId}/index.m3u8` sin origen (`STREAMING_PUBLIC_HLS_BASE_URL=/`). El navegador y la app la resuelven contra el origen de la entrada por la que se conectaron, así que ningún cliente recibe un enlace hacia otra entrada ([ADR-040](../adr/ADR-040-entrada-por-cliente.md)). Con una base absoluta HTTP(S) el servicio conserva el comportamiento anterior.

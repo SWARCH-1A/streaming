@@ -1,7 +1,7 @@
 # Recorridos locales de integración
 
 Ejecutar desde la raíz del repositorio. El perfil canónico se prepara con
-`python3 infra/local/dev.py init`, `build`, `up`; usa HTTPS 3445, CA privada en
+`python3 infra/local/dev.py init`, `build`, `up`; usa HTTPS 3445 (navegador) y 3446 (app móvil), CA privada en
 `infra/p1/.state-local/ca.crt`, Mailpit 8025 y volúmenes persistentes. Requisitos Python/Playwright:
 [guía de entrega](p1-delivery/README.md). Nunca usar cuentas ni dispositivos personales.
 
@@ -22,7 +22,7 @@ Las cuentas separadas permiten ejecutar pruebas sin agotar cuotas creando usuari
 | Android | `python tests/integration/p2-mobile/run.py --serial emulator-NNNN --adb /ruta/adb --reset-fixture-app`; borra solo `dev.swarch.vault` en el emulador dedicado seleccionado, nunca un dispositivo físico |
 | Restore | `python tests/integration/p2-recovery/run.py --backup /ruta/privada/backup --prefix streaming-restore-NOMBRE`; solo lectura contra una restauración aislada previamente arrancada |
 
-Android requiere el APK instalado, CA confiada y `adb reverse tcp:3445 tcp:3445`.
+Android requiere el APK instalado, CA confiada y `adb reverse tcp:3446 tcp:3446` (entrada móvil).
 La matriz ejecutada y la limitación del decoder Goldfish están en
 [apps/mobile](../../apps/mobile/README.md). FCM/APNs y sus adaptadores conservan su
 [pendiente explícito](../../apps/mobile/PUSH.md); estos runners no simulan una entrega push exitosa.

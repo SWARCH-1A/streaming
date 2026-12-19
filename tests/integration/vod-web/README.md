@@ -54,7 +54,9 @@ python3 tests/integration/vod-web/full_stack.py --browser subtitles.mjs
 python3 tests/integration/vod-web/full_stack.py --browser administration.mjs
 ```
 
-Este runner reutiliza la inicialización canónica y los Compose raíz/broker, con estado temporal,
+Este runner reutiliza la inicialización canónica y los Compose raíz/broker, inicia primero los tres
+nodos RabbitMQ, reconcilia vhost/ACL/topología y réplicas de cuórum y después arranca sus consumidores.
+Publica la administración HTTPS a través de `broker-lb`, no de un nodo. Usa estado temporal,
 proyecto, imágenes, red, puertos y volúmenes propios. No utiliza `.state-local` ni cambia la confianza
 de certificados del equipo. Solo publica en loopback la entrada HTTPS y la administración TLS
 del broker para comprobar ACK/reintentos. Al terminar elimina exclusivamente los contenedores y

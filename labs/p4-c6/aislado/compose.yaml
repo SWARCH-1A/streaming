@@ -1,0 +1,60 @@
+# Isolated C6 rehearsal: the real Gateway image (two replicas behind Caddy) against stand-ins for
+# Core (Discovery) and VOD. Plain HTTP on a private network; only the front is published, on loopback.
+#   docker compose -p vaulttv-c6 -f labs/p4-c6/aislado/compose.yaml up -d --build --wait
+#   python3 labs/p4-c6/breaker.py --isolated
+#   docker compose -p vaulttv-c6 -f labs/p4-c6/aislado/compose.yaml down
+
+x-stub: &stub
+  image: python:3.12-slim
+  volumes:
+    - ./stub.py:/stub.py:ro
+  healthcheck:
+    test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=2)"]
+    interval: 1s
+    timeout: 2s
+    retries: 30
+
+x-gateway: &gateway
+  image: vaulttv-c6-gateway
+  environment: &gateway-env
+    GATEWAY_INSTANCE_ID: gateway
+    GATEWAY_DEVELOPMENT_HTTP: "true"
+    GATEWAY_PUBLIC_ORIGIN: http://127.0.0.1:18080
+    GATEWAY_CORE_URL: http://core:8000
+    GATEWAY_VOD_URL: http://vod:8000
+    GATEWAY_STREAMING_URL: http://core:8000
+    GATEWAY_WEB_URL: http://core:8000
+    GATEWAY_CHAT_URL: http://core:8000
+    GATEWAY_HLS_URL: http://core:8000
+    GATEWAY_NOTIFICATIONS_URL: http://core:8000
+    GATEWAY_VOD_BREAKER_FAILURES: ${C6_BREAKER_FAILURES:-5}
+    GATEWAY_VOD_BREAKER_OPEN: ${C6_BREAKER_OPEN:-15s}
+  depends_on:
+    core: {condition: service_healthy}
+    vod: {condition: service_healthy}
+
+services:
+  core:
+    <<: *stub
+    command: ["python", "-u", "/stub.py", "core"]
+  vod:
+    <<: *stub
+    command: ["python", "-u", "/stub.py", "vod"]
+  gateway:
+    <<: *gateway
+    build:
+      context: ../../..
+      dockerfile: services/gateway/Dockerfile
+  gateway-2:
+    <<: *gateway
+    environment:
+      <<: *gateway-env
+      GATEWAY_INSTANCE_ID: gateway-2
+    depends_on: [gateway]
+  front:
+    image: caddy:2-alpine
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+    ports:
+      - "127.0.0.1:18080:8080"
+    depends_on: [gateway, gateway-2]

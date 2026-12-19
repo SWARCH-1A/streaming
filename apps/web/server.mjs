@@ -56,6 +56,12 @@ async function staticFile(request, response) {
 }
 
 async function handler(request, response) {
+  // This listener is private. Gateway and Caddy reject this path at the public edge.
+  if (request.url === '/readyz' && (request.method === 'GET' || request.method === 'HEAD')) {
+    response.writeHead(204, { 'Cache-Control': 'no-store' });
+    response.end();
+    return;
+  }
   try {
     if (await staticFile(request, response)) return;
   } catch {

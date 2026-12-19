@@ -1,0 +1,70 @@
+{
+  "sha": "a17b4fdb38a25c4d038b60a1379cff33ef05de51",
+  "utc": "2026-12-08T22:58:58.7467844Z",
+  "cliente": "Windows / LAN fisica",
+  "ca_sha256": "03AFF571C8D5AF1D78DEBE1CA3DA23A5B1DF1A07293949FA8B52AE6779C00365",
+  "solicitudes": [
+    {
+      "ruta": "/api/taxonomy",
+      "http": 200,
+      "cumple": true,
+      "requestId": "a1-lan-8321168004274aa7861ddf432dc6faad-0"
+    },
+    {
+      "ruta": "/api/screens/explore",
+      "http": 200,
+      "cumple": true,
+      "requestId": "a1-lan-8321168004274aa7861ddf432dc6faad-1"
+    },
+    {
+      "ruta": "/internal/vod/content-removals",
+      "http": 404,
+      "cumple": true,
+      "requestId": "a1-lan-8321168004274aa7861ddf432dc6faad-2"
+    },
+    {
+      "ruta": "/actuator/health",
+      "http": 404,
+      "cumple": true,
+      "requestId": "a1-lan-8321168004274aa7861ddf432dc6faad-3"
+    },
+    {
+      "ruta": "/metrics",
+      "http": 404,
+      "cumple": true,
+      "requestId": "a1-lan-8321168004274aa7861ddf432dc6faad-4"
+    },
+    {
+      "ruta": "/api/unknown",
+      "http": 404,
+      "cumple": true,
+      "requestId": "a1-lan-8321168004274aa7861ddf432dc6faad-5"
+    }
+  ],
+  "tcp": [
+    {
+      "puerto": 8081,
+      "conectado": false
+    },
+    {
+      "puerto": 8085,
+      "conectado": false
+    },
+    {
+      "puerto": 8080,
+      "conectado": true
+    },
+    {
+      "puerto": 8098,
+      "conectado": false
+    },
+    {
+      "puerto": 8095,
+      "conectado": false
+    },
+    {
+      "puerto": 8097,
+      "conectado": false
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "sha": "94422891b3e72551b285f29e2c3c8363b5875cbd",
+  "project": "p4-b4-29cb74fc53d6",
+  "utc_start": "2026-12-11T07:26:26Z",
+  "utc_end": "2026-12-11T07:29:09Z",
+  "exit": 1,
+  "completed_rounds": 2,
+  "failed_round": 3,
+  "phase": "baseline",
+  "request_id": "b4-f771cad347c244a59ffb5b9a2aa1441e",
+  "observation": "El arnés no encontró en su ventana de consulta la llamada del Gateway correspondiente a la lectura SSR. El resultado de correlación de la tercera ronda quedó incompleto."
+}

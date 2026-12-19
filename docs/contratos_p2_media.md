@@ -165,3 +165,21 @@ capturador registra todas como esperadas antes de procesar cualquier segmento. F
 pista o de su cierre impide confirmar el índice. La secuencia cero de distintas rendiciones
 no representa el mismo segmento ni comparte checkpoint. Véase ADR-026 y el ejemplo OBS de
 `infra/media/obs-multitrack.json`.
+
+## Afinidad de origen en C5
+
+En el perfil de varios orígenes, `POST /internal/streaming/ingest/authorize` requiere
+`mediaNodeId` del origen que autenticó el adaptador con credencial ligada a su ID. Se
+incluye en la huella del intento. Streaming valida el cupo y registra el origen en
+la sesión junto con la generación autorizada. Una reconexión válida a un origen con
+cupo puede reclamar una generación nueva y conservar el mismo `sessionId`. El
+adaptador conserva el ID del origen en el binding técnico. Si pierde acceso al Control API
+del origen de manera sostenida, inicia la gracia de reconexión de sus fuentes. El recorrido público HLS
+sigue usando `/hls/{sessionId}/…`. La captura nativa comparte un volumen durable entre
+orígenes y Media Recorder, con aislamiento por sesión, generación y rendición.
+
+Solo el escalador usa el listener privado `GET /internal/streaming/media-origins` y
+`PUT /internal/streaming/media-origins/{originId}`, autenticados con su Bearer dedicado.
+La consulta devuelve `maxSessions` y por origen `id`, `capacity`, `active`,
+`accepting` y `ready`. La escritura acepta `{"accepting":false}` para drenar o
+`{"accepting":true}` para volver a admitir.

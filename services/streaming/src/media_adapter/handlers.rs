@@ -24,7 +24,8 @@ pub(super) fn router(state: Arc<MediaState>) -> Router {
     Router::new()
         .route("/health/live", get(|| async { StatusCode::OK }))
         .route("/health/ready", get(ready))
-        .route("/internal/media/auth", post(authorize))
+        .route("/internal/media/auth", post(authorize_legacy))
+        .route("/internal/media/auth/{origin}", post(authorize_origin))
         .layer(DefaultBodyLimit::max(8192))
         .with_state(state)
 }
@@ -52,10 +53,7 @@ async fn preview(State(state): State<Arc<MediaState>>, Path(session): Path<Strin
     let bytes = state.previews.read().ok().and_then(|cache| {
         cache
             .get(&session)
-            .filter(|preview| {
-                preview.publisher == source.publisher_id
-                    && preview.captured.elapsed() < std::time::Duration::from_secs(3)
-            })
+            .filter(|preview| preview.publisher == source.publisher_id && preview.is_fresh())
             .map(|preview| Arc::clone(&preview.bytes))
     });
     match bytes {
@@ -94,19 +92,32 @@ async fn ready(State(state): State<Arc<MediaState>>) -> StatusCode {
     {
         return StatusCode::SERVICE_UNAVAILABLE;
     }
-    match state
-        .client
-        .get(format!("{}/v3/info", state.config.control_url))
-        .basic_auth(
+    use futures_util::stream::{FuturesUnordered, StreamExt};
+    let urls: Vec<&str> = if state.config.origins.is_empty() {
+        vec![&state.config.control_url]
+    } else {
+        state
+            .config
+            .origins
+            .iter()
+            .map(|origin| origin.control_url.as_str())
+            .collect()
+    };
+    let mut checks = FuturesUnordered::new();
+    for url in urls {
+        checks.push(crate::media_origins::control_reachable(
+            &state.client,
+            url,
             &state.config.control_user,
-            Some(&state.config.control_password),
-        )
-        .send()
-        .await
-    {
-        Ok(response) if response.status().is_success() => StatusCode::OK,
-        _ => StatusCode::SERVICE_UNAVAILABLE,
+            &state.config.control_password,
+        ));
     }
+    while let Some(ready) = checks.next().await {
+        if ready {
+            return StatusCode::OK;
+        }
+    }
+    StatusCode::SERVICE_UNAVAILABLE
 }
 #[derive(Deserialize)]
 struct AuthRequest {
@@ -120,12 +131,37 @@ struct AuthRequest {
     #[serde(default)]
     password: String,
 }
-async fn authorize(
+async fn authorize_legacy(
     State(state): State<Arc<MediaState>>,
     headers: HeaderMap,
     Json(request): Json<AuthRequest>,
 ) -> Response {
-    if !credential_matches(&headers, &state.config.auth_header) {
+    if !state.config.origins.is_empty() {
+        return error(StatusCode::UNAUTHORIZED, "MEDIA_AUTH_REQUIRED");
+    }
+    authorize(&state, None, &state.config.auth_header, headers, request).await
+}
+
+async fn authorize_origin(
+    State(state): State<Arc<MediaState>>,
+    Path(origin): Path<String>,
+    headers: HeaderMap,
+    Json(request): Json<AuthRequest>,
+) -> Response {
+    let Some(expected) = state.config.origin_auth_headers.get(&origin) else {
+        return error(StatusCode::UNAUTHORIZED, "MEDIA_AUTH_REQUIRED");
+    };
+    authorize(&state, Some(&origin), expected, headers, request).await
+}
+
+async fn authorize(
+    state: &MediaState,
+    origin: Option<&str>,
+    expected: &str,
+    headers: HeaderMap,
+    request: AuthRequest,
+) -> Response {
+    if !credential_matches(&headers, expected) {
         return error(StatusCode::UNAUTHORIZED, "MEDIA_AUTH_REQUIRED");
     }
     if request.action == "api" {
@@ -174,6 +210,7 @@ async fn authorize(
                 .ct_eq(hash.as_slice())
                 .unwrap_u8()
                 != 1
+                || existing.media_node_id.as_deref() != origin
                 || existing.retired_at.is_some()
                 || existing.lost_at.is_some()
             {
@@ -190,6 +227,10 @@ async fn authorize(
         Ok(None) => {}
         Err(_) => return error(StatusCode::SERVICE_UNAVAILABLE, "MEDIA_STORAGE_UNAVAILABLE"),
     }
+    let mut body = json!({"ingestAttemptId":id,"streamKey":stream_key});
+    if let Some(origin) = origin {
+        body["mediaNodeId"] = json!(origin);
+    }
     let response = match state
         .client
         .post(format!(
@@ -197,7 +238,7 @@ async fn authorize(
             state.config.streaming_url
         ))
         .bearer_auth(&state.config.streaming_token)
-        .json(&json!({"ingestAttemptId":id,"streamKey":stream_key}))
+        .json(&body)
         .send()
         .await
     {
@@ -224,7 +265,7 @@ async fn authorize(
     if state
         .repository
         // Persist the public identifier and hash, never the secret MediaMTX path.
-        .save_source(id, hash.as_slice(), &authorization)
+        .save_source(id, hash.as_slice(), &authorization, origin)
         .await
         .is_err()
     {
@@ -235,6 +276,7 @@ async fn authorize(
     match state.repository.source(id).await {
         Ok(Some(source))
             if source.session_id == authorization.session_id.as_str()
+                && source.media_node_id.as_deref() == origin
                 && source
                     .request_hash
                     .as_slice()
@@ -314,10 +356,10 @@ async fn hls(
     let Some(ingest_path) = state.source_path(&source).await.ok().flatten() else {
         return error(StatusCode::SERVICE_UNAVAILABLE, "SOURCE_UNAVAILABLE");
     };
-    let mut url = match reqwest::Url::parse(&format!(
-        "{}/{}/{}",
-        state.config.hls_url, ingest_path, file
-    )) {
+    let Ok(hls_url) = state.hls_url(&source) else {
+        return error(StatusCode::SERVICE_UNAVAILABLE, "MEDIA_CONFIGURATION_ERROR");
+    };
+    let mut url = match reqwest::Url::parse(&format!("{hls_url}/{ingest_path}/{file}")) {
         Ok(url) => url,
         Err(_) => return error(StatusCode::SERVICE_UNAVAILABLE, "MEDIA_CONFIGURATION_ERROR"),
     };

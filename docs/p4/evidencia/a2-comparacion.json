@@ -1,0 +1,30 @@
+{
+  "selected_points": 8,
+  "consistent": true,
+  "comparisons": [
+    {
+      "vus": 1,
+      "reduction_percent": 89.74358974358975,
+      "off_sql_per_valid": 1.0,
+      "hot_sql_per_valid": 0.10256410256410256
+    },
+    {
+      "vus": 5,
+      "reduction_percent": 97.69033361847733,
+      "off_sql_per_valid": 1.0,
+      "hot_sql_per_valid": 0.023096663815226688
+    },
+    {
+      "vus": 10,
+      "reduction_percent": 98.96373056994818,
+      "off_sql_per_valid": 1.0,
+      "hot_sql_per_valid": 0.010362694300518135
+    },
+    {
+      "vus": 25,
+      "reduction_percent": 99.55767869780608,
+      "off_sql_per_valid": 1.0,
+      "hot_sql_per_valid": 0.004423213021939137
+    }
+  ]
+}

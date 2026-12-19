@@ -5,6 +5,7 @@ pub mod dead_letters;
 pub mod domain_event_outbox;
 pub mod ingest_authorization;
 pub mod media_callbacks;
+pub(crate) mod media_origins;
 pub mod session_timeline;
 pub mod stream_config;
 pub mod stream_read;

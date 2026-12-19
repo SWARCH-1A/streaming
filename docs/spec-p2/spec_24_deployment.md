@@ -62,28 +62,76 @@ El despliegue completo aplica [ADR-030](../adr/ADR-030-segmentacion-red.md): per
 explícita a redes por API, mensajería, medios, SMTP y almacén. Cada PostgreSQL/Redis comparte
 únicamente su red interna con el proceso propietario; MinIO admite VOD, el grabador lector y
 el inicializador. Auditor tiene redes separadas de datos, consulta con Core y conexión al broker.
-La [matriz y vista P3](../p3/segmentacion-red.md) define los miembros exactos de las 16 redes.
+La [matriz de redes](../p3/segmentacion-red.md) define los miembros del despliegue integrado.
+En P4 el perfil raíz agrega una red interna exclusiva de los reverse proxies (navegador y móvil) y los Gateways. La CA local
+firma las hojas de ambas réplicas. El operador selecciona una o dos con el mismo manifiesto y el
+mismo origen web. La publicación de puertos se mantiene en el WAF, la ingesta y Mailpit.
 La zona API conserva `default`, su IPAM y las IP fijas confiables; no admite almacenes.
-Las bridges no filtran puertos entre sus miembros: se conservan TLS, tokens y ACL existentes.
+La red interna `presentation` conecta SSR con los Gateways y anuncia su alias `gateway-api`.
+Las bridges conservan TLS, tokens y ACL para las conexiones entre sus miembros.
+El perfil de ensayo B3 añade una reserva fría de Web SSR a `presentation`. Web principal
+y reserva comparten la versión de imagen y tienen identidades TLS distintas. El anfitrión
+arranca la reserva y conmuta un selector privado compartido por los Gateways. El sondeo,
+el ensayo de fallo y el retorno se documentan en [B3](../../labs/p4-b3/README.md).
+
+El perfil de ensayo B4 (`infra/local/compose.service-discovery.yaml`) añade un servidor
+Consul, su trabajo de aprovisionamiento y un registrador. La red interna `discovery` une
+solo esos tres contenedores, los dos Gateways y los dos SSR. Consul expone HTTPS en 8501
+sin publicarlo en el anfitrión, con certificado de la CA local, ACL que niegan por defecto
+y gossip cifrada. `infra/local/discovery_config.py` genera una sola vez los secretos y
+deriva un archivo para cada contenedor. El servidor único es un punto de falla del
+registro y comparte anfitrión con los demás servicios. Véase
+[ADR-036](../adr/ADR-036-descubrimiento-gateway-consul.md) y [B4](../../labs/p4-b4/README.md).
+Se activa en el perfil local con `python3 infra/local/dev.py up --service-discovery`.
+
 La aceptación reproducible está en [las pruebas de segmentación](../../tests/integration/network-segmentation/README.md).
+
+En P4, `catalog-cache-data` conecta solo Core y `catalog-cache`. El Redis de Catálogo
+exige TLS, identidad y ACL limitadas. Su puerto permanece privado. El contenido es
+descartable y se reconstruye desde PostgreSQL, por lo que queda fuera de los volúmenes
+durables del respaldo. El procedimiento de restauración arranca con la caché apagada.
+Véase [ADR-034](../adr/ADR-034-cache-aside-catalogo.md).
 
 El dominio usa HTTPS. Local conserva autenticación y aislamiento con un arranque sencillo;
 el perfil completo se ejecuta con `python3 infra/local/dev.py init/build/up/status`. Se documenta qué
 servicios requieren credenciales/provisión externa y qué pruebas se realizaron con S3 local.
 
+El [perfil AWS P4](../../infra/cloud/README.md), definido en
+[ADR-039](../adr/ADR-039-despliegue-nube-ec2.md), conserva esas fronteras en ocho EC2:
+siete anfitriones de aplicación y un generador separado. Terraform limita el perfil
+a 16 vCPU y ocho nodos. Swarm proporciona redes overlay attachable; Compose conserva
+la ubicación explícita y las identidades TLS por servicio. La aplicación se descarga
+desde ECR por digest de un SHA fijo. Solo las entradas WAF/RTMPS tienen puertos públicos.
+Las IP elásticas usan certificados públicos de corta duración; la CA privada interna
+permanece en el coordinador. `power.py start` recupera servicios sobre discos conservados
+y rearma una parada a las seis horas. Esto no equivale a restaurar discos perdidos.
+Los dos orígenes Media y Recorder comparten el anfitrión/volumen de captura; el balanceo
+de procesos no tolera la caída de ese anfitrión. Las mediciones y limitaciones se
+documentan en [P4 cloud](../p4/README.md), sin cerrar los criterios transversales pendientes.
+
 La entrada HTTPS la publica el WAF (ModSecurity v3 + OWASP CRS en modo bloqueo, ADR-031), que la
-reenvía cifrada a Caddy; Caddy no publica puertos. WAF y Caddy comparten solo la red de borde `edge`,
-con subred propia (`LOCAL_EDGE_SUBNET`) e IP fijas (`LOCAL_WAF_IP`, `LOCAL_EDGE_PROXY_IP`): el WAF no
-alcanza ningún servicio sin pasar por Caddy, y Caddy solo acepta `X-Forwarded-For` de esa IP. `init`
-elige la subred libre y la añade sin rotar secretos; una restauración elige otra para su copia y,
-con un backup anterior a ADR-031, usa la Caddyfile actual.
+reenvía cifrada a un reverse proxy Caddy; los proxies no publican puertos. Hay una entrada por tipo de
+cliente ([ADR-040](../adr/ADR-040-entrada-por-cliente.md)): el WAF escucha en el puerto del navegador
+(`P1_HTTPS_PORT`, 3445) y en el de la app móvil (`P1_MOBILE_HTTPS_PORT`, 3446), y el listener que aceptó
+la conexión elige el proxy. `proxy` (navegador) sirve Web SSR y la API; `proxy-mobile` tiene su propia
+configuración (`Caddyfile.mobile`), solo lleva a los Gateways lo que usa la app y no tiene ruta a Web SSR.
+WAF y proxies comparten solo la red de borde `edge`, con subred propia (`LOCAL_EDGE_SUBNET`) e IP fijas
+(`LOCAL_WAF_IP`, `LOCAL_EDGE_PROXY_IP`, `LOCAL_EDGE_MOBILE_PROXY_IP`): el WAF no alcanza ningún servicio sin
+pasar por un proxy, y cada Caddy solo acepta `X-Forwarded-For` de la IP del WAF. Los Gateways confían en
+las dos IP de ingreso (`LOCAL_INGRESS_PROXY_IP`, `LOCAL_INGRESS_MOBILE_PROXY_IP`). `init` elige la subred libre
+y añade el puerto, el origen (`MOBILE_ORIGIN`) y las IP del proxy móvil sin rotar secretos; una restauración
+elige otra para su copia, genera la entrada móvil si el respaldo no la tiene y, con una copia anterior a
+ADR-031, reconstruye la configuración de borde compatible con las imágenes de P3.
 
 El modo local predeterminado publica solo en loopback. La acción explícita `dev.py lan` permite
-clientes de la misma red: publica únicamente la entrada HTTPS del WAF, fija un origen canónico por nombre
+clientes de la misma red: publica únicamente las entradas HTTPS del WAF, fija un origen canónico por nombre
 Bonjour/IP privada y añade sus SAN al certificado de entrada conservando la CA y los secretos.
-Navegador, móvil, WS y URLs multimedia comparten ese origen. Los alias se redirigen; hosts ajenos
-se rechazan. RTMPS/Mailpit siguen en loopback y los listeners privados no se publican. `lan --loopback`
-revierte la exposición sin borrar datos; una restauración arranca en loopback aunque el backup fuera LAN.
+El navegador usa `WEB_ORIGIN` y la app `MOBILE_ORIGIN`, en el mismo host y puertos distintos. WS y URLs
+multimedia son relativas al origen por el que entró cada cliente (`STREAMING_PUBLIC_HLS_BASE_URL=/`), de modo
+que la app nunca recibe un enlace hacia la entrada del navegador. Los alias se redirigen a su propia entrada;
+hosts ajenos se rechazan. RTMPS/Mailpit siguen en loopback y los listeners privados no se publican.
+`lan --loopback` revierte la exposición sin borrar datos; una restauración arranca en loopback aunque el
+backup fuera LAN.
 
 `infra/local/backup.py` crea un backup consistente con parada global del proyecto local y
 reinicio de los contenedores que estaban activos. Incluye los doce volúmenes: cinco PostgreSQL,
@@ -92,6 +140,10 @@ certificados y secretos privados, con hashes SHA-256, directorio 0700 y archivos
 nunca se incluye en Git. La restauración verifica todos los hashes antes de crear volúmenes
 nuevos y rechaza destinos existentes; entrega un mapa Compose de esos volúmenes. No modifica
 la instalación original ni confunde conservar un volumen con restaurarlo desde un archivo.
+Al arrancar un respaldo P3/P4 anterior al clúster, la copia aislada completa el cookie, las
+credenciales/definiciones y los certificados RabbitMQ que falten, reutiliza la imagen histórica
+`broker` para los tres miembros para mantener compatibilidad de versión y reconcilia el clúster
+antes de levantar sus consumidores.
 
 Ningún almacén interno acepta clientes anónimos. El Redis de Chat usa el ACL `chat-redis.acl` y
 `CHAT_REDIS_PASSWORD`, que genera `init` sin rotar los demás secretos (ADR-029); una instalación

@@ -2,7 +2,7 @@ import { type LoaderFunctionArgs, useLoaderData } from 'react-router';
 import type { P2ExploreScreen } from '@contracts/p2';
 
 import { DiscoveryPage, explorePath } from '@/src/modules/discovery/entry';
-import { serverGatewayGet } from '@/src/server/api.server';
+import { gatewayConfigured, serverGatewayGet } from '@/src/server/api.server';
 
 export async function loader({ request }: LoaderFunctionArgs) {
   try {
@@ -14,7 +14,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
       ),
     };
   } catch {
-    return { gateway: Boolean(process.env.WEB_GATEWAY_UPSTREAM), screen: null }; // Each section retries through the same public aggregate after hydration.
+    return { gateway: gatewayConfigured(), screen: null }; // Each section retries through the same public aggregate after hydration.
   }
 }
 export function headers() {

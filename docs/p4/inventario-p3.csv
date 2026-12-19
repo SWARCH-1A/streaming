@@ -1,0 +1,21 @@
+scenario,measurements
+WAF y proxy Caddy,7
+Explorar y Grabaciones en Web SSR,11
+Página de canal en Web SSR,10
+Canal con arranque gradual,7
+Agregado de canal en API Gateway,8
+Taxonomía de Core,10
+Discovery y búsqueda en Core,5
+Canales y perfiles en Core,8
+Sesión autenticada en Core,8
+Inicio de sesión en Core,14
+Watch party en Core,8
+Estado de emisión en Streaming,11
+Publicación RTMPS en Streaming y MediaMTX,5
+Listas HLS en MediaMTX,8
+Reproducción HLS en MediaMTX,6
+Chat en vivo por WebSocket,8
+Chat de una grabación,11
+Biblioteca VOD,10
+Lectura de segmentos VOD,11
+Bandeja y preferencias de notificaciones,8

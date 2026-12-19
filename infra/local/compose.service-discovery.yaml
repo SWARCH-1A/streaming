@@ -1,0 +1,166 @@
+# Opt-in P4 B4 overlay (ADR-036): Consul registry of the private Gateway group for Web SSR.
+# Apply it with the root manifests in an owned test project (labs/p4-b4). Caddy keeps the A1
+# balancing and the Gateways keep the B3 page selection; only SSR screen reads use discovery.
+x-consul-image: &consul-image hashicorp/consul:2.1.1@sha256:a88c5e1c766c8060c70310127b045ab9073b97e7bbeb81da63906c8e23738e04
+
+x-discovery-client: &discovery-client
+  environment:
+    # The fixed upstream stays empty: the screen reads fail closed if discovery is unavailable.
+    WEB_GATEWAY_UPSTREAM: ""
+    WEB_GATEWAY_DISCOVERY_URL: https://consul:8501
+    WEB_GATEWAY_DISCOVERY_SERVICE: gateway-api
+    WEB_GATEWAY_DISCOVERY_TOKEN_FILE: /run/secrets/consul-ssr.token
+    WEB_GATEWAY_DISCOVERY_TARGETS: gateway:8097,gateway-2:8097
+    WEB_GATEWAY_DISCOVERY_REFRESH_MS: "2000"
+    WEB_GATEWAY_DISCOVERY_MAX_STALE_MS: "15000"
+    WEB_GATEWAY_DISCOVERY_TIMEOUT_MS: "1500"
+  volumes:
+    - type: bind
+      source: ${P1_STATE}/consul-ssr.token
+      target: /run/secrets/consul-ssr.token
+      read_only: true
+      bind:
+        create_host_path: false
+  networks:
+    discovery: {}
+
+services:
+  consul:
+    image: *consul-image
+    # The image entrypoint adds the data and configuration directories and drops to the consul user.
+    command: ["agent"]
+    environment:
+      CONSUL_BIND_INTERFACE: eth0
+    volumes:
+      - consul-data:/consul/data
+      - type: bind
+        source: ${P1_STATE}/consul.json
+        target: /consul/config/vaulttv.json
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${P1_STATE}/consul.crt
+        target: /run/secrets/consul.crt
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${P1_STATE}/consul.key
+        target: /run/secrets/consul.key
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${P1_STATE}/ca.crt
+        target: /run/secrets/ca.crt
+        read_only: true
+        bind:
+          create_host_path: false
+    networks:
+      discovery: {}
+    healthcheck:
+      # Leader elected and the HTTPS API answering with the project certificate.
+      test: ["CMD-SHELL", "curl -fsS --max-time 2 --cacert /run/secrets/ca.crt https://localhost:8501/v1/status/leader | grep -q ':8300'"]
+      interval: 2s
+      timeout: 3s
+      start_period: 5s
+      retries: 30
+    restart: unless-stopped
+
+  # One-shot: creates the policies and the agent, registrar and SSR tokens. Idempotent.
+  discovery-provision:
+    image: *consul-image
+    entrypoint: ["/bin/sh", "/opt/discovery/provision.sh"]
+    user: "100:1000"
+    read_only: true
+    tmpfs: [/tmp]
+    environment:
+      CONSUL_HTTP_ADDR: https://consul:8501
+    volumes:
+      - ./infra/discovery:/opt/discovery:ro
+      - type: bind
+        source: ${P1_STATE}/ca.crt
+        target: /run/secrets/ca.crt
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${P1_STATE}/consul-management.token
+        target: /run/secrets/consul-management.token
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${P1_STATE}/consul-provision.json
+        target: /run/secrets/consul-provision.json
+        read_only: true
+        bind:
+          create_host_path: false
+    networks:
+      discovery: {}
+    depends_on:
+      consul:
+        condition: service_healthy
+    restart: "no"
+
+  discovery-registrar:
+    image: *consul-image
+    entrypoint: ["/bin/sh", "/opt/discovery/registrar.sh"]
+    user: "100:1000"
+    read_only: true
+    tmpfs: [/tmp]
+    environment:
+      CONSUL_HTTP_ADDR: https://consul:8501
+      DISCOVERY_SERVICE: gateway-api
+      DISCOVERY_PORT: "8097"
+      DISCOVERY_ELIGIBLE: gateway gateway-2
+      DISCOVERY_RECONCILE_SECONDS: "2"
+    volumes:
+      - ./infra/discovery:/opt/discovery:ro
+      - type: bind
+        source: ${P1_STATE}/ca.crt
+        target: /run/secrets/ca.crt
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${P1_STATE}/consul-registrar.token
+        target: /run/secrets/consul-registrar.token
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${P1_STATE}/discovery-targets
+        target: /run/discovery/targets
+        read_only: true
+        bind:
+          create_host_path: false
+    networks:
+      discovery: {}
+    depends_on:
+      discovery-provision:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  web:
+    <<: *discovery-client
+    depends_on:
+      discovery-provision:
+        condition: service_completed_successfully
+  web-spare: *discovery-client
+  # Consul checks each instance over HTTPS on this network; their 8097 stays unpublished.
+  gateway:
+    networks:
+      discovery: {}
+  gateway-2:
+    networks:
+      discovery: {}
+
+networks:
+  discovery:
+    driver: bridge
+    internal: true
+
+volumes:
+  consul-data:

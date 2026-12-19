@@ -927,12 +927,43 @@
         }
       ]
     },
+    "MediaOriginCapacity": {
+      "type": "object",
+      "properties": {
+        "maxSessions": {"type": "integer", "minimum": 1, "maximum": 100},
+        "origins": {"type": "array", "maxItems": 32, "items": {"$ref": "#/$defs/MediaOriginStatus"}}
+      },
+      "required": ["maxSessions", "origins"],
+      "additionalProperties": false,
+      "examples": [{"maxSessions": 10, "origins": [{"id": "media-origin-0", "capacity": 5, "active": 4, "ready": true, "accepting": true}]}]
+    },
+    "MediaOriginStatus": {
+      "type": "object",
+      "properties": {
+        "id": {"type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[A-Za-z0-9_-]+$"},
+        "capacity": {"type": "integer", "minimum": 1, "maximum": 100},
+        "active": {"type": "integer", "minimum": 0},
+        "ready": {"type": "boolean"},
+        "accepting": {"type": "boolean"}
+      },
+      "required": ["id", "capacity", "active", "ready", "accepting"],
+      "additionalProperties": false,
+      "examples": [{"id": "media-origin-1", "capacity": 5, "active": 0, "ready": true, "accepting": false}]
+    },
+    "MediaOriginAcceptance": {
+      "type": "object",
+      "properties": {"accepting": {"type": "boolean"}},
+      "required": ["accepting"],
+      "additionalProperties": false,
+      "examples": [{"accepting": false}]
+    },
     "IngestRequest": {
       "type": "object",
       "properties": {
         "ingestAttemptId": {"type": "string", "format": "uuid"},
         "streamId": {"type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[A-Za-z0-9_-]+$"},
-        "streamKey": {"type": "string", "minLength": 1, "maxLength": 4096}
+        "streamKey": {"type": "string", "minLength": 1, "maxLength": 4096},
+        "mediaNodeId": {"type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[A-Za-z0-9_-]+$"}
       },
       "required": ["ingestAttemptId", "streamKey"],
       "additionalProperties": true,
@@ -2196,7 +2227,7 @@
       "recovery": "Report structured error; do not replace with demo data.",
       "spec": "SPEC-04",
       "visibility": "owner-secret",
-      "limits": "Title 1–100 code points; category required/active, 0–5 distinct active tag IDs. Owner mutations use session + same Origin + X-XSRF-TOKEN; create requires UUID Idempotency-Key. One config per channel, <=5 concurrent LIVE/RECONNECTING sessions.",
+      "limits": "Title 1–100 code points; category required/active, 0–5 distinct active tag IDs. Owner mutations use session + same Origin + X-XSRF-TOKEN; create requires UUID Idempotency-Key. One config per channel. Configurable platform cap for non-ended sessions, five by default.",
       "traceability": "docs/spec-p1/spec_04_stream.md"
     },
     {
@@ -2224,7 +2255,7 @@
       "recovery": "Report structured error; do not replace with demo data.",
       "spec": "SPEC-04",
       "visibility": "owner",
-      "limits": "Title 1–100 code points; category required/active, 0–5 distinct active tag IDs. Owner mutations use session + same Origin + X-XSRF-TOKEN; create requires UUID Idempotency-Key. One config per channel, <=5 concurrent LIVE/RECONNECTING sessions.",
+      "limits": "Title 1–100 code points; category required/active, 0–5 distinct active tag IDs. Owner mutations use session + same Origin + X-XSRF-TOKEN; create requires UUID Idempotency-Key. One config per channel. Configurable platform cap for non-ended sessions, five by default.",
       "traceability": "docs/spec-p1/spec_04_stream.md"
     },
     {
@@ -2252,7 +2283,7 @@
       "recovery": "Report structured error; do not replace with demo data.",
       "spec": "SPEC-04",
       "visibility": "public",
-      "limits": "Title 1–100 code points; category required/active, 0–5 distinct active tag IDs. Owner mutations use session + same Origin + X-XSRF-TOKEN; create requires UUID Idempotency-Key. One config per channel, <=5 concurrent LIVE/RECONNECTING sessions.",
+      "limits": "Title 1–100 code points; category required/active, 0–5 distinct active tag IDs. Owner mutations use session + same Origin + X-XSRF-TOKEN; create requires UUID Idempotency-Key. One config per channel. Configurable platform cap for non-ended sessions, five by default.",
       "traceability": "docs/spec-p1/spec_04_stream.md"
     },
     {
@@ -2280,7 +2311,7 @@
       "recovery": "Report structured error; do not replace with demo data.",
       "spec": "SPEC-04",
       "visibility": "owner-secret",
-      "limits": "Title 1–100 code points; category required/active, 0–5 distinct active tag IDs. Owner mutations use session + same Origin + X-XSRF-TOKEN; create requires UUID Idempotency-Key. One config per channel, <=5 concurrent LIVE/RECONNECTING sessions.",
+      "limits": "Title 1–100 code points; category required/active, 0–5 distinct active tag IDs. Owner mutations use session + same Origin + X-XSRF-TOKEN; create requires UUID Idempotency-Key. One config per channel. Configurable platform cap for non-ended sessions, five by default.",
       "traceability": "docs/spec-p1/spec_04_stream.md"
     },
     {
@@ -2308,7 +2339,7 @@
       "recovery": "Report structured error; do not replace with demo data.",
       "spec": "SPEC-04",
       "visibility": "public",
-      "limits": "Title 1–100 code points; category required/active, 0–5 distinct active tag IDs. Owner mutations use session + same Origin + X-XSRF-TOKEN; create requires UUID Idempotency-Key. One config per channel, <=5 concurrent LIVE/RECONNECTING sessions.",
+      "limits": "Title 1–100 code points; category required/active, 0–5 distinct active tag IDs. Owner mutations use session + same Origin + X-XSRF-TOKEN; create requires UUID Idempotency-Key. One config per channel. Configurable platform cap for non-ended sessions, five by default.",
       "traceability": "docs/spec-p1/spec_04_stream.md"
     },
     {
@@ -2336,7 +2367,7 @@
       "recovery": "Report structured error; do not replace with demo data.",
       "spec": "SPEC-04",
       "visibility": "public",
-      "limits": "Title 1–100 code points; category required/active, 0–5 distinct active tag IDs. Owner mutations use session + same Origin + X-XSRF-TOKEN; create requires UUID Idempotency-Key. One config per channel, <=5 concurrent LIVE/RECONNECTING sessions.",
+      "limits": "Title 1–100 code points; category required/active, 0–5 distinct active tag IDs. Owner mutations use session + same Origin + X-XSRF-TOKEN; create requires UUID Idempotency-Key. One config per channel. Configurable platform cap for non-ended sessions, five by default.",
       "traceability": "docs/spec-p1/spec_04_stream.md"
     },
     {
@@ -2364,7 +2395,7 @@
       "recovery": "Report structured error; do not replace with demo data.",
       "spec": "SPEC-04",
       "visibility": "public",
-      "limits": "Title 1–100 code points; category required/active, 0–5 distinct active tag IDs. Owner mutations use session + same Origin + X-XSRF-TOKEN; create requires UUID Idempotency-Key. One config per channel, <=5 concurrent LIVE/RECONNECTING sessions.",
+      "limits": "Title 1–100 code points; category required/active, 0–5 distinct active tag IDs. Owner mutations use session + same Origin + X-XSRF-TOKEN; create requires UUID Idempotency-Key. One config per channel. Configurable platform cap for non-ended sessions, five by default.",
       "traceability": "docs/spec-p1/spec_04_stream.md"
     },
     {
@@ -2891,6 +2922,42 @@
       "spec": "SPEC-04",
       "visibility": "private",
       "limits": "Private callbacks/ingest body <=2048bytes, UUID eventId/ingestAttemptId, generations >=1; source and session must match. HLS only canonical relative paths, GET/ranges/cache/MIME verified with real bytes.",
+      "traceability": "docs/spec-p1/spec_04_stream.md"
+    },
+    {
+      "id": "media.origins.capacity",
+      "method": "GET",
+      "path": "/internal/streaming/media-origins",
+      "provider": "Streaming",
+      "consumer": "MediaMTX autoscaler",
+      "owner": "Streaming",
+      "auth": "private-listener; media-origin-operator-bearer",
+      "request": null,
+      "responses": {"200": "MediaOriginCapacity", "401": "Error", "503": "Error"},
+      "timeoutMs": 8000,
+      "idempotency": "read-only",
+      "recovery": "Leave replicas unchanged until the private read is healthy again.",
+      "spec": "SPEC-04",
+      "visibility": "private",
+      "limits": "Only configured origins. Active includes reconnect grace.",
+      "traceability": "docs/spec-p1/spec_04_stream.md"
+    },
+    {
+      "id": "media.origins.acceptance",
+      "method": "PUT",
+      "path": "/internal/streaming/media-origins/{originId}",
+      "provider": "Streaming",
+      "consumer": "MediaMTX autoscaler",
+      "owner": "Streaming",
+      "auth": "private-listener; media-origin-operator-bearer",
+      "request": "MediaOriginAcceptance",
+      "responses": {"204": null, "400": "Error", "401": "Error", "404": "Error", "503": "Error"},
+      "timeoutMs": 8000,
+      "idempotency": "repeat the same desired acceptance state for the same origin",
+      "recovery": "Retry the same state. Read current occupancy before reducing replicas.",
+      "spec": "SPEC-04",
+      "visibility": "private",
+      "limits": "Request at most 1024 bytes. Draining blocks new assignments and allows already admitted sessions to finish.",
       "traceability": "docs/spec-p1/spec_04_stream.md"
     },
     {

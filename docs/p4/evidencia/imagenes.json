@@ -1,0 +1,60 @@
+{
+  "source_sha": "f715bbb2d3884f4f6c6f6460f000c49157f528c5",
+  "images": {
+    "streaming-local-audit": {
+      "service": "audit",
+      "tag": "734702670625.dkr.ecr.us-east-2.amazonaws.com/vault-tv/p4/audit:f715bbb2d3884f4f6c6f6460f000c49157f528c5",
+      "digest": "734702670625.dkr.ecr.us-east-2.amazonaws.com/vault-tv/p4/audit@sha256:3fb0b2d99380892f4c8c98f299904a893c14c76a4bc319086cb2edc13b773a91"
+    },
+    "streaming-local-chat": {
+      "service": "chat",
+      "tag": "734702670625.dkr.ecr.us-east-2.amazonaws.com/vault-tv/p4/chat:f715bbb2d3884f4f6c6f6460f000c49157f528c5",
+      "digest": "734702670625.dkr.ecr.us-east-2.amazonaws.com/vault-tv/p4/chat@sha256:5d306be0658bcef4cc774739e77ce449238d38f03a6e1b6ba53e010a1f11f4f9"
+    },
+    "streaming-local-core": {
+      "service": "core",
+      "tag": "734702670625.dkr.ecr.us-east-2.amazonaws.com/vault-tv/p4/core:f715bbb2d3884f4f6c6f6460f000c49157f528c5",
+      "digest": "734702670625.dkr.ecr.us-east-2.amazonaws.com/vault-tv/p4/core@sha256:3dfdbf9b48f21dc1c36afb364fb303e3c95197f3a40a0023295cbbf7712b3af6"
+    },
+    "streaming-local-gateway": {
+      "service": "gateway",
+      "tag": "734702670625.dkr.ecr.us-east-2.amazonaws.com/vault-tv/p4/gateway:f715bbb2d3884f4f6c6f6460f000c49157f528c5",
+      "digest": "734702670625.dkr.ecr.us-east-2.amazonaws.com/vault-tv/p4/gateway@sha256:6c27f518e6f570f6b10705cf0b34354128229636b5efa12504f7dd5843d78d32"
+    },
+    "streaming-local-live": {
+      "service": "live",
+      "tag": "734702670625.dkr.ecr.us-east-2.amazonaws.com/vault-tv/p4/live:f715bbb2d3884f4f6c6f6460f000c49157f528c5",
+      "digest": "734702670625.dkr.ecr.us-east-2.amazonaws.com/vault-tv/p4/live@sha256:5de2cfa972e7355ab237bca91a246b3c0e5e23823775ee87c68bfb778518db59"
+    },
+    "streaming-local-mediamtx": {
+      "service": "media-server",
+      "tag": "734702670625.dkr.ecr.us-east-2.amazonaws.com/vault-tv/p4/mediamtx:f715bbb2d3884f4f6c6f6460f000c49157f528c5",
+      "digest": "734702670625.dkr.ecr.us-east-2.amazonaws.com/vault-tv/p4/mediamtx@sha256:5434d19b6ad0517a0dbba775d260187daece2af8b01591061c55fc2448db7866"
+    },
+    "streaming-local-notifications": {
+      "service": "notifications",
+      "tag": "734702670625.dkr.ecr.us-east-2.amazonaws.com/vault-tv/p4/notifications:f715bbb2d3884f4f6c6f6460f000c49157f528c5",
+      "digest": "734702670625.dkr.ecr.us-east-2.amazonaws.com/vault-tv/p4/notifications@sha256:4a5d181bdd698e4f06511a968064f5c5ad96e10669f54005273133a790e0a568"
+    },
+    "streaming-local-vod": {
+      "service": "vod",
+      "tag": "734702670625.dkr.ecr.us-east-2.amazonaws.com/vault-tv/p4/vod:f715bbb2d3884f4f6c6f6460f000c49157f528c5",
+      "digest": "734702670625.dkr.ecr.us-east-2.amazonaws.com/vault-tv/p4/vod@sha256:bfb247b1f6d204e308706f12db21a831dc60af56f5f62cb7e9e147146532a704"
+    },
+    "streaming-local-waf-relay": {
+      "service": "waf-relay",
+      "tag": "734702670625.dkr.ecr.us-east-2.amazonaws.com/vault-tv/p4/waf-relay:f715bbb2d3884f4f6c6f6460f000c49157f528c5",
+      "digest": "734702670625.dkr.ecr.us-east-2.amazonaws.com/vault-tv/p4/waf-relay@sha256:45e04a57e2d7d3275650fbfe1bd167147e02fcd84323e51b0827fac61bd3c391"
+    },
+    "streaming-local-web": {
+      "service": "web",
+      "tag": "734702670625.dkr.ecr.us-east-2.amazonaws.com/vault-tv/p4/web:f715bbb2d3884f4f6c6f6460f000c49157f528c5",
+      "digest": "734702670625.dkr.ecr.us-east-2.amazonaws.com/vault-tv/p4/web@sha256:fcf803843ca9749ab91a3339caa5f6e7f22a54b58aa71103f351ffa0ff96429f"
+    },
+    "streaming-vod-minio": {
+      "service": "minio",
+      "tag": "734702670625.dkr.ecr.us-east-2.amazonaws.com/vault-tv/p4/minio:f715bbb2d3884f4f6c6f6460f000c49157f528c5",
+      "digest": "734702670625.dkr.ecr.us-east-2.amazonaws.com/vault-tv/p4/minio@sha256:58877fbc884d356dc848911cc76fa2e2c629619fbf0be6da6e3c78ac9a2538f8"
+    }
+  }
+}

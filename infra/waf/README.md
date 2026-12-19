@@ -5,17 +5,25 @@ El contenedor `waf` del Compose raíz es la entrada pública de la instalación 
 OWASP CRS (`owasp/modsecurity-crs`, nginx Alpine, rama LTS 4.25, fijada por digest), con
 ModSecurity v3 y el OWASP Core Rule Set en modo bloqueo.
 
+Es un solo WAF con una entrada por tipo de cliente ([ADR-040](../../docs/adr/ADR-040-entrada-por-cliente.md)):
+el puerto del navegador (3445 → 8443) lleva a `proxy` y el de la app móvil (3446 → 8444) a `proxy-mobile`.
+Lo decide el listener que aceptó la conexión (`map $server_port`), nunca la petición. Ambas entradas
+comparten las reglas, el spool de auditoría y el relay; los límites de peticiones y conexiones se cuentan
+por entrada.
+
 ```
-Cliente ──HTTPS :3445──► waf (nginx + ModSecurity + CRS) ──HTTPS──► proxy (Caddy) ──HTTPS──► servicios
-                         └────────── red edge ──────────┘           └──── red default ────┘
+Navegador ──HTTPS :3445──┐                                   ┌─HTTPS── proxy (Caddy) ──HTTPS── Gateways / Web SSR
+                         ├─ waf (nginx + ModSecurity + CRS) ─┤
+Móvil ──────HTTPS :3446──┘                                   └─HTTPS── proxy-mobile (Caddy) ──HTTPS── Gateways
+                             ───────────── red edge ─────────────        ───── red gateway-ingress ─────
 ```
 
-El WAF solo pertenece a la red `edge`, que comparte con Caddy ([ADR-030](../../docs/adr/ADR-030-segmentacion-red.md)):
-no puede abrir conexiones a ningún servicio ni almacén sin pasar por el proxy.
+El WAF solo pertenece a la red `edge`, que comparte con los dos proxies ([ADR-030](../../docs/adr/ADR-030-segmentacion-red.md)):
+no puede abrir conexiones a ningún servicio ni almacén sin pasar por un proxy.
 
 | Archivo | Contenido |
 | --- | --- |
-| `default.conf.template` | Servidor nginx: TLS público, proxy cifrado hacia Caddy (CA y nombre verificados), límites de tiempo, tamaño, peticiones y conexiones, errores JSON y healthcheck en loopback. Sustituye la plantilla de la imagen. |
+| `default.conf.template` | Servidor nginx con dos listeners (navegador y móvil): TLS público, proxy cifrado hacia el Caddy de cada entrada (CA y nombre verificados), límites de tiempo, tamaño, peticiones y conexiones, errores JSON y healthcheck en loopback. Sustituye la plantilla de la imagen. |
 | `rules/REQUEST-900-EXCLUSION-RULES-BEFORE-CRS.conf` | Reglas propias que se cargan antes del CRS. |
 | `rules/RESPONSE-999-EXCLUSION-RULES-AFTER-CRS.conf` | Exclusiones que se cargan después del CRS (por ahora, los campos de contraseña). |
 
@@ -72,3 +80,8 @@ Con la CA del estado local (`infra/p1/.state-local/ca.crt`):
 
     curl -s --cacert <ca.crt> -o /dev/null -w '%{http_code}\n' https://localhost:3445/api/taxonomy             # 200
     curl -s --cacert <ca.crt> -o /dev/null -w '%{http_code}\n' "https://localhost:3445/api/taxonomy?q=%27%20OR%201%3D1--"  # 403
+    curl -s --cacert <ca.crt> -o /dev/null -w '%{http_code}\n' https://localhost:3446/api/taxonomy             # 200 (entrada móvil)
+    curl -s --cacert <ca.crt> -o /dev/null -w '%{http_code}\n' "https://localhost:3446/api/taxonomy?q=%27%20OR%201%3D1--"  # 403
+    curl -s --cacert <ca.crt> -o /dev/null -w '%{http_code}\n' https://localhost:3446/                         # 404: sin páginas en la entrada móvil
+
+El log de acceso del WAF indica la entrada de cada petición (`"entry":"web"` o `"entry":"mobile"`).

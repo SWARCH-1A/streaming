@@ -42,6 +42,16 @@ operación. El Gateway no mantiene una base de negocio ni duplica el estado auto
 - [x] CA-06: respuestas privadas o dependientes de sesión usan `no-store`; dos solicitudes SSR concurrentes no comparten identidad.
 - [x] CA-07: timeouts/cancelaciones liberan consultas internas; un comando no se reintenta sin idempotencia.
 
+- En el perfil Cold Spare, las dos réplicas seleccionan el SSR de las solicitudes nuevas
+  según el valor local del operador. Un selector ausente o inválido devuelve 503 para
+  Web. El enrutamiento de las demás APIs conserva sus destinos y las acciones mantienen
+  su semántica de ejecución. [ADR-035](../adr/ADR-035-reserva-ssr.md)
+
+- En el perfil B4, Consul registra cada réplica como instancia del servicio `gateway-api` y
+  comprueba `/healthz` por HTTPS con su nombre TLS. El Gateway no recibe credenciales del
+  registro. `/healthz` acredita que el proceso responde; la entrega de una pantalla completa
+  se comprueba con una lectura real de SSR. [ADR-036](../adr/ADR-036-descubrimiento-gateway-consul.md)
+
 ## 7. Diseño técnico y datos
 
 `contracts/p2.json` define `P2*Screen`, `P2ScreenMeta` y secciones discriminadas por estado.
@@ -59,18 +69,24 @@ IP observada y se propaga requestId. La sesión recibida se conserva solo durant
 
 La entrada pública es el WAF ([ADR-031](../adr/ADR-031-waf-modsecurity-crs.md)): termina el TLS
 público, rechaza ataques genéricos con ModSecurity y el OWASP CRS y fija `X-Forwarded-For` con la
-dirección de la conexión. Detrás, Caddy es la única entrada a los servicios: enrutamiento, WS/HLS y
-supresión de headers privados; toma la dirección del cliente solo del WAF (`trusted_proxies`). El
-Gateway recibe `/api/screens/*` y la retirada administrativa; copia solo `stream_session`,
-Authorization (hacia Core/VOD), requestId válido y la dirección del cliente. Esa dirección se toma
-de X-Forwarded-For solo si el par es un proxy de `GATEWAY_TRUSTED_PROXIES`; Core confía únicamente
-en las IP fijas de Caddy y del Gateway. En `watch`, emisión y sesión son esenciales y coherentes; las
+dirección de la conexión. En el perfil P4, Caddy admite el origen, bloquea rutas internas, limpia las
+cabeceras privadas y distribuye todas las peticiones admitidas entre los Gateways saludables.
+Hay un reverse proxy por tipo de cliente ([ADR-040](../adr/ADR-040-entrada-por-cliente.md)): el del
+navegador admite páginas y API; el móvil solo lo que usa la app y no llega a Web SSR.
+El Gateway selecciona Web SSR o la API de dominio por ruta, retransmite WS/HLS y compone los
+cuatro agregados. La retirada conserva un único envío al listener privado de VOD. Cada instancia
+solo acepta la IP reenviada por los dos proxies en su red de ingreso. Core confía en las dos direcciones
+privadas del Gateway. Las reglas por ruta están en [ADR-033](../adr/ADR-033-balanceo-gateway.md).
+En `watch`, emisión y sesión son esenciales y coherentes; las
 rendiciones se piden solo si ambas están PLAYABLE; un canal confirmado inexistente o suspendido
 oculta la pantalla con 404. Como todas sus secciones son públicas y Core solo introspecta Bearer en
 rutas públicas, una credencial presentada se comprueba en paralelo con `GET /api/profile/me`; si
 Core la rechaza, la pantalla da 401 (CA-03). `explore` aplica la misma comprobación: Discovery es
 anónimo y la lista VOD es pública, así que una credencial que Core o VOD rechazan da 401 y nunca
-la vista de visitante; si Core no responde, la pantalla pública se conserva.
+la vista de visitante; si Core no responde, la pantalla pública se conserva. En P4, la lectura de
+VOD de `explore` pasa por un Circuit Breaker por instancia ([ADR-038](../adr/ADR-038-circuit-breaker-vod-explorar.md)):
+con el circuito abierto no se llama a VOD y la sección `vods` queda `UNAVAILABLE` con
+`VOD_UNAVAILABLE`, igual que con VOD caído, sin esperar el presupuesto.
 
 ## 8. Dependencias y contratos de integración
 
@@ -98,7 +114,8 @@ los schemas por sí solos no acreditan proxy de streaming correcto.
 
 Evidencia: `services/gateway/main_test.go` (fallos parciales y esenciales, concurrencia, identidades,
 401, headers privados, proxies de confianza, presupuesto 504 con cancelación, desconexión del
-cliente, cuerpos acotados y retirada sin reintento); sus respuestas se validan contra
+cliente, cuerpos acotados y retirada sin reintento) y `breaker_test.go` (umbral, una sonda con
+visitas simultáneas, 4xx, tiempo agotado y resultados tardíos de otra generación); sus respuestas se validan contra
 `contracts/p2.json` en el workflow Gateway. [Borde](../../tests/integration/p2-gateway-edge/run.py):
 Caddyfile real con upstreams simulados para rutas, `/internal`, headers falsificados, Range/206,
 subrutas VOD, streaming con cancelación, Upgrade/cierre y backpressure WS. [Stack local](../../tests/integration/p2-gateway/run.py):

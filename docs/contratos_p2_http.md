@@ -22,6 +22,10 @@ a catálogo. El presupuesto total es un segundo y no se cachean autorizaciones.
 `p2.gateway.explore` acepta `P2ExploreQuery`: conserva los filtros y el cursor VOD, y añade
 `liveCursor`, `channelCursor` y `searchChannels` para consultas Discovery independientes.
 
+En el despliegue P4, Caddy entrega todo el tráfico web admitido a un Gateway. Las rutas de las
+APIs, los métodos y los esquemas públicos se conservan. El identificador de solicitud permite
+relacionar la petición de borde con la réplica que la atiende. [ADR-033](adr/ADR-033-balanceo-gateway.md)
+
 ## Reglas comunes
 
 IDs opacos; timestamps UTC; enteros interoperables hasta 9007199254740991. JSON ordinario limitado
@@ -384,3 +388,9 @@ red general de APIs ni a la mensajería de los dominios. Su conexión al mismo b
 `audit-messaging` y su PostgreSQL, `audit-data`. Esta frontera de red complementa los
 permisos anteriores sin cambiar rutas, schemas, credenciales ni códigos de respuesta;
 ver [ADR-030](adr/ADR-030-segmentacion-red.md).
+
+## URL de ingesta en el perfil C5
+
+`GET /api/channels/{channelId}/streams` devuelve en `rtmpUrl` la URL estable del
+balanceador RTMPS. El propietario puede conservar esa dirección en OBS entre emisiones.
+La asignación se realiza al conectar y autorizar la publicación.

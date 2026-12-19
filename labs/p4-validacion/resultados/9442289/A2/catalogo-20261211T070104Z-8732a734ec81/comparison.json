@@ -1,0 +1,22 @@
+{
+  "rows": 15,
+  "inconsistent": 0,
+  "comparisons": [
+    {
+      "vus": 1,
+      "repeats": 3,
+      "sql_off": 1.0,
+      "sql_hot": 0.10344827586206896,
+      "reduction_percent": 89.65517241379311,
+      "target_50_percent": true
+    },
+    {
+      "vus": 5,
+      "repeats": 3,
+      "sql_off": 1.0,
+      "sql_hot": 0.020654044750430294,
+      "reduction_percent": 97.93459552495698,
+      "target_50_percent": true
+    }
+  ]
+}

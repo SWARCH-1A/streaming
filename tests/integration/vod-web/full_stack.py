@@ -58,7 +58,8 @@ def main():
     os.environ["P1_PROFILE"] = "local"
     # Do not inherit personal ports or network selections.
     for key in ("P1_HTTPS_PORT", "P1_RTMPS_PORT", "LOCAL_SUBNET", "LOCAL_PROXY_IP", "LOCAL_GATEWAY_IP",
-                "LOCAL_EDGE_SUBNET", "LOCAL_WAF_IP", "LOCAL_EDGE_PROXY_IP"):
+                "LOCAL_EDGE_SUBNET", "LOCAL_WAF_IP", "LOCAL_EDGE_PROXY_IP", "P1_MOBILE_HTTPS_PORT", "MOBILE_ORIGIN",
+                "LOCAL_EDGE_MOBILE_PROXY_IP", "LOCAL_INGRESS_MOBILE_PROXY_IP"):
         os.environ.pop(key, None)
     project = "streaming-vod-web-" + uuid.uuid4().hex[:10]
     manager = load("fixture_manager", ROOT / "infra/p1/manage.py")
@@ -87,7 +88,7 @@ def main():
         # The WAF is the public entry (ADR-031); the reverse proxy stays internal.
         config["services"]["waf"]["ports"] = [{"target": 8443, "published": str(proxy_port), "host_ip": "127.0.0.1", "protocol": "tcp"}]
         broker_port = free_port()
-        config["services"]["broker"]["ports"] = [{"target": 15671, "published": str(broker_port), "host_ip": "127.0.0.1", "protocol": "tcp"}]
+        config["services"]["broker-lb"]["ports"] = [{"target": 15671, "published": str(broker_port), "host_ip": "127.0.0.1", "protocol": "tcp"}]
         compose_file = temp / "compose.json"
         compose_file.write_text(json.dumps(config))
         compose_file.chmod(0o600)
@@ -101,6 +102,10 @@ def main():
             print("Building isolated full-stack images from current checkout", flush=True)
             compose("build", timeout=2400)
             started = True
+            print("Starting and reconciling RabbitMQ before dependent services", flush=True)
+            compose("up", "-d", "--wait", "--wait-timeout", "180",
+                    "broker-1", "broker-2", "broker-3", timeout=360)
+            manager.reconcile_broker_cluster(env, runner=compose)
             compose("up", "-d", "--wait", "--wait-timeout", "240", timeout=360)
             # Compose can report a running service before its HTTP listener is ready.
             # Reuse the canonical TLS/Web/API readiness gate before creating accounts.

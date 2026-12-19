@@ -3,6 +3,8 @@ import importlib.util
 import json
 import os
 from pathlib import Path
+import re
+import subprocess
 import tempfile
 import unittest
 from unittest.mock import patch, Mock
@@ -13,26 +15,82 @@ spec.loader.exec_module(backup)
 
 
 class BackupRecovery(unittest.TestCase):
-    def test_lan_backup_starts_recovery_on_loopback_without_inheriting_public_host(self):
+    def test_restore_start_bootstraps_a_legacy_single_broker_backup(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             config = root / 'config'
             config.mkdir()
-            (config / 'Caddyfile').write_text('fixture caddy')
-            for name in ('ca.crt', 'ca.key', 'chat-redis.key'):
-                (config / name).write_text('fixture ' + name)
-            (config / 'environment.env').write_text('LOCAL_HTTPS_BIND=0.0.0.0\nLOCAL_PUBLIC_HOST=vault.local\n'
-                                                    'LOCAL_LAN_IP=192.168.0.7\nWEB_ORIGIN=https://vault.local:3445\n')
+            files = {
+                'Caddyfile': 'fixture caddy',
+                'ca.crt': 'fixture ca certificate',
+                'ca.key': 'fixture ca key',
+                'chat-redis.key': 'fixture redis key',
+            }
+            required = set()
+            for relative in ('compose.yaml', 'infra/broker/compose.yaml', 'infra/local/compose.restore-p3.yaml', 'infra/audit/compose.yaml'):
+                required.update(re.findall(r'\$\{([A-Z_][A-Z_0-9]*):\?', (backup.ROOT / relative).read_text()))
+            required = {name for name in required if not name.startswith('BROKER_')}
+            values = {name: 'fixture-only-0123456789012345678901234567890123456789' for name in required}
+            values.update(LOCAL_HTTPS_BIND='0.0.0.0', LOCAL_PUBLIC_HOST='vault.local',
+                          LOCAL_LAN_IP='192.168.0.7', WEB_ORIGIN='https://vault.local:3445')
+            files['environment.env'] = ''.join(f'{name}={value}\n' for name, value in sorted(values.items()))
+            config_entries = []
+            for name, content in files.items():
+                path = config / name
+                path.write_text(content)
+                config_entries.append({'file': name, 'sha256': backup.digest(path)})
             prefix = 'streaming-restore-fixture'
-            (root / (prefix + '.compose.json')).write_text('{}')
-            manifest = {'images': {'proxy': 'sha256:fixture', 'audit': 'sha256:audit-fixture'},
-                        'config': [{'file': name} for name in ('Caddyfile', 'environment.env', 'ca.crt', 'ca.key', 'chat-redis.key')]}
-            sockets = [Mock() for _ in range(3)]
+            archive = root / 'volume-00.tar'
+            archive.write_bytes(b'fixture volume archive')
+            manifest = {
+                'version': 1,
+                'project': 'streaming-local',
+                'volumes': [{'name': 'streaming-local_broker-data', 'logicalName': 'broker-data',
+                             'file': archive.name, 'sha256': backup.digest(archive)}],
+                'config': config_entries,
+                'images': {'proxy': 'sha256:fixture', 'audit': 'sha256:audit-fixture',
+                           'broker': 'rabbitmq:4.1-management'},
+            }
+            (root / 'manifest.json').write_text(json.dumps(manifest))
+            sockets = [Mock() for _ in range(4)]
             for index, sock in enumerate(sockets):
                 sock.getsockname.return_value = ('127.0.0.1', 45000 + index)
-            with patch.object(backup, 'docker', side_effect=['network-id', '[]', '']) as docker, \
+            real_subprocess_run = subprocess.run
+
+            def docker_call(*args, timeout=180):
+                if args[:2] == ('network', 'ls'):
+                    return 'network-id'
+                if args[:2] == ('network', 'inspect'):
+                    return '[]'
+                if args[0] == 'compose' and args[-2:] == ('config', '--quiet'):
+                    result = real_subprocess_run(['docker', *args], capture_output=True, text=True, timeout=timeout)
+                    if result.returncode:
+                        raise AssertionError('legacy recovery Compose config failed: ' + result.stderr)
+                    return result.stdout
+                if 'rabbitmq-diagnostics' in args:
+                    return 'Running Nodes\n rabbit@broker\n rabbit@broker-2\n rabbit@broker-3\n'
+                if 'list_queues' in args:
+                    return json.dumps([{'name': 'fixture', 'type': 'quorum', 'leader': 'rabbit@broker',
+                                        'members': ['rabbit@broker', 'rabbit@broker-2', 'rabbit@broker-3']}])
+                return ''
+
+            def fake_openssl(args, **kwargs):
+                if args[0] == 'docker':
+                    return Mock(returncode=1, stdout='')
+                state = Path(kwargs['cwd'])
+                for flag in ('-keyout', '-out'):
+                    if flag in args:
+                        (state / args[args.index(flag) + 1]).write_text('fixture generated material')
+                return Mock(returncode=0, stdout='')
+
+            with patch.object(backup, 'docker', side_effect=docker_call) as docker, \
+                    patch.object(backup.subprocess, 'run', side_effect=fake_openssl), \
+                    patch.object(backup, 'ensure_catalog_cache') as prepare_cache, \
                     patch.object(backup.socket, 'socket', side_effect=sockets), patch('builtins.print'):
-                backup.start_restored(root, prefix, manifest)
+                backup.restore(root, prefix, start=True)
+            self.assertEqual(prepare_cache.call_args.args[0].resolve(), (root / (prefix + '-state')).resolve())
+            runtime = json.loads((root / (prefix + '.runtime.json')).read_text())
+            self.assertEqual(runtime['services']['core']['environment']['CATALOG_CACHE_ENABLED'], 'false')
             env = dict(line.split('=', 1) for line in (root / (prefix + '-state/environment.env')).read_text().splitlines())
             self.assertEqual(env['LOCAL_HTTPS_BIND'], '127.0.0.1')
             self.assertEqual(env['LOCAL_PUBLIC_HOST'], 'localhost')
@@ -40,6 +98,25 @@ class BackupRecovery(unittest.TestCase):
             self.assertTrue(env['WEB_ORIGIN'].startswith('https://localhost:'))
             self.assertEqual(docker.call_args.args[:2], ('compose', '--env-file'))
             self.assertIn(str(backup.ROOT / 'infra/audit/compose.yaml'), docker.call_args.args)
+            # Legacy single-node backups have no cluster cookie and still call their image `broker`.
+            self.assertGreaterEqual(len(env['BROKER_ERLANG_COOKIE']), 32)
+            self.assertTrue((root / (prefix + '-state/broker-definitions.json')).is_file())
+            runtime = json.loads((root / (prefix + '.runtime.json')).read_text())
+            self.assertNotIn('broker', runtime['services'])
+            for node in ('broker-1', 'broker-2', 'broker-3'):
+                self.assertEqual(runtime['services'][node]['image'], 'rabbitmq:4.1-management')
+            node_start = next(i for i, call in enumerate(docker.call_args_list)
+                              if call.args and call.args[0] == 'compose' and call.args[-3:] == ('broker-1', 'broker-2', 'broker-3'))
+            compose_preflight = next(i for i, call in enumerate(docker.call_args_list)
+                                     if call.args and call.args[0] == 'compose' and call.args[-2:] == ('config', '--quiet'))
+            import_definitions = next(i for i, call in enumerate(docker.call_args_list)
+                                      if 'rabbitmqctl' in call.args and 'import_definitions' in call.args)
+            self.assertLess(compose_preflight, node_start)
+            self.assertLess(node_start, import_definitions)
+            final_start = next(i for i, call in enumerate(docker.call_args_list)
+                               if call.args and call.args[0] == 'compose' and 'gateway-2=0' in call.args)
+            self.assertLess(import_definitions, final_start,
+                            'broker nodes and definitions are ready before dependent services')
             # A backup made before ADR-029 gets its own Chat Redis credential; the ACL holds only the hash.
             password = env['CHAT_REDIS_PASSWORD']
             acl = (root / (prefix + '-state/chat-redis.acl')).read_text()
@@ -54,6 +131,17 @@ class BackupRecovery(unittest.TestCase):
             caddyfile = (root / (prefix + '-state/Caddyfile')).read_text()
             self.assertIn('trusted_proxies static {$LOCAL_WAF_IP}', caddyfile)
             self.assertIn('header_up X-Forwarded-For {client_ip}', caddyfile)
+            # A backup made before ADR-040 has no mobile entry: the restored copy gets its own reverse proxy,
+            # port, origin and addresses, all inside the same two zones as the browser entry.
+            self.assertEqual((env['LOCAL_EDGE_MOBILE_PROXY_IP'], env['LOCAL_INGRESS_MOBILE_PROXY_IP']),
+                             ('192.168.241.4', '192.168.242.3'))
+            self.assertEqual(env['P1_MOBILE_HTTPS_PORT'], '45003')
+            self.assertEqual(env['MOBILE_ORIGIN'], 'https://localhost:45003')
+            self.assertNotEqual(env['P1_MOBILE_HTTPS_PORT'], env['P1_HTTPS_PORT'])
+            mobile = (root / (prefix + '-state/Caddyfile.mobile')).read_text()
+            self.assertIn('trusted_proxies static {$LOCAL_WAF_IP}', mobile)
+            self.assertIn('{$MOBILE_ORIGIN', mobile)
+            self.assertNotIn('web:3443', mobile)
             # Mounted files keep the installation modes; secrets that are never mounted stay private.
             if os.name == 'posix':
                 mode = lambda name: (root / (prefix + '-state') / name).stat().st_mode & 0o777

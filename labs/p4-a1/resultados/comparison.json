@@ -1,0 +1,8 @@
+{
+  "max_observed_valid_rps": {
+    "1": 9.40442611296287,
+    "2": 9.420370018774992
+  },
+  "gain_percent": 0.16953619094466355,
+  "target_15_percent": false
+}

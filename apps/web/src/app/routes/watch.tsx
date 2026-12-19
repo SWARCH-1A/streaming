@@ -3,6 +3,7 @@ import type { ChannelBootstrap, PublicSession, PublicStream } from '@contracts/p
 import type { P2WatchScreen } from '@contracts/p2';
 
 import {
+  gatewayConfigured,
   serverGatewayGet,
   serverGet,
   serverStreamGet,
@@ -28,7 +29,7 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
     signal: AbortSignal.any([request.signal, AbortSignal.timeout(3000)]),
   });
   try {
-    if (process.env.WEB_GATEWAY_UPSTREAM) {
+    if (gatewayConfigured()) {
       const screen = await serverGatewayGet<P2WatchScreen>(
         bounded,
         `/api/screens/watch/${encodeURIComponent(params.streamId ?? '')}`,

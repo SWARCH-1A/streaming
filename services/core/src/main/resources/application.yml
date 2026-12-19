@@ -31,6 +31,17 @@ management:
       probes:
         enabled: true
 core:
+  catalog-cache:
+    enabled: ${CATALOG_CACHE_ENABLED:false}
+    host: ${CATALOG_CACHE_HOST:catalog-cache}
+    port: ${CATALOG_CACHE_PORT:6379}
+    username: ${CATALOG_CACHE_USERNAME:core}
+    password: ${CATALOG_CACHE_PASSWORD:}
+    ca-file: ${CATALOG_CACHE_CA_FILE:/run/secrets/ca.crt}
+    timeout: ${CATALOG_CACHE_TIMEOUT:PT0.075S}
+    ttl: ${CATALOG_CACHE_TTL:PT5S}
+    metrics-enabled: ${CATALOG_METRICS_ENABLED:false}
+    metrics-port: ${CATALOG_METRICS_PORT:9181}
   audit:
     enabled: ${CORE_AUDIT_ENABLED:false}
     base-url: ${CORE_AUDIT_BASE_URL:}

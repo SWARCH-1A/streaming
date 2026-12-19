@@ -8,7 +8,7 @@ android {
         targetSdk = 36
         versionCode = 1
         versionName = "0.1.0"
-        buildConfigField("String", "API_ORIGIN", "\"${providers.gradleProperty("vaultOrigin").getOrElse("https://localhost:3445")}\"")
+        buildConfigField("String", "API_ORIGIN", "\"${providers.gradleProperty("vaultOrigin").getOrElse("https://localhost:3446")}\"")
     }
     buildFeatures { compose = true; buildConfig = true }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }

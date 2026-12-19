@@ -25,6 +25,14 @@ de solicitudes deben descartar respuestas tardías y cerrar conexiones anteriore
 
 ## Entrada y contratos
 
+En P4, navegador y móvil entran por el mismo WAF, cada uno por su listener y su reverse proxy
+([ADR-040](adr/ADR-040-entrada-por-cliente.md)). Cada Caddy distribuye cada petición admitida entre
+Gateways saludables. El Gateway entrega las páginas a SSR, compone las pantallas o reenvía al
+proveedor de dominio. Cuando SSR necesita datos, usa el nombre privado del grupo de Gateways. En el perfil B3 los Gateways cambian el destino de páginas mediante
+la selección local de la reserva fría. [ADR-035](adr/ADR-035-reserva-ssr.md) En el perfil B4,
+SSR elige el Gateway de cada lectura de pantalla entre las instancias saludables que publica
+Consul y que figuran en la lista del despliegue. [ADR-036](adr/ADR-036-descubrimiento-gateway-consul.md)
+
 | Tráfico | Destino / comportamiento |
 | --- | --- |
 | Navegación web | Servidor SSR; respuesta HTML y recursos de Web |
@@ -43,9 +51,12 @@ Las rutas y schemas de los agregados y las APIs nuevas están definidos en
 [contratos HTTP P2](contratos_p2_http.md) y [su fuente estructural](../contracts/p2.json).
 P2-06 conserva la ratificación de los agregados y los parámetros operativos pendientes.
 El despliegue local puede habilitar HTTPS para la LAN mediante `infra/local/dev.py lan`. Mantiene
-un único origen canónico para Web, móvil, WS y URLs de video; redirige alias localhost/IP y rechaza
-hosts no configurados. Conserva la CA, incorpora los SAN de nombre/IP y mantiene privados los
+un único origen canónico por entrada (navegador y móvil, mismo host y puertos distintos); redirige alias
+localhost/IP a la entrada que los recibió y rechaza hosts no configurados. Los enlaces de video y los WS son
+relativos al origen de la entrada. Conserva la CA, incorpora los SAN de nombre/IP y mantiene privados los
 listeners de servicio. [Instalación del cliente iPhone y confianza TLS](../apps/mobile/iosApp/DEVICE.md).
+La entrada móvil solo reenvía al Gateway lo que usa la app: identidad, perfil, canales, seguidos, chat,
+notificaciones, VOD, streams, pantallas, catálogo, Discovery, HLS, medios VOD y el WS de chat.
 El enrutamiento HLS debe admitir manifiestos de variantes y subrutas. Los timeouts de streaming/WS
 se configuran por su naturaleza; no heredan el timeout corto de una consulta agregada.
 
@@ -63,8 +74,8 @@ por ese contrato, sin debilitar las verificaciones web. No enviar tokens en quer
 
 El WAF de la entrada ([ADR-031](adr/ADR-031-waf-modsecurity-crs.md)) sobrescribe los headers de IP
 reenviada con la dirección de la conexión. Caddy toma esa dirección solo del WAF y elimina los headers
-de credenciales privadas aportados por el público. El Gateway solo copia una lista explícita de headers y reenvía la dirección
-observada únicamente si su par es un proxy de confianza; Core confía solo en Caddy y el Gateway,
+de credenciales privadas aportados por el público. El Gateway reconstruye la dirección a partir del par de confianza y
+propaga únicamente la identidad necesaria en las lecturas de agregación. Core confía en las IP de las réplicas,
 así las cuotas por IP siguen siendo por cliente. Los servicios verifican siempre sus rutas internas. La autorización por mensaje,
 propiedad y bloqueo pertenece a Core/Streaming/Chat, no a una decisión cacheada del Gateway.
 

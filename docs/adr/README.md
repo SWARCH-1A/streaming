@@ -37,6 +37,14 @@ y cuáles fueron sustituidos. Las fechas conservan el momento de cada decisión.
 | [ADR-030](ADR-030-segmentacion-red.md) | Aceptada para integración local | Aislamiento de almacenes por propietario y redes explícitas para APIs, mensajería, Auditor, medios, objetos y SMTP. |
 | [ADR-031](ADR-031-waf-modsecurity-crs.md) | Aceptada para integración local | WAF en la entrada pública: ModSecurity v3 + OWASP CRS (LTS 4.25) en modo bloqueo delante de Caddy, TLS de extremo a extremo, límites de tamaño y de peticiones, y `X-Forwarded-For` fijado por el WAF. |
 | [ADR-032](ADR-032-evidencia-waf-auditor.md) | Aceptada para integración local | Bloqueos del WAF como evidencia de auditoría: spool durable, relay con bridge exclusiva hacia el broker y evento `security.audit.waf.v1` sin actor ni datos del cliente, visible en `/admin/audit`. |
+| [ADR-033](ADR-033-balanceo-gateway.md) | En revisión en A1 | Control de acceso en Caddy, distribución entre Gateways y enrutamiento de dominio en Go. |
+| [ADR-034](ADR-034-cache-aside-catalogo.md) | Propuesta para revisión de A2 | Cache-Aside de Catálogo en Core con Redis privado, invalidación por versión y fallback a PostgreSQL. |
+| [ADR-035](ADR-035-reserva-ssr.md) | En revisión en B3 | Reserva fría de Web SSR, activación y selección privada en Gateway. |
+| [ADR-036](ADR-036-descubrimiento-gateway-consul.md) | Propuesta para revisión de B4 | Consul registra los Gateways; ambos SSR leen las instancias saludables con TLS, ACL y una vigencia acotada. |
+| [ADR-037](ADR-037-origenes-mediamtx.md) | Perfil optativo de C5 | Reserva y afinidad de ingesta por origen MediaMTX, con escalado y drenaje por cupos. |
+| [ADR-038](ADR-038-circuit-breaker-vod-explorar.md) | Propuesta para revisión de C6 | Circuit Breaker por réplica del Gateway en la lectura de VOD de Explorar: 5 fallos, 15 s abierto y una sola sonda. |
+| [ADR-039](ADR-039-despliegue-nube-ec2.md) | Aceptada para ensayo AWS | Ocho EC2, generador separado, imágenes ECR por digest, overlay por propiedad, pool Media compartiendo captura y arranque con parada programada. |
+| [ADR-040](ADR-040-entrada-por-cliente.md) | Propuesta para revisión (integración local) | Entrada por cliente: un WAF con un listener por cliente (3445 navegador, 3446 móvil), un reverse proxy Caddy por cliente hacia los Gateways y `playbackUrl` relativa al origen de entrada. |
 
 Chat conserva Go; ADR-010 describe su perfil efímero P1 y ADR-024 su almacenamiento P2 (Redis + PostgreSQL); las herramientas pendientes de operación y despliegue se registran conforme
 a la [política ADR](../politica_ADR.md). Las alternativas candidatas requieren decisión del responsable.

@@ -1,0 +1,88 @@
+{
+  "instance_type": "m7i-flex.large",
+  "manager": "edge",
+  "nodes": {
+    "edge": {
+      "public_ports": [
+        3445,
+        3446
+      ],
+      "services": [
+        "consul",
+        "discovery-provision",
+        "discovery-registrar",
+        "mailpit",
+        "proxy-mobile",
+        "waf",
+        "waf-relay",
+        "proxy"
+      ]
+    },
+    "app-a": {
+      "public_ports": [],
+      "services": [
+        "broker-1",
+        "notifications-db",
+        "notifications",
+        "gateway",
+        "web"
+      ]
+    },
+    "app-b": {
+      "public_ports": [],
+      "services": [
+        "broker-2",
+        "audit-db",
+        "audit",
+        "gateway-2",
+        "web-spare"
+      ]
+    },
+    "core": {
+      "public_ports": [],
+      "services": [
+        "core-db",
+        "catalog-cache",
+        "broker-lb",
+        "core"
+      ]
+    },
+    "media": {
+      "public_ports": [
+        11938
+      ],
+      "services": [
+        "live-db",
+        "live",
+        "media-server",
+        "media-recorder",
+        "media-origin-1",
+        "media-ingress",
+        "media-router"
+      ]
+    },
+    "chat": {
+      "public_ports": [],
+      "services": [
+        "broker-3",
+        "chat-db",
+        "chat-pg",
+        "chat"
+      ]
+    },
+    "vod": {
+      "public_ports": [],
+      "services": [
+        "vod-db",
+        "minio",
+        "minio-init",
+        "vod"
+      ]
+    },
+    "load-http": {
+      "public_ports": [],
+      "services": []
+    }
+  },
+  "builder": "app-a"
+}

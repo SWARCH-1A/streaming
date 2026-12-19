@@ -1,6 +1,6 @@
 # ADR-016: RabbitMQ y AMQP 0-9-1 para eventos y trabajos P2
 
-- Estado: aceptada; ciclo/Discovery verificados y recuperación ampliada por ADR-017; aceptación completa de SPEC-17 pendiente
+- Estado: aceptada; perfil local de tres nodos ampliado en C5; aceptación completa de SPEC-17 pendiente
 - Fecha: 2026-10-23
 - Responsable: Integración, con consumidores Streaming, Core y Chat
 - SPEC/contratos: SPEC-04/05/07/10/17/24; P2-07; contratos de eventos P2
@@ -21,8 +21,13 @@ La entrega push real y las ventanas exhaustivas de fallo siguen pendientes de ac
 ## Decisión
 
 1. RabbitMQ 4.3.7-management, AMQP 0-9-1 sobre TLS con verificación de CA y hostname.
-   Un nodo con nombre estable y volumen persistente en el perfil local P2. Sin puertos publicados.
-   La imagen se fija por versión y digest del índice verificado en el registro oficial de Docker.
+   El perfil local usa tres nodos con nombres estables y un volumen persistente por nodo, en una
+   red privada de clúster sin puertos publicados. HAProxy ofrece el nombre privado `broker` y
+   distribuye conexiones nuevas; productores y consumidores mantienen reconexión propia. La
+   imagen se fija por versión y digest del índice verificado en el registro oficial de Docker.
+   La comunicación entre nodos y la de las CLI usa distribución Erlang sobre TLS mutuo
+   (`infra/broker/inter-node-tls.conf`), con un certificado de nodo propio firmado por la CA local,
+   para que el clúster no abra un tramo sin cifrar.
 2. Java usa Spring AMQP gestionado por el BOM existente; Rust, Lapin 4.12.3/Tokio/Rustls/ring;
    Go, rabbitmq/amqp091-go 1.10.0. Se conservan los runtimes y las clases de dominio propias.
    JSON Schema es el contrato neutral; los adaptadores no comparten clases entre lenguajes.
@@ -84,8 +89,10 @@ La entrega push real y las ventanas exhaustivas de fallo siguen pendientes de ac
 | Un inbox compartido o una sola cola para Core/Chat | Incumple la propiedad de datos o distribuye trabajo entre dominios cuando ambos deben recibirlo. |
 
 La elección es por ajuste funcional, no por un benchmark comparativo. Quorum permite transferencia
-durable a través del dead-letter de reintentos; tiene mayor costo que una cola clásica. Un quorum
-de un miembro **no proporciona alta disponibilidad** ni tolerancia a pérdida del disco/host.
+durable a través del dead-letter de reintentos; tiene mayor costo que una cola clásica. Las colas
+de tres miembros toleran la pérdida de uno si los dos supervivientes conservan mayoría. Los tres
+nodos del perfil Compose comparten anfitrión y dominio de almacenamiento: no proporcionan
+disponibilidad frente a la pérdida física de ese anfitrión.
 
 ## Consecuencias y transición
 
@@ -94,8 +101,12 @@ de cambiar de transporte. Los eventos aún pendientes mantienen identidad; los y
 no se vuelven a emitir. Reiniciar con volúmenes conservados; no ejecutar reset para migrar.
 Una reversión de transporte requiere detener consumidores y reconciliar pendientes, evitando
 tratar el ACK del broker como confirmación de todos los servicios. No se promete cambio en caliente.
+Activar o retirar el TLS entre nodos exige reiniciar los tres juntos: un nodo con TLS no se une a
+uno sin TLS, así que no admite actualización nodo por nodo.
 
-Durante caída del broker el outbox crece; Core/Chat pueden atender operaciones cuyo contexto y
+Durante caída de un nodo, las colas quorum conservan mayoría; ante pérdida de dos nodos dejan de
+aceptar operaciones de cuórum y los outbox conservan el trabajo para reintentar. Ante caída total
+del broker, Core/Chat pueden atender operaciones cuyo contexto y
 almacenamiento sigan disponibles. La frescura vencida se refleja como UNKNOWN. Presión de disco
 puede frenar nuevas publicaciones; requiere intervención, no eliminación silenciosa. Broker y
 volumen son infraestructura de comunicación, no una base de negocio adicional.
@@ -118,6 +129,11 @@ Fuentes: [confirms y ACK](https://www.rabbitmq.com/docs/confirms),
 [clientes](https://www.rabbitmq.com/client-libraries/devtools),
 [NATS JetStream](https://docs.nats.io/concepts/jetstream),
 [diseño Kafka](https://kafka.apache.org/41/design/design/).
+
+La prueba `cluster_recovery_test.py` verifica en un perfil desechable tres miembros, TLS, elección
+de líder, continuidad de confirmación/consumo con mayoría, conciliación de IDs y reincorporación.
+Declara explícitamente que sus tres nodos comparten un anfitrión y que los eventos son fixtures,
+no trazas de C6. La prueba no acredita fallo físico multi-zona.
 
 La verificación de la integración inicial incluye validadores P1/P2, compilación Streaming con
 Rust 1.98.1/Cargo.lock y pruebas PostgreSQL del envelope inmutable. La prueba reproducible de

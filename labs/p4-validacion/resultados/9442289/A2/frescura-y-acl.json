@@ -1,0 +1,58 @@
+{
+  "sha": "94422891b3e72551b285f29e2c3c8363b5875cbd",
+  "started_utc": "2026-12-11T07:36:39.473974+00:00",
+  "utc": "2026-12-11T07:38:09.750703+00:00",
+  "project": "p4-a2-c192262f5a3f",
+  "profile": "local, two Gateways, Catalog Redis enabled",
+  "version_initial": 1,
+  "rollback_kept_version_and_content": true,
+  "commits": [
+    {
+      "version": 2,
+      "first_read_fresh": true,
+      "ms_from_psql_ack": 38.0,
+      "observations": [
+        {
+          "version": 2,
+          "elapsed_ms": 38.0
+        }
+      ]
+    },
+    {
+      "version": 3,
+      "first_read_fresh": true,
+      "ms_from_psql_ack": 43.6,
+      "observations": [
+        {
+          "version": 3,
+          "elapsed_ms": 43.6
+        }
+      ]
+    },
+    {
+      "version": 4,
+      "first_read_fresh": true,
+      "ms_from_psql_ack": 31.0,
+      "observations": [
+        {
+          "version": 4,
+          "elapsed_ms": 31.0
+        }
+      ]
+    }
+  ],
+  "restored_seed_content": true,
+  "redis": {
+    "validated_tls_reached_ping": true,
+    "without_trusted_ca_rejected": true,
+    "anonymous_rejected": true,
+    "incorrect_password_rejected": true,
+    "catalog_key_allowed": true,
+    "outside_key_denied": true,
+    "network_members": [
+      "catalog-cache",
+      "core"
+    ],
+    "host_port_published": false
+  }
+}

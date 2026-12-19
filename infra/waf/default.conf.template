@@ -13,24 +13,45 @@ map $http_upgrade $waf_connection {
     ''      '';
 }
 
-# Per client address. With Docker Desktop every host client reaches the container from the same
-# NAT address, so locally these limits behave as global limits (ADR-031).
-limit_req_zone  $binary_remote_addr zone=waf_requests:10m rate=${WAF_REQUESTS_PER_SECOND}r/s;
-limit_conn_zone $binary_remote_addr zone=waf_connections:10m;
+# Per client address and entry. With Docker Desktop every host client reaches the container from the
+# same NAT address, so locally these limits behave as global limits for each entry (ADR-031, ADR-040).
+limit_req_zone  $binary_remote_addr$server_port zone=waf_requests:10m rate=${WAF_REQUESTS_PER_SECOND}r/s;
+limit_conn_zone $binary_remote_addr$server_port zone=waf_connections:10m;
 limit_req_status  429;
 limit_conn_status 429;
 
-log_format waf_access escape=json '{"time":"$time_iso8601","requestId":"$request_id","client":"$remote_addr",'
-                                  '"method":"$request_method","path":"$uri","status":$status,"bytes":$body_bytes_sent,'
-                                  '"durationS":$request_time,"upstreamStatus":"$upstream_status"}';
+# One WAF, two public entries (ADR-040). The listener that accepted the connection selects the reverse
+# proxy: a request can never choose its own, and no listener is left without an entry.
+map $server_port $waf_entry {
+    ${SSL_PORT}        web;
+    ${MOBILE_SSL_PORT} mobile;
+    default            none;
+}
 
-upstream reverse_proxy {
+log_format waf_access escape=json '{"time":"$time_iso8601","requestId":"$request_id","client":"$remote_addr",'
+                                  '"entry":"$waf_entry","method":"$request_method","path":"$uri","status":$status,'
+                                  '"bytes":$body_bytes_sent,"durationS":$request_time,"upstreamStatus":"$upstream_status"}';
+
+# Browser entry: Web SSR and the API.
+upstream reverse_proxy_web {
     server proxy:3443;
     keepalive 32;
 }
 
+# Mobile entry: API, HLS and chat only; it has no route to Web SSR.
+upstream reverse_proxy_mobile {
+    server proxy-mobile:3443;
+    keepalive 32;
+}
+
+# Fail closed: a listener without an entry has no live upstream and answers 503.
+upstream reverse_proxy_none {
+    server 127.0.0.1:9 down;
+}
+
 server {
     listen ${SSL_PORT} ssl default_server;
+    listen ${MOBILE_SSL_PORT} ssl;
     # Browsers keep HTTP/2 as they had with Caddy; the chat WebSocket still opens its own HTTP/1.1 connection.
     http2 on;
     server_name _;
@@ -70,10 +91,11 @@ server {
     error_page 502 503 504 = @unavailable;
 
     location / {
-        proxy_pass https://reverse_proxy;
+        proxy_pass https://reverse_proxy_$waf_entry;
         proxy_http_version 1.1;
 
-        # Secure Channel to Caddy: TLS verified against the project CA and the proxy's name.
+        # Secure Channel to Caddy: TLS verified against the project CA and the proxy's name. Both reverse
+        # proxies present the public-entry certificate, whose internal name is `proxy`.
         proxy_ssl_server_name on;
         proxy_ssl_name proxy;
         proxy_ssl_verify on;

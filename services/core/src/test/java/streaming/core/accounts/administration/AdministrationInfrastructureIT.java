@@ -28,17 +28,17 @@ class AdministrationInfrastructureIT {
     void upgradePreservesIdentityRecoveryChecksumsAndRunsTheOperatorScript(int baseline) throws Exception {
         try (var db = new PostgreSQLContainer("postgres:18-alpine")) {
             db.start();
-            Flyway.configure().dataSource(db.getJdbcUrl(),db.getUsername(),db.getPassword()).target(Integer.toString(baseline)).load().migrate();
+            flyway(db, Integer.toString(baseline)).migrate();
             var jdbc = JdbcClient.create(new DriverManagerDataSource(db.getJdbcUrl(),db.getUsername(),db.getPassword()));
             jdbc.sql("INSERT INTO identity.accounts VALUES ('usr_upgrade','fixture@example.test','fixture@example.test','upgrade_test','upgrade_test','test-only-hash',CURRENT_TIMESTAMP)").update();
             jdbc.sql("INSERT INTO identity.sessions VALUES (:id,'usr_upgrade',:hash,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP+INTERVAL '1 hour',NULL)")
                 .param("id",UUID.randomUUID()).param("hash","a".repeat(64)).update();
-            var checksums = jdbc.sql("SELECT version,checksum FROM flyway_schema_history WHERE version IS NOT NULL ORDER BY installed_rank").query().listOfRows();
+            var checksums = jdbc.sql("SELECT version,checksum FROM core.flyway_schema_history WHERE version IS NOT NULL ORDER BY installed_rank").query().listOfRows();
             if (baseline==9) jdbc.sql("INSERT INTO identity.credential_recoveries(recovery_id,delivery_id,user_id,token_hash,created_at_utc,expires_at_utc) VALUES ('rec_fixture','del_fixture','usr_upgrade',:hash,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP+INTERVAL '1 hour')")
                 .param("hash","b".repeat(64)).update();
-            var flyway=Flyway.configure().dataSource(db.getJdbcUrl(),db.getUsername(),db.getPassword()).load();
+            var flyway=flyway(db, null);
             flyway.migrate(); flyway.validate();
-            assertThat(jdbc.sql("SELECT version,checksum FROM flyway_schema_history WHERE version::integer<=:baseline ORDER BY installed_rank").param("baseline",baseline).query().listOfRows()).isEqualTo(checksums);
+            assertThat(jdbc.sql("SELECT version,checksum FROM core.flyway_schema_history WHERE version::integer<=:baseline ORDER BY installed_rank").param("baseline",baseline).query().listOfRows()).isEqualTo(checksums);
             assertThat(jdbc.sql("SELECT count(*) FROM identity.credential_recoveries").query(Integer.class).single()).isEqualTo(baseline==9?1:0);
             assertThat(jdbc.sql("SELECT account_role||':'||account_status||':'||account_version FROM identity.accounts").query(String.class).single()).isEqualTo("USER:ACTIVE:0");
             db.copyFileToContainer(MountableFile.forHostPath(Path.of("scripts/provision-admin.sql")),"/tmp/provision-admin.sql");
@@ -59,7 +59,7 @@ class AdministrationInfrastructureIT {
                  .withEnv("RABBITMQ_DEFAULT_USER","fixture").withEnv("RABBITMQ_DEFAULT_PASS","fixture-only-password")
                  .waitingFor(Wait.forLogMessage(".*Server startup complete.*",1))) {
             db.start(); broker.start();
-            Flyway.configure().dataSource(db.getJdbcUrl(),db.getUsername(),db.getPassword()).load().migrate();
+            flyway(db, null).migrate();
             var ds=new DriverManagerDataSource(db.getJdbcUrl(),db.getUsername(),db.getPassword());
             var jdbc=JdbcClient.create(ds);var tx=new TransactionTemplate(new JdbcTransactionManager(ds));
             jdbc.sql("INSERT INTO identity.accounts(user_id,email,normalized_email,handle,canonical_handle,password_hash,created_at_utc) VALUES ('usr_broker','broker@example.test','broker@example.test','broker_test','broker_test','test-only-hash',CURRENT_TIMESTAMP)").update();
@@ -102,5 +102,16 @@ class AdministrationInfrastructureIT {
                 assertThat(rabbit.receive("fixture.account-status")).isNull();
             } finally { factory.destroy(); }
         }
+    }
+
+    private static Flyway flyway(PostgreSQLContainer database, String target) {
+        var configuration = Flyway.configure()
+                .dataSource(database.getJdbcUrl(), database.getUsername(), database.getPassword())
+                .schemas("core", "identity", "profile", "channels", "taxonomy", "discovery", "watchparty")
+                .defaultSchema("core");
+        if (target != null) {
+            configuration.target(target);
+        }
+        return configuration.load();
     }
 }

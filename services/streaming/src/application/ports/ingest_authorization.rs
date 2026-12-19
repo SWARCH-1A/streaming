@@ -18,6 +18,7 @@ pub struct IngestAuthorization {
 
 pub struct AuthorizeIngestCommand {
     pub ingest_attempt_id: Uuid,
+    pub media_node_id: Option<String>,
     pub expected_stream_id: Option<StreamId>,
     pub stream_key_hash: [u8; 32],
     pub request_fingerprint: [u8; 32],
